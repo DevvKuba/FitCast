@@ -4,8 +4,6 @@ namespace ClientDashboard_API.DTOs
 {
     public class PaymentAddDto
     {
-        public required int TrainerId { get; set; }
-
         public required int ClientId { get; set; }
 
         [Required(ErrorMessage = "Payment amount must be provided")]

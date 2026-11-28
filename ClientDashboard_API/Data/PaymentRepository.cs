@@ -11,14 +11,14 @@ namespace ClientDashboard_API.Data
 {
     public class PaymentRepository(DataContext context, IMapper mapper) : IPaymentRepository
     {
-        public async Task<List<Payment>> GetAllPaymentsForTrainerAsync(Trainer trainer)
+        public async Task<List<PaymentResponseDto>> GetTrainerPaymentDtosAsync(int trainerId)
         {
-            var payments = await context.Payments.Where(p => p.TrainerId == trainer.Id)
-                .Where(p => p.IsVisible)
-                .OrderBy(p => p.Confirmed)
-                .ThenByDescending(p => p.PaymentDate)
-                .ToListAsync();
-            return payments;
+            return await BuildPaymentDtoQuery(context.Payments.Where(p => p.TrainerId == trainerId && p.IsVisible)).ToListAsync();
+        }
+
+        public async Task<List<PaymentResponseDto>> GetClientPaymentDtosAsync(int clientId)
+        {
+            return await BuildPaymentDtoQuery(context.Payments.Where(p => p.ClientId == clientId)).ToListAsync();
         }
 
         public async Task<PaymentTotals> GetTrainerPaymentTotalsForMonthAsync(int trainerId, int month, int year)
@@ -32,15 +32,6 @@ namespace ClientDashboard_API.Data
             var outstanding = monthPayments.Where(p => !p.Confirmed).Sum(p => p.Amount);
 
             return new PaymentTotals(collected, outstanding);
-        }
-
-        public async Task<List<Payment>> GetAllClientSpecificPaymentsAsync(Client client)
-        {
-            var payments = await context.Payments.Where(p => p.ClientId == client.Id)
-                .OrderBy(p => p.Confirmed)
-                .ThenByDescending(p => p.PaymentDate)
-                .ToListAsync();
-            return payments;
         }
 
         public async Task<List<Payment>> GetAllInvisiblePaymentsAsync()
@@ -166,5 +157,26 @@ namespace ClientDashboard_API.Data
                 context.Payments.Remove(p);
             }
         }
+
+        // Pending payments first, then newest. A deleted client's payments keep showing under a placeholder name.
+        private static IQueryable<PaymentResponseDto> BuildPaymentDtoQuery(IQueryable<Payment> payments)
+        {
+            return payments
+                .OrderBy(p => p.Confirmed)
+                .ThenByDescending(p => p.PaymentDate)
+                .Select(p => new PaymentResponseDto
+                {
+                    Id = p.Id,
+                    ClientId = p.ClientId,
+                    ClientName = p.Client != null ? p.Client.FirstName : RemovedClientName,
+                    Amount = p.Amount,
+                    Currency = p.Currency,
+                    NumberOfSessions = p.NumberOfSessions,
+                    PaymentDate = p.PaymentDate,
+                    Confirmed = p.Confirmed
+                });
+        }
+
+        private const string RemovedClientName = "Removed Client";
     }
 }

@@ -20,7 +20,7 @@ namespace ClientDashboard_API.Controllers
 
         [Authorize(Roles = "Client")]
         [HttpGet("getClientSpecificPayments")]
-        public async Task<ActionResult<ApiResponseDto<List<Payment>>>> GetClientPaymentsAsync([FromQuery] int clientId)
+        public async Task<ActionResult<ApiResponseDto<List<PaymentResponseDto>>>> GetClientPaymentsAsync([FromQuery] int clientId)
         {
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
@@ -34,24 +34,24 @@ namespace ClientDashboard_API.Controllers
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to view this client's payments", Success = false });
             }
 
-            var clientPayments = await unitOfWork.PaymentRepository.GetAllClientSpecificPaymentsAsync(client);
+            var clientPayments = await unitOfWork.PaymentRepository.GetClientPaymentDtosAsync(client.Id);
 
-            return Ok(new ApiResponseDto<List<Payment>> { Data = clientPayments, Message = $"Successfully gathered client: {client.FirstName}'s payments", Success = true });
+            return Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = clientPayments, Message = $"Successfully gathered client: {client.FirstName}'s payments", Success = true });
 
         }
 
         [Authorize(Roles = "Trainer")]
         [HttpGet("getAllTrainerPayments")]
-        public async Task<ActionResult<ApiResponseDto<List<Payment>>>> GetTrainerPaymentsAsync()
+        public async Task<ActionResult<ApiResponseDto<List<PaymentResponseDto>>>> GetTrainerPaymentsAsync()
         {
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
                 return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
             }
-            var trainerPayments = await unitOfWork.PaymentRepository.GetAllPaymentsForTrainerAsync(trainer);
+            var trainerPayments = await unitOfWork.PaymentRepository.GetTrainerPaymentDtosAsync(trainer.Id);
 
-            return  Ok(new ApiResponseDto<List<Payment>> { Data = trainerPayments, Message = $"Successfully gathered trainer: {trainer.FirstName}'s payments", Success = true });
+            return  Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = trainerPayments, Message = $"Successfully gathered trainer: {trainer.FirstName}'s payments", Success = true });
 
         }
 

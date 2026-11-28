@@ -12,11 +12,12 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         Task<Payment?> GetPaymentWithRelatedEntitiesById(int id);
 
-        Task<List<Payment>> GetAllPaymentsForTrainerAsync(Trainer trainer);
+        Task<List<PaymentResponseDto>> GetTrainerPaymentDtosAsync(int trainerId);
+
+        Task<List<PaymentResponseDto>> GetClientPaymentDtosAsync(int clientId);
 
         Task<PaymentTotals> GetTrainerPaymentTotalsForMonthAsync(int trainerId, int month, int year);
 
-        Task<List<Payment>> GetAllClientSpecificPaymentsAsync(Client client);
 
         Task<List<Payment>> GetAllInvisiblePaymentsAsync();
 
