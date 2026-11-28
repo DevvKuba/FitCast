@@ -105,18 +105,18 @@ export class ClientWorkouts implements OnInit {
                 startDateTime: start.toISOString()
             }
             this.workoutService.updateWorkout(updatedInfo).subscribe({
-                next: () => {
+                next: (response) => {
                     newWorkout.startDateTime = start.toISOString();
                     newWorkout.endDateTime = addMinutes(start, newWorkout.duration).toISOString();
-                    this.toastService.showSuccess('Updated Correctly', `Successfully updated ${newWorkout.clientName}'s workout details`);
+                    this.toastService.showSuccess('Workout updated', response.message);
                 },
                 error: (response) => {
-                    this.toastService.showError('Unsuccessful Update', response.error?.message ?? `Workout: ${newWorkout.workoutTitle} not updated`);
+                    this.toastService.showError("Couldn't update workout", response.error?.message ?? 'The workout couldn\'t be updated. Please try again.');
                     this.displayWorkouts();
                 }
             })
         } else {
-            this.toastService.showError('Update Unsuccessful', 'Ensure all fields are filled in correctly');
+            this.toastService.showError("Couldn't update workout", 'Check every field is filled in correctly.');
         }
     }
 
@@ -131,12 +131,12 @@ export class ClientWorkouts implements OnInit {
     onRowDelete(workoutId: number) {
         this.workoutService.deleteWorkout(workoutId).subscribe({
             next: (response) => {
-                this.toastService.showSuccess('Success Deleting Workout', response.message);
+                this.toastService.showSuccess('Workout removed', response.message);
                 this.deleteDialogVisible = false;
                 this.displayWorkouts();
             },
             error: (response) => {
-                this.toastService.showError('Unsuccessful Workout Deletion', response.error.message);
+                this.toastService.showError("Couldn't remove workout", response.error.message);
             }
         })
     }
@@ -171,7 +171,7 @@ export class ClientWorkouts implements OnInit {
                 this.bookedSessionConfirmVisible = true;
             },
             error: (response) => {
-                this.toastService.showError('Workout not added', response.error?.message ?? 'Could not check the client\'s booked sessions');
+                this.toastService.showError("Couldn't add workout", response.error?.message ?? 'The client\'s booked sessions couldn\'t be checked.');
             }
         });
     }
@@ -187,12 +187,12 @@ export class ClientWorkouts implements OnInit {
         this.workoutService.addWorkout(newWorkout).subscribe({
             next: (response) => {
                 this.addDialogVisible = false;
-                this.toastService.showSuccess('Successfully added workout', response.message);
+                this.toastService.showSuccess('Workout added', response.message);
                 this.displayWorkouts();
                 this.notificationService.refreshUnreadCount();
             },
             error: (response) => {
-                this.toastService.showError('Workout not added', response.error.message);
+                this.toastService.showError("Couldn't add workout", response.error.message);
             }
         })
     }
@@ -203,7 +203,7 @@ export class ClientWorkouts implements OnInit {
                 this.workouts = response.data ?? [];
             },
             error: (response) => {
-                this.toastService.showError('Error Loading Workouts', response.error.message);
+                this.toastService.showError("Couldn't load workouts", response.error.message);
             }
         });
     }
@@ -299,32 +299,32 @@ export class ClientWorkouts implements OnInit {
     validateWorkoutAddFields(selectedClient: { id: number, name: string }, workoutTitle: string, sessionDate: Date | undefined,
         startTime: Date | null, endTime: Date | null, duration: number | null): boolean {
         if (!selectedClient.id || !selectedClient.name || selectedClient.name.trim() === '') {
-            this.toastService.showError('Error adding workout', 'Must select a valid client');
+            this.toastService.showError("Couldn't add workout", 'Select a client from the list.');
             return false;
         }
 
         if (!workoutTitle || workoutTitle.trim() === '') {
-            this.toastService.showError('Error adding workout', 'Must provide a workout title');
+            this.toastService.showError("Couldn't add workout", 'Enter a workout title.');
             return false;
         }
 
         if (!sessionDate) {
-            this.toastService.showError('Error adding workout', 'Must provide a session date');
+            this.toastService.showError("Couldn't add workout", 'Choose a session date.');
             return false;
         }
 
         if (!startTime || !endTime) {
-            this.toastService.showError('Error adding workout', 'Must provide a start and end time');
+            this.toastService.showError("Couldn't add workout", 'Choose a start and end time.');
             return false;
         }
 
         if (minutesBetweenClockTimes(startTime, endTime) <= 0) {
-            this.toastService.showError('Error adding workout', 'End time must be after the start time');
+            this.toastService.showError("Couldn't add workout", 'The end time must be after the start time.');
             return false;
         }
 
         if (!duration || duration === null || duration <= 0) {
-            this.toastService.showError('Error adding workout', 'Must provide a valid duration');
+            this.toastService.showError("Couldn't add workout", 'Enter a duration of at least one minute.');
             return false;
         }
 

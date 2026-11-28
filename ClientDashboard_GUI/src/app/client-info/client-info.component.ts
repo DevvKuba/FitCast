@@ -189,7 +189,7 @@ export class ClientInfoComponent implements OnInit {
         this.bookedSessionConfirmVisible = true;
       },
       error: (response) => {
-        this.toastService.showError('Quick Add Unsuccessful', response.error?.message ?? 'Could not check the client\'s booked sessions');
+        this.toastService.showError("Couldn't quick add", response.error?.message ?? 'The client\'s booked sessions couldn\'t be checked.');
       }
     });
   }
@@ -210,10 +210,10 @@ export class ClientInfoComponent implements OnInit {
       next: (response) => {
         this.getClients();
          this.notificationService.refreshUnreadCount();
-        this.toastService.showSuccess('Quick Add Complete', response.message);
+        this.toastService.showSuccess('Session quick added', response.message);
       },
       error: (response) => {
-        this.toastService.showError('Quick Add Unsuccessful', response.error.message);
+        this.toastService.showError("Couldn't quick add", response.error.message);
       }
     })
   }
