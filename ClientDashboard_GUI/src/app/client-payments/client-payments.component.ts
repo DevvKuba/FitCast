@@ -125,11 +125,11 @@ export class ClientPaymentsComponent implements OnInit {
     onRowEditSave(updatedPayment: PaymentResponseDto) {
       this.paymentService.updatePaymentInfo(updatedPayment).subscribe({
         next: (response) => {
-          this.toastService.showSuccess('Success Updating Payment', response.message);
+          this.toastService.showSuccess('Payment updated', response.message);
           this.gatherAllTrainerPayments();
         },
         error: (response) => {
-          this.toastService.showError('Error Updating Payment', response.error.message);
+          this.toastService.showError("Couldn't update payment", response.error.message);
         }
       })
     }
@@ -146,10 +146,10 @@ export class ClientPaymentsComponent implements OnInit {
         next: (response) => {
           this.gatherAllTrainerPayments();
           this.deleteDialogVisible = false;
-          this.toastService.showSuccess("Success removing payment", response.message);
+          this.toastService.showSuccess('Payment removed', response.message);
         },
         error: (response) => {
-          this.toastService.showError('Error removing payment', response.error.message);
+          this.toastService.showError("Couldn't remove payment", response.error.message);
         }
       })
 
@@ -171,13 +171,13 @@ export class ClientPaymentsComponent implements OnInit {
 
       this.paymentService.addTrainerPayment(paymentInformation).subscribe({
         next: (response) => {
-          this.toastService.showSuccess('Success Adding Payment', response.message)
+          this.toastService.showSuccess('Payment added', response.message)
           this.addDialogVisible = false;
           this.gatherAllTrainerPayments();
           this.resetForm();
         },
         error: (response) => {
-          this.toastService.showError('Error Adding Payment', response.error.message)
+          this.toastService.showError("Couldn't add payment", response.error.message)
         }
       })
     }
@@ -185,10 +185,10 @@ export class ClientPaymentsComponent implements OnInit {
     automaticPaymentsSettingSave(){
       this.trainerService.updateTrainerPaymentSetting(this.automaticPaymentsChecked ).subscribe({
         next: (response) => {
-          this.toastService.showSuccess('Updated Payment Setting', response.message)
+          this.toastService.showSuccess('Payment setting updated', response.message)
         },
         error: (response) => {
-          this.toastService.showError('Error Updating Payment Setting', response.error.message)
+          this.toastService.showError("Couldn't update payment setting", response.error.message)
         }
       })
     }
@@ -197,17 +197,17 @@ export class ClientPaymentsComponent implements OnInit {
       this.paymentService.filterOldClientPayments().subscribe({
         next: (response) => {
           if(response.data === 0) {
-            this.toastService.showNeutral('Filtering Not Complete', response.message);
+            this.toastService.showNeutral('Nothing to filter', response.message);
             this.filterDialogVisible = false;
           }
           else {
-            this.toastService.showSuccess('Filtering Successful', response.message);
+            this.toastService.showSuccess('Old payments filtered', response.message);
             this.filterDialogVisible = false;
             this.gatherAllTrainerPayments();
           }
         },
         error: (response) => {
-          this.toastService.showError('Unsuccessful Filtering', response.error.message);
+          this.toastService.showError("Couldn't filter payments", response.error.message);
         }
       })
 
@@ -248,7 +248,7 @@ export class ClientPaymentsComponent implements OnInit {
           this.payments = response.data ?? [];
         },
         error: (response) => {
-          this.toastService.showError('Error Loading Payments', response.error.message);
+          this.toastService.showError("Couldn't load payments", response.error.message);
         }
       })
     }
@@ -294,27 +294,27 @@ export class ClientPaymentsComponent implements OnInit {
 
   validatePaymentAddFields(selectedClientId: number, paymentAmount: number, numberOfSessions: number, paymentDate: Date, selectedStatus: {name: string, value: boolean} | null): boolean {
     if(!selectedClientId || selectedClientId === 0){
-      this.toastService.showError('Error adding payment', 'Must select a valid client');
+      this.toastService.showError("Couldn't add payment", 'Select a client from the list.');
       return false;
     }
 
     if(!paymentAmount || paymentAmount === null || paymentAmount <= 0){
-      this.toastService.showError('Error adding payment', 'Must provide a valid payment amount');
+      this.toastService.showError("Couldn't add payment", 'Enter a payment amount above zero.');
       return false;
     }
 
     if(!numberOfSessions || numberOfSessions === null || numberOfSessions <= 0){
-      this.toastService.showError('Error adding payment', 'Must provide a valid number of sessions');
+      this.toastService.showError("Couldn't add payment", 'Enter the number of sessions paid for.');
       return false;
     }
 
     if(!paymentDate){
-      this.toastService.showError('Error adding payment', 'Must provide a payment date');
+      this.toastService.showError("Couldn't add payment", 'Choose a payment date.');
       return false;
     }
 
     if(!selectedStatus || selectedStatus === null){
-      this.toastService.showError('Error adding payment', 'Must select a payment status');
+      this.toastService.showError("Couldn't add payment", 'Choose whether the payment is confirmed or pending.');
       return false;
     }
 
