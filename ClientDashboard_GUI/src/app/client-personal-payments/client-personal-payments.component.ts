@@ -16,7 +16,7 @@ import { SelectModule } from 'primeng/select';
 import { ToggleButtonModule } from 'primeng/togglebutton';
 import { PasswordModule } from 'primeng/password';
 import { Popover, PopoverModule } from 'primeng/popover';
-import { Payment } from '../models/payment';
+import { PaymentResponseDto } from '../models/dtos/payment-response-dto';
 import { AccountService } from '../services/account.service';
 import { ClientWorkouts } from '../client-workouts/client-workouts.component';
 import { ClientService } from '../services/client.service';
@@ -37,7 +37,7 @@ import { UserDto } from '../models/dtos/user-dto';
 })
 export class ClientPersonalPaymentsComponent implements OnInit{
 
-  payments : Payment[] | null = null;
+  payments : PaymentResponseDto[] | null = null;
   paymentStatuses: {label: string, value: boolean}[] = [];
   currentUser: UserDto | null = null;
 
@@ -92,7 +92,7 @@ export class ClientPersonalPaymentsComponent implements OnInit{
   gatherAllClientPayments(){
       this.paymentService.getClientSpecificPayments(this.currentUser?.id ?? 0).subscribe({
         next: (response) => {
-          this.payments = response.data;
+          this.payments = response.data ?? [];
         },
         error: (response) => {
           console.log(response.error.message)

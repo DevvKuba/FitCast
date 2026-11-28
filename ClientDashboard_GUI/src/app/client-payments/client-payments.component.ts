@@ -15,7 +15,7 @@ import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
 import { ToggleButtonModule } from 'primeng/togglebutton';
 import { Popover, PopoverModule } from 'primeng/popover';
-import { Payment } from '../models/payment';
+import { PaymentResponseDto } from '../models/dtos/payment-response-dto';
 import { AccountService } from '../services/account.service';
 import { ClientService } from '../services/client.service';
 import { ToastService } from '../services/toast.service';
@@ -61,8 +61,8 @@ export class ClientPaymentsComponent implements OnInit {
   paymentDate: Date | null = null;
   deletePaymentId: number = 0;
 
-  payments : Payment[] | null = null;
-  clonedPayments: { [s: string]: Payment } = {};
+  payments : PaymentResponseDto[] | null = null;
+  clonedPayments: { [s: string]: PaymentResponseDto } = {};
 
   // The first of the month being shown, or null to show every payment
   selectedPaymentMonth: Date | null = null;
@@ -70,6 +70,7 @@ export class ClientPaymentsComponent implements OnInit {
   ngOnInit(): void {
     this.currentUserId = this.accountService.currentUser()?.id ?? 0;
     this.gatherClientNames();
+    this.gatherAllTrainerPayments();
     this.getAutoPaymentSettingStatus();
     this.setAutoPaymentInfoText();
     this.paymentStatuses = [
@@ -80,10 +81,10 @@ export class ClientPaymentsComponent implements OnInit {
 
   clear(table: Table){
           table.clear();
-          this.gatherClientNames();
+          this.gatherAllTrainerPayments();
       }
 
-    get displayedPayments(): Payment[] {
+    get displayedPayments(): PaymentResponseDto[] {
       if (!this.payments) return [];
       if (!this.selectedPaymentMonth) return this.payments;
 
@@ -117,11 +118,11 @@ export class ClientPaymentsComponent implements OnInit {
       this.selectedPaymentMonth = new Date(this.selectedPaymentMonth.getFullYear(), this.selectedPaymentMonth.getMonth() + 1, 1);
     }
 
-    onRowEditInit(payment: Payment) {
+    onRowEditInit(payment: PaymentResponseDto) {
             this.clonedPayments[payment.id as number] = { ...payment };
     }
 
-    onRowEditSave(updatedPayment: Payment) {
+    onRowEditSave(updatedPayment: PaymentResponseDto) {
       this.paymentService.updatePaymentInfo(updatedPayment).subscribe({
         next: (response) => {
           this.toastService.showSuccess('Success Updating Payment', response.message);
@@ -133,7 +134,7 @@ export class ClientPaymentsComponent implements OnInit {
       })
     }
 
-    onRowEditCancel(payment: Payment, index: number) {
+    onRowEditCancel(payment: PaymentResponseDto, index: number) {
         if(this.payments && this.clonedPayments[payment.id as number]){
             this.payments[index] = this.clonedPayments[payment.id as number];
             delete this.clonedPayments[payment.id as number];
@@ -161,7 +162,6 @@ export class ClientPaymentsComponent implements OnInit {
       }
 
       var paymentInformation = {
-        trainerId: this.currentUserId,
         clientId: selectedClientId,
         amount: paymentAmount,
         numberOfSessions: numberOfSessions,
@@ -245,11 +245,7 @@ export class ClientPaymentsComponent implements OnInit {
     gatherAllTrainerPayments(){
       this.paymentService.getTrainerPayments().subscribe({
         next: (response) => {
-          // add clientName property to each element
-          this.payments = response.data.map((payment : Payment) => ({
-            ...payment,
-            clientName: this.clients.find(c => c.id === payment.clientId)?.name || `Removed Client`
-          }));
+          this.payments = response.data ?? [];
         },
         error: (response) => {
           this.toastService.showError('Error Loading Payments', response.error.message);
@@ -261,8 +257,6 @@ export class ClientPaymentsComponent implements OnInit {
     this.clientService.gatherClientNames().subscribe({
         next: (response) => {
             this.clients = response
-            // loaded client names needed within below method hence calling it here
-            this.gatherAllTrainerPayments();
         }
     });
     }

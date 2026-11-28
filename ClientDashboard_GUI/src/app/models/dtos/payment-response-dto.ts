@@ -1,10 +1,10 @@
-export interface Payment {
+export interface PaymentResponseDto {
   id: number;
-  trainerId: number;
   clientId: number | null;
+  clientName: string;
   amount: number;
   currency: string;
   numberOfSessions: number;
-  paymentDate: string; 
+  paymentDate: string;
   confirmed: boolean;
 }

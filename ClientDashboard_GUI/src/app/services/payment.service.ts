@@ -4,6 +4,8 @@ import { environment } from '../environments/environment';
 import { Observable } from 'rxjs';
 import { PaymentAddDto } from '../models/dtos/payment-add-dto';
 import { PaymentRequestUpdateDto } from '../models/dtos/payment-update-request-dto';
+import { PaymentResponseDto } from '../models/dtos/payment-response-dto';
+import { ApiResponse } from '../models/api-response';
 
 @Injectable({
   providedIn: 'root'
@@ -12,12 +14,12 @@ export class PaymentService {
   http = inject(HttpClient);
   baseUrl = environment.apiUrl;
 
-  getTrainerPayments() : Observable<any>{
-    return this.http.get(this.baseUrl + `payment/getAllTrainerPayments`);
+  getTrainerPayments() : Observable<ApiResponse<PaymentResponseDto[]>>{
+    return this.http.get<ApiResponse<PaymentResponseDto[]>>(this.baseUrl + `payment/getAllTrainerPayments`);
   }
 
-  getClientSpecificPayments(clientId: number) : Observable<any>{
-    return this.http.get(this.baseUrl + `payment/getClientSpecificPayments?clientId=${clientId}`);
+  getClientSpecificPayments(clientId: number) : Observable<ApiResponse<PaymentResponseDto[]>>{
+    return this.http.get<ApiResponse<PaymentResponseDto[]>>(this.baseUrl + `payment/getClientSpecificPayments?clientId=${clientId}`);
   }
 
   updatePaymentInfo(paymentInfo: PaymentRequestUpdateDto) : Observable<any> {
