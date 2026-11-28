@@ -95,7 +95,7 @@ export class TrainerAnalyticsComponent implements OnInit{
     const index = this.analyticsMonths.findIndex((month) => month.year === date.getFullYear() && month.month === date.getMonth() + 1);
 
     if (index === -1) {
-      this.toastService.showNeutral('No analytics recorded', 'No sessions were recorded that month');
+      this.toastService.showNeutral('No analytics recorded', 'No sessions were recorded that month.');
       // Resets the picker back to the month still being shown
       this.selectedMonthDate = this.selectedMonth ? this.toMonthDate(this.selectedMonth) : null;
       return;
@@ -115,7 +115,7 @@ export class TrainerAnalyticsComponent implements OnInit{
         }
       },
       error: (response) => {
-        this.toastService.showError('Error getting past months', response.error?.message);
+        this.toastService.showError("Couldn't load past months", response.error?.message);
       }
     })
   }
@@ -134,7 +134,7 @@ export class TrainerAnalyticsComponent implements OnInit{
         this.currentMonthAnalyticsData = response.data;
       },
       error: (response) => {
-        this.toastService.showError('Error getting current month data', response.error.message);
+        this.toastService.showError("Couldn't load this month's analytics", response.error.message);
       }
     })
   }
@@ -146,7 +146,7 @@ export class TrainerAnalyticsComponent implements OnInit{
           this.completeMonthAnalyticsData = response.data;
         },
         error: (response) => {
-          this.toastService.showError(`Error getting ${month}/${year} data`, response.error.message);
+          this.toastService.showError("Couldn't load that month's analytics", response.error.message);
         }
       })
   }

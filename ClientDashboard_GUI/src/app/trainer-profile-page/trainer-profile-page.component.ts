@@ -107,10 +107,10 @@ export class TrainerProfilePageComponent implements OnInit {
       if(currentUser){
         this.trainerService.updateTrainerProfile(trainerUpdatedProfile).subscribe({
           next: (response) => {
-            this.toastService.showSuccess("Success Updating Profile",  `${response.data}'s profile has been updated`);
+            this.toastService.showSuccess('Profile updated', response.message);
           },
           error: (response) => {
-            this.toastService.showError("Error Updating Profile",  `${response.data}'s profile has not been updated`);
+            this.toastService.showError("Couldn't update profile", response.error?.message ?? 'Your profile couldn\'t be updated. Please try again.');
           }
         })
       }
