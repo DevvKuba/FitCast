@@ -195,7 +195,7 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
         this.placeSessions(response.data ?? []);
       },
       error: (response) => {
-        this.toastService.showError('Error Loading Calendar', response.error?.message ?? 'Sessions could not be loaded');
+        this.toastService.showError("Couldn't load calendar", response.error?.message ?? 'Sessions couldn\'t be loaded.');
       }
     });
   }
@@ -240,13 +240,13 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isSaving = true;
     this.bookingService.setBookedSessionSlotCancelled(this.selectedSession.slot.id, cancelling).subscribe({
       next: (response) => {
-        this.toastService.showSuccess(cancelling ? 'Session Cancelled' : 'Session Restored', response.message);
+        this.toastService.showSuccess(cancelling ? 'Session cancelled' : 'Session restored', response.message);
         this.detailsDialogVisible = false;
         this.isSaving = false;
         this.loadWeek();
       },
       error: (response) => {
-        this.toastService.showError('Error Updating Session', response.error?.message ?? 'The session could not be updated');
+        this.toastService.showError("Couldn't update session", response.error?.message ?? 'The session couldn\'t be updated.');
         this.isSaving = false;
       }
     });
@@ -265,13 +265,13 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isSaving = true;
     this.bookingService.deleteBookedSessionSlot(this.selectedSession.slot.id).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Session Deleted', response.message);
+        this.toastService.showSuccess('Session removed', response.message);
         this.deleteDialogVisible = false;
         this.isSaving = false;
         this.loadWeek();
       },
       error: (response) => {
-        this.toastService.showError('Error Deleting Session', response.error?.message ?? 'The session could not be deleted');
+        this.toastService.showError("Couldn't remove session", response.error?.message ?? 'The session couldn\'t be removed.');
         this.isSaving = false;
       }
     });
@@ -339,13 +339,13 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
 
     request.subscribe({
       next: (response) => {
-        this.toastService.showSuccess(this.sessionDialogMode === 'create' ? 'Session Created' : 'Session Updated', response.message);
+        this.toastService.showSuccess(this.sessionDialogMode === 'create' ? 'Session booked' : 'Session updated', response.message);
         this.sessionDialogVisible = false;
         this.isSaving = false;
         this.loadWeek();
       },
       error: (response) => {
-        this.toastService.showError('Error Saving Session', response.error?.message ?? 'The session could not be saved');
+        this.toastService.showError("Couldn't save session", response.error?.message ?? 'The session couldn\'t be saved.');
         this.isSaving = false;
       }
     });
@@ -360,13 +360,13 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isSaving = true;
     this.bookingService.createBookingSeries(bookingSeries).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Recurring Session Created', response.message);
+        this.toastService.showSuccess('Recurring session created', response.message);
         this.sessionDialogVisible = false;
         this.isSaving = false;
         this.loadWeek();
       },
       error: (response) => {
-        this.toastService.showError('Error Creating Recurring Session', response.error?.message ?? 'The recurring session could not be created');
+        this.toastService.showError("Couldn't create recurring session", response.error?.message ?? 'The recurring session couldn\'t be created.');
         this.isSaving = false;
       }
     });
@@ -527,15 +527,15 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
   // or null (after showing a toast) when something is missing or the times are the wrong way round.
   private validateForm(): { start: Date, end: Date } | null {
     if (!this.formClientId) {
-      this.toastService.showError('Validation Error', 'A client must be selected');
+      this.toastService.showError('Check the session details', 'Select a client.');
       return null;
     }
     if (!this.formTitle || this.formTitle.trim() === '') {
-      this.toastService.showError('Validation Error', 'A title is required');
+      this.toastService.showError('Check the session details', 'Enter a title.');
       return null;
     }
     if (!this.formDate || !this.formStartTime || !this.formEndTime) {
-      this.toastService.showError('Validation Error', 'A date, start time and end time are required');
+      this.toastService.showError('Check the session details', 'Choose a date, start time and end time.');
       return null;
     }
 
@@ -543,7 +543,7 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
     const end = this.combineDateAndTime(this.formDate, this.formEndTime);
 
     if (end <= start) {
-      this.toastService.showError('Validation Error', 'Session end time must be after the start time');
+      this.toastService.showError('Check the session details', 'The end time must be after the start time.');
       return null;
     }
 

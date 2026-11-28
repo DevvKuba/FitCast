@@ -67,7 +67,7 @@ export class BookingSeriesPanelComponent implements OnInit {
         this.openInitialEditSeries();
       },
       error: (response) => {
-        this.toastService.showError('Error Loading Recurring Sessions', response.error?.message ?? 'Recurring sessions could not be loaded');
+        this.toastService.showError("Couldn't load recurring sessions", response.error?.message ?? 'Recurring sessions couldn\'t be loaded.');
         this.isLoading = false;
       }
     });
@@ -135,14 +135,14 @@ export class BookingSeriesPanelComponent implements OnInit {
     this.isSaving = true;
     this.bookingService.updateBookingSeries(this.selectedSeries.id, updatedSeries).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Recurring Session Updated', response.message);
+        this.toastService.showSuccess('Recurring session updated', response.message);
         this.editDialogVisible = false;
         this.isSaving = false;
         this.loadSeries();
         this.seriesChanged.emit();
       },
       error: (response) => {
-        this.toastService.showError('Error Updating Recurring Session', response.error?.message ?? 'The recurring session could not be updated');
+        this.toastService.showError("Couldn't update recurring session", response.error?.message ?? 'The recurring session couldn\'t be updated.');
         this.isSaving = false;
       }
     });
@@ -163,14 +163,14 @@ export class BookingSeriesPanelComponent implements OnInit {
     this.isSaving = true;
     this.bookingService.deleteBookingSeries(this.selectedSeries.id).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Recurring Session Deleted', response.message);
+        this.toastService.showSuccess('Recurring session deleted', response.message);
         this.deleteDialogVisible = false;
         this.isSaving = false;
         this.loadSeries();
         this.seriesChanged.emit();
       },
       error: (response) => {
-        this.toastService.showError('Error Deleting Recurring Session', response.error?.message ?? 'The recurring session could not be deleted');
+        this.toastService.showError("Couldn't delete recurring session", response.error?.message ?? 'The recurring session couldn\'t be deleted.');
         this.isSaving = false;
       }
     });
@@ -189,18 +189,18 @@ export class BookingSeriesPanelComponent implements OnInit {
     if (series) {
       this.openEdit(series);
     } else {
-      this.toastService.showError('Recurring Session Not Found', 'This recurring session no longer exists');
+      this.toastService.showError('Recurring session not found', 'This recurring session no longer exists.');
     }
   }
 
   // Returns null (after showing a toast) when something is missing or the times are the wrong way round
   private buildUpdateFromForm(): BookingSeriesUpdateDto | null {
     if (!this.formTitle || this.formTitle.trim() === '') {
-      this.toastService.showError('Validation Error', 'A title is required');
+      this.toastService.showError('Check the recurring session', 'Enter a title.');
       return null;
     }
     if (!this.formStartDate || !this.formStartTime || !this.formEndTime) {
-      this.toastService.showError('Validation Error', 'A start date, start time and end time are required');
+      this.toastService.showError('Check the recurring session', 'Choose a start date, start time and end time.');
       return null;
     }
 
@@ -208,7 +208,7 @@ export class BookingSeriesPanelComponent implements OnInit {
     const endMinutes = this.formEndTime.getHours() * 60 + this.formEndTime.getMinutes();
 
     if (endMinutes <= startMinutes) {
-      this.toastService.showError('Validation Error', 'Session end time must be after the start time');
+      this.toastService.showError('Check the recurring session', 'The end time must be after the start time.');
       return null;
     }
 
