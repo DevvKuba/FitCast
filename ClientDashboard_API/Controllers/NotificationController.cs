@@ -2,6 +2,7 @@
 using ClientDashboard_API.Data;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
@@ -25,13 +26,13 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to send a reminder for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = NotificationMessages.NotAuthorisedToRemind, Success = false });
             }
 
             var messageResponse = await notificationService.SendTrainerBlockReminderAsync(currentUserAccessor.GetUserId(), clientId);
@@ -52,13 +53,13 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to send a reminder for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = NotificationMessages.NotAuthorisedToRemind, Success = false });
             }
 
             var messageResponse = await notificationService.SendClientBlockReminderAsync(currentUserAccessor.GetUserId(), clientId);
@@ -80,9 +81,9 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "User was not found, notification status not retrived", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
-            return Ok(new ApiResponseDto<bool> { Data = user.NotificationsEnabled, Message = "Notification status successfully retrieved", Success = true });
+            return Ok(new ApiResponseDto<bool> { Data = user.NotificationsEnabled, Message = NotificationMessages.NotificationSettingLoaded, Success = true });
         }
 
         [Authorize(Roles = "Trainer, Client")]
@@ -93,18 +94,18 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "User was not found, notification status not changed", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             unitOfWork.UserRepository.ChangeUserNotificationStatus(user, userInfo.NotificationStatus);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Changing notification status was unsuccessful", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = NotificationMessages.NotificationSettingUpdateFailed, Success = false });
             }
-            string statusTerm = user.NotificationsEnabled ? "enabled" : "disabled";
+            var statusMessage = user.NotificationsEnabled ? NotificationMessages.NotificationsEnabled : NotificationMessages.NotificationsDisabled;
 
-            return Ok(new ApiResponseDto<string> { Data = user.FirstName, Message = $"Notifications successfully {statusTerm}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = statusMessage, Success = true });
         }
 
         [Authorize(Roles = "Trainer,Client")]
@@ -115,16 +116,16 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "User was not found, notification statuses were not updated", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             await unitOfWork.NotificationRecipientStatusRepository.MarkUserNotificationsAsReadAsync(user.Id, notifications.NotificationIds);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "All notifications are currently set to read", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = NotificationMessages.AllAlreadyRead, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = "Changing notifications to read status was successful", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = NotificationMessages.AllMarkedRead, Success = true });
         }
 
         [Authorize(Roles = "Trainer,Client")]
@@ -135,12 +136,12 @@ namespace ClientDashboard_API.Controllers
             
             if(user is null)
             {
-                return NotFound(new ApiResponseDto<List<NotificationResponseDto>> { Data = null, Message = "User was not found, cannot retrieve latest notificaitons", Success = false });
+                return NotFound(new ApiResponseDto<List<NotificationResponseDto>> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             var latestNotifications = await unitOfWork.NotificationRepository.ReturnLatestUserNotificationDtosAsync(user);
 
-            return Ok(new ApiResponseDto<List<NotificationResponseDto>> { Data = latestNotifications, Message = "Successfully returned the latest notifications", Success = true });
+            return Ok(new ApiResponseDto<List<NotificationResponseDto>> { Data = latestNotifications, Message = NotificationMessages.NotificationsLoaded, Success = true });
         }
 
         [Authorize(Roles = "Trainer,Client")]
@@ -151,12 +152,12 @@ namespace ClientDashboard_API.Controllers
 
             if(user is null)
             {
-                return NotFound(new ApiResponseDto<List<NotificationResponseDto>> { Data = null, Message = "User was not found, cannot retrieve notifications", Success = false });
+                return NotFound(new ApiResponseDto<List<NotificationResponseDto>> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             var allNotifications = await unitOfWork.NotificationRepository.ReturnAllUserNotificationDtosAsync(user);
 
-            return Ok(new ApiResponseDto<List<NotificationResponseDto>> { Data = allNotifications, Message = "All notifications retrieved successfully", Success = true });
+            return Ok(new ApiResponseDto<List<NotificationResponseDto>> { Data = allNotifications, Message = NotificationMessages.NotificationsLoaded, Success = true });
         }
 
         // return set number of new notifications
@@ -168,14 +169,14 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<int?> { Data = null, Message = "User was not found, cannot retrieve latest notificaitons", Success = false });
+                return NotFound(new ApiResponseDto<int?> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             var unreadNotificationCount = 0;
 
             unreadNotificationCount = await unitOfWork.NotificationRecipientStatusRepository.GetUnreadUserNotificationCountAsync(user);
 
-            return Ok(new ApiResponseDto<int?> { Data = unreadNotificationCount, Message = "Successfully returned unread notification count", Success = true });
+            return Ok(new ApiResponseDto<int?> { Data = unreadNotificationCount, Message = NotificationMessages.UnreadCountLoaded, Success = true });
         }
 
     }

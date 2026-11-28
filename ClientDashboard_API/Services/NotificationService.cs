@@ -1,6 +1,7 @@
 ﻿using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
 
@@ -16,14 +17,14 @@ namespace ClientDashboard_API.Services
 
             if (trainer == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Trainer with id: {trainerId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false };
             }
 
             Client? client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
 
             if (client == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Client with id: {clientId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false };
             }
 
             var reminderType = Enums.NotificationType.TrainerBlockCompletionReminder;
@@ -45,9 +46,9 @@ namespace ClientDashboard_API.Services
 
             if (!await unitOfWork.Complete())
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was unsuccessful", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaveFailed, Success = false };
             }
-            return new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"Saving notification message: {notificationMessage} was successful", Success = true };
+            return new ApiResponseDto<string> { Data = trainer.FirstName, Message = NotificationMessages.ReminderSaved, Success = true };
         }
 
         public async Task<ApiResponseDto<string>> SendClientBlockReminderAsync(int trainerId, int clientId)
@@ -58,14 +59,14 @@ namespace ClientDashboard_API.Services
 
             if (trainer == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Trainer with id: {trainerId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false };
             }
 
             Client? client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
 
             if (client == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Client with id: {clientId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false };
             }
             var reminderType = Enums.NotificationType.ClientBlockCompletionReminder;
 
@@ -87,9 +88,9 @@ namespace ClientDashboard_API.Services
 
             if (!await unitOfWork.Complete())
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was unsuccessful", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaveFailed, Success = false };
             }
-            return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was successful", Success = true };
+            return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaved, Success = true };
         }
 
         public async Task<ApiResponseDto<string>> SendTrainerPendingPaymentAlertAsync(int trainerId, int clientId)
@@ -100,14 +101,14 @@ namespace ClientDashboard_API.Services
 
             if (trainer == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Trainer with id: {trainerId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false };
             }
 
             Client? client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
 
             if (client == null)
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Client with id: {clientId} not retrieved successfully to send message", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false };
             }
 
             var reminderType = Enums.NotificationType.PendingPaymentCreatedAlert;
@@ -129,9 +130,9 @@ namespace ClientDashboard_API.Services
 
             if (!await unitOfWork.Complete())
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was unsuccessful", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaveFailed, Success = false };
             }
-            return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was successful", Success = true };
+            return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaved, Success = true };
         }
 
         public async Task<ApiResponseDto<string>> SendTrainerDailySessionSyncNoticeAsync(Trainer trainer, int syncedCount, DateTime date)
@@ -157,9 +158,9 @@ namespace ClientDashboard_API.Services
 
             if (!await unitOfWork.Complete())
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was unsuccessful", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaveFailed, Success = false };
             }
-            return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was successful", Success = true };
+            return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaved, Success = true };
         }
 
 
@@ -186,9 +187,9 @@ namespace ClientDashboard_API.Services
 
             if (!await unitOfWork.Complete())
             {
-                return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was unsuccessful", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaveFailed, Success = false };
             }
-            return new ApiResponseDto<string> { Data = null, Message = $"Saving notification message: {notificationMessage} was successful", Success = true };
+            return new ApiResponseDto<string> { Data = null, Message = NotificationMessages.ReminderSaved, Success = true };
         }
     }
 }
