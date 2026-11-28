@@ -6,7 +6,6 @@ import { WorkoutResponseDto } from '../models/dtos/workout-response-dto';
 import { WorkoutService } from '../services/workout.service';
 import { SpinnerComponent } from "../spinner/spinner.component";
 import { AccountService } from '../services/account.service';
-import { Toast } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +13,6 @@ import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ClientService } from '../services/client.service';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { MessageService } from 'primeng/api';
 import { ToastService } from '../services/toast.service';
 import { NotificationService } from '../services/notification.service';
 import { IconFieldModule } from 'primeng/iconfield';
@@ -29,10 +27,9 @@ import { getEarliestEditableDate, isWorkoutDateLocked } from '../helpers/workout
 
 @Component({
   selector: 'app-client-workouts',
-  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, Toast, InputTextModule,
+  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, InputTextModule,
      Dialog, FormsModule, AutoCompleteModule, DatePicker, InputNumberModule, IconFieldModule, InputIconModule, TooltipModule],
   templateUrl: './client-workouts.component.html',
-  providers: [MessageService],
   styleUrl: './client-workouts.component.css'
 })
 export class ClientWorkouts implements OnInit {

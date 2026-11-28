@@ -7,8 +7,6 @@ import { FieldsetModule } from 'primeng/fieldset';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { DropdownModule } from 'primeng/dropdown';
 import { ToggleSwitch } from 'primeng/toggleswitch';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
 import { AccountService } from '../services/account.service';
 import { TrainerService } from '../services/trainer.service';
 import { defaultIfEmpty } from 'rxjs';
@@ -33,11 +31,9 @@ interface Currency {
     InputNumberModule,
     DropdownModule,
     ToggleSwitch,
-    ToastModule,
     ReactiveFormsModule,
     SpinnerComponent
   ],
-  providers: [MessageService],
   templateUrl: './trainer-profile-page.component.html',
   styleUrl: './trainer-profile-page.component.css'
 })

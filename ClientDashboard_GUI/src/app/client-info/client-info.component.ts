@@ -3,8 +3,7 @@ import { Table, TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { ClientService } from '../services/client.service';
 import { ClientResponseDto } from '../models/dtos/client-response-dto';
-import { ConfirmationService, MessageService, SelectItem } from 'primeng/api';
-import { Toast } from 'primeng/toast';
+import { ConfirmationService, SelectItem } from 'primeng/api';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
@@ -30,9 +29,9 @@ import { toDateOnlyString } from '../helpers/date-only-helpers';
 @Component({
   selector: 'app-client-info',
   imports: [TableModule, CommonModule, TagModule, SelectModule, ButtonModule, InputTextModule, FormsModule,
-     Dialog, SpinnerComponent, Toast, Ripple, InputNumberModule, PopoverModule, TooltipModule,
+     Dialog, SpinnerComponent, Ripple, InputNumberModule, PopoverModule, TooltipModule,
      IconFieldModule, InputIconModule],
-  providers: [MessageService, ConfirmationService],
+  providers: [ConfirmationService],
   templateUrl: './client-info.component.html',
   styleUrl: './client-info.component.css'
 })

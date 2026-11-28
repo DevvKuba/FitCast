@@ -8,7 +8,6 @@ import { SpinnerComponent } from "../spinner/spinner.component";
 import { SelectModule } from 'primeng/select';
 import { AccountService } from '../services/account.service';
 import { UserDto } from '../models/dtos/user-dto';
-import { Toast } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +15,6 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { ClientService } from '../services/client.service';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { MessageService } from 'primeng/api';
 import { ToastService } from '../services/toast.service';
 import { TagModule } from 'primeng/tag';
 import { ToggleButton, ToggleButtonModule } from 'primeng/togglebutton';
@@ -28,10 +26,9 @@ import { InputIconModule } from 'primeng/inputicon';
 
 @Component({
   selector: 'app-client-personal-workouts',
-  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, Toast, InputTextModule,
+  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, InputTextModule,
         FormsModule, AutoCompleteModule, InputNumberModule, TagModule, SelectModule,
        ToggleButtonModule, PasswordModule, PopoverModule, IconFieldModule, InputIconModule],
-  providers: [MessageService],
   templateUrl: './client-personal-workouts.component.html',
   styleUrl: './client-personal-workouts.component.css'
 })

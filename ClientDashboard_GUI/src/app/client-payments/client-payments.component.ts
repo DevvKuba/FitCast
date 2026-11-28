@@ -4,7 +4,6 @@ import { Table, TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { SpinnerComponent } from '../spinner/spinner.component';
-import { Toast } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +26,7 @@ import { parseDateOnly } from '../helpers/date-only-helpers';
 
 @Component({
   selector: 'app-client-payments',
-  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, Toast, InputTextModule,
+  imports: [TableModule, CommonModule, ButtonModule, SpinnerComponent, InputTextModule,
      Dialog, FormsModule, AutoCompleteModule, DatePicker, InputNumberModule, TagModule, SelectModule,
      ToggleButtonModule, PopoverModule, IconFieldModule, InputIconModule, TooltipModule],
   templateUrl: './client-payments.component.html',
