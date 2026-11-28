@@ -22,6 +22,8 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         void UpdateClientDetailsAsync(Client client, ClientUpdateDto updatedClient);
 
+        bool UpdateClientNotes(Client client, string? notes);
+
         void UpdateClientDetailsUponRegisterationAsync(Trainer trainer, Client client, RegisterDto clientDetails);
 
         void UpdateAddingClientCurrentSessionAsync(Client client);

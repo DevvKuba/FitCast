@@ -23,7 +23,8 @@ namespace ClientDashboard_API.Data
                     IsActive = c.IsActive,
                     CurrentBlockSession = c.CurrentBlockSession,
                     TotalBlockSessions = c.TotalBlockSessions,
-                    CreatedAt = c.CreatedAt
+                    CreatedAt = c.CreatedAt,
+                    Notes = c.Notes
                 })
                 .ToListAsync();
         }
@@ -70,6 +71,18 @@ namespace ClientDashboard_API.Data
             }
 
             client.CurrentBlockSession = newCurrentSession;
+        }
+
+        public bool UpdateClientNotes(Client client, string? notes)
+        {
+            var cleanedNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            if (cleanedNotes == client.Notes)
+            {
+                return false;
+            }
+
+            client.Notes = cleanedNotes;
+            return true;
         }
 
         public void UpdateClientDetailsAsync(Client client, ClientUpdateDto updatedClient)

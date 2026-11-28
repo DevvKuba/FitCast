@@ -16,6 +16,16 @@ namespace ClientDashboard_API.Helpers.Messages
 
         public const string NotAuthorisedToRemove = "You're not authorised to remove this client.";
 
+        public static string NotesSaved(string clientName)
+        {
+            return $"{CommonMessages.DisplayName(clientName)}'s notes saved.";
+        }
+
+        public static string NotesSaveFailed(string clientName)
+        {
+            return $"{CommonMessages.DisplayName(clientName)}'s notes couldn't be saved. Please try again.";
+        }
+
         public static string Added(string clientName)
         {
             return $"{CommonMessages.DisplayName(clientName)} added.";

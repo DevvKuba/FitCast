@@ -15,5 +15,7 @@ namespace ClientDashboard_API.DTOs
         public int? TotalBlockSessions { get; set; }
 
         public DateTime CreatedAt { get; set; }
+
+        public string? Notes { get; set; }
     }
 }

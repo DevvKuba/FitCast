@@ -91,6 +91,34 @@ namespace ClientDashboard_API.Controllers
         }
 
         /// <summary>
+        /// Trainer method for saving their private notes about a client
+        /// </summary>
+        [Authorize(Roles = "Trainer")]
+        [HttpPut("updateClientNotes")]
+        public async Task<ActionResult<ApiResponseDto<string>>> UpdateClientNotesAsync([FromBody] ClientNotesUpdateDto notesInfo)
+        {
+            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(notesInfo.ClientId);
+            if (client is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
+            }
+
+            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
+            if (!authResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToUpdate, Success = false });
+            }
+
+            var notesChanged = unitOfWork.ClientRepository.UpdateClientNotes(client, notesInfo.Notes);
+
+            if (notesChanged && !await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotesSaveFailed(client.FirstName), Success = false });
+            }
+            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotesSaved(client.FirstName), Success = true });
+        }
+
+        /// <summary>
         /// Client method for removing currently allocated trainer
         /// </summary>
         [Authorize(Roles = "Trainer")]
