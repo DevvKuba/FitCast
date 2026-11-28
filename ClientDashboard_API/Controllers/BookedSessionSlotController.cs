@@ -4,6 +4,7 @@ using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Enums;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using Microsoft.AspNetCore.Authorization;
@@ -27,29 +28,29 @@ namespace ClientDashboard_API.Controllers
             // a trailing Z binds as UTC, without one the server would have to guess the zone
             if (fromUtc.Kind != DateTimeKind.Utc || toUtc.Kind != DateTimeKind.Utc)
             {
-                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = "Range must be provided in UTC", Success = false });
+                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = BookingMessages.RangeMustBeUtc, Success = false });
             }
 
             if (toUtc <= fromUtc)
             {
-                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = "End of range must be after the start", Success = false });
+                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = BookingMessages.RangeEndBeforeStart, Success = false });
             }
 
             if ((toUtc - fromUtc).TotalDays > BookedSessionSlotHelper.MaxRangeDays)
             {
-                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = $"Range cannot be longer than {BookedSessionSlotHelper.MaxRangeDays} days", Success = false });
+                return BadRequest(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = BookingMessages.RangeTooLong, Success = false });
             }
 
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var bookedSessionSlots = await unitOfWork.BookedSessionSlotRepository.GetTrainerBookedSessionSlotsInRangeAsync(trainer.Id, fromUtc, toUtc);
 
-            return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = bookedSessionSlots, Message = $"{bookedSessionSlots.Count} booked session slots retrieved for {trainer.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = bookedSessionSlots, Message = BookingMessages.SessionsLoaded, Success = true });
         }
 
         /// <summary>
@@ -62,42 +63,42 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var bookedSessionSlot = await unitOfWork.BookedSessionSlotRepository.GetTrainerBookedSessionSlotByIdAsync(trainer.Id, bookedSessionSlotId);
 
             if (bookedSessionSlot is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Booked session slot not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionNotFound, Success = false });
             }
 
             if (bookedSessionSlot.Status == SessionStatus.Synced)
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookedSessionSlotHelper.SyncedSlotMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SyncedSession, Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(newBookedSessionSlot.ClientId);
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client associated to booked session not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
 
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to book sessions for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = BookingMessages.NotAuthorisedToBook, Success = false });
             }
 
             unitOfWork.BookedSessionSlotRepository.UpdateBookedSessionSlot(bookedSessionSlot, newBookedSessionSlot);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Error updating booked session slot for {client.FirstName}", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionUpdateFailed(client.FirstName), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"Booked session slot updated to {newBookedSessionSlot.StartDateTime} for {client.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionUpdated(client.FirstName), Success = true });
         }
 
         /// <summary>
@@ -110,30 +111,30 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(bookedSessionSlotDetails.ClientId);
 
             if(client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client associated to booked session not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
 
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to book sessions for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = BookingMessages.NotAuthorisedToBook, Success = false });
             }
 
             await unitOfWork.BookedSessionSlotRepository.AddBookingSlotForTrainerAsync(trainer, bookedSessionSlotDetails);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Error saving booked session slot for {client.FirstName}", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionBookFailed(client.FirstName), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"Booked session slot at {bookedSessionSlotDetails.StartDateTime} created for {client.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionBooked(client.FirstName), Success = true });
         }
 
         /// <summary>
@@ -146,28 +147,28 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var bookedSessionSlot = await unitOfWork.BookedSessionSlotRepository.GetTrainerBookedSessionSlotByIdAsync(trainer.Id, bookedSessionSlotId);
 
             if(bookedSessionSlot is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Booked session slot not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionNotFound, Success = false });
             }
 
             if (bookedSessionSlot.Status == SessionStatus.Synced)
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookedSessionSlotHelper.SyncedSlotMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SyncedSession, Success = false });
             }
 
             unitOfWork.BookedSessionSlotRepository.RemoveBookedSessionSlot(bookedSessionSlot);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Error removing booked session slot", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionRemoveFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"Booked session slot removed", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionRemoved, Success = true });
         }
 
         /// <summary>
@@ -180,12 +181,12 @@ namespace ClientDashboard_API.Controllers
 
             if (bookedSessionSlot is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Booked session slot not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SessionNotFound, Success = false });
             }
 
             if (bookedSessionSlot.Status == SessionStatus.Synced)
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookedSessionSlotHelper.SyncedSlotMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SyncedSession, Success = false });
             }
 
             if (cancelled)
@@ -199,9 +200,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Error updating the session's cancellation", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.CancellationFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = cancelled ? "Session cancelled" : "Session restored", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = cancelled ? BookingMessages.SessionCancelled : BookingMessages.SessionRestored, Success = true });
         }
 
         /// <summary>
@@ -215,12 +216,12 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             if (!trainer.CalendarSyncEnabled)
             {
-                return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = [], Message = "Calendar sync is off", Success = true });
+                return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = [], Message = BookingMessages.CalendarSyncOff, Success = true });
             }
 
             var tz = TimeZoneInfo.FindSystemTimeZoneById(trainer.TimeZoneId);
@@ -229,7 +230,7 @@ namespace ClientDashboard_API.Controllers
 
             var sessions = await unitOfWork.BookedSessionSlotRepository.GetClientActiveSlotsInRangeAsync(trainer.Id, clientId, dayStartUtc, dayEndUtc);
 
-            return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = sessions, Message = $"{sessions.Count} sessions found", Success = true });
+            return Ok(new ApiResponseDto<List<BookedSessionSlotViewDto>> { Data = sessions, Message = BookingMessages.SessionsLoaded, Success = true });
         }
     }
 }

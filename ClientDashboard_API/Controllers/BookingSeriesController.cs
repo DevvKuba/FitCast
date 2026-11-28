@@ -1,6 +1,7 @@
 using AutoMapper;
 using ClientDashboard_API.Authorization;
 using ClientDashboard_API.DTOs;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
@@ -26,7 +27,7 @@ namespace ClientDashboard_API.Controllers
         {
             var bookingSeries = await unitOfWork.BookingSeriesRepository.GetTrainerBookingSeriesDtosAsync(currentUserAccessor.GetUserId());
 
-            return Ok(new ApiResponseDto<List<BookingSeriesDto>> { Data = bookingSeries, Message = $"{bookingSeries.Count} booking series retrieved", Success = true });
+            return Ok(new ApiResponseDto<List<BookingSeriesDto>> { Data = bookingSeries, Message = BookingMessages.SeriesLoaded, Success = true });
         }
 
         /// <summary>
@@ -39,10 +40,10 @@ namespace ClientDashboard_API.Controllers
 
             if (bookingSeries is null)
             {
-                return NotFound(new ApiResponseDto<BookingSeriesDto> { Data = null, Message = "booking series not found", Success = false });
+                return NotFound(new ApiResponseDto<BookingSeriesDto> { Data = null, Message = BookingMessages.SeriesNotFound, Success = false });
             }
 
-            return Ok(new ApiResponseDto<BookingSeriesDto> { Data = bookingSeries, Message = $"booking series: {bookingSeries.Title} retrieved", Success = true });
+            return Ok(new ApiResponseDto<BookingSeriesDto> { Data = bookingSeries, Message = BookingMessages.SeriesLoaded, Success = true });
         }
 
         /// <summary>
@@ -55,21 +56,21 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(bookingSeriesDetails.ClientId);
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "client associated to booking series not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
 
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to create a booking series for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = BookingMessages.NotAuthorisedToCreateSeries, Success = false });
             }
 
             var unmaterializedSeries = await unitOfWork.BookingSeriesRepository.CreateBookingSeriesUnderTrainerAsync(trainer, bookingSeriesDetails);
@@ -78,9 +79,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"error saving booking series: {bookingSeriesDetails.Title}", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesCreateFailed(bookingSeriesDetails.Title), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = bookingSeriesDetails.Title, Message = $"booking series: {bookingSeriesDetails.Title} successfully created", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesCreated(bookingSeriesDetails.Title), Success = true });
 
         }
 
@@ -96,7 +97,7 @@ namespace ClientDashboard_API.Controllers
 
             if (bookingSeries is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "booking series not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesNotFound, Success = false });
             }
 
             unitOfWork.BookingSeriesRepository.UpdateBookingSeriesAndResetMaterializedUntil(bookingSeries, updatedBookingSeries);
@@ -111,9 +112,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"error updating booking series: {bookingSeries.Title}", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesUpdateFailed(bookingSeries.Title), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = bookingSeries.Title, Message = $"booking series: {bookingSeries.Title} successfully updated", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = BookingMessages.SeriesUpdated(bookingSeries.Title), Success = true });
         }
 
         /// <summary>
@@ -127,7 +128,7 @@ namespace ClientDashboard_API.Controllers
 
             if (bookingSeries is null)
             {
-                return NotFound(new ApiResponseDto<bool> { Data = false, Message = "booking series not found", Success = false });
+                return NotFound(new ApiResponseDto<bool> { Data = false, Message = BookingMessages.SeriesNotFound, Success = false });
             }
 
             await unitOfWork.BookedSessionSlotRepository.RemoveBookedSessionSlotsAtCutOffDateAsync(bookingSeries.Id, DateTime.UtcNow);
@@ -136,9 +137,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<bool> { Data = false, Message = $"error deleting booking series: {bookingSeries.Title}", Success = false });
+                return BadRequest(new ApiResponseDto<bool> { Data = false, Message = BookingMessages.SeriesDeleteFailed(bookingSeries.Title), Success = false });
             }
-            return Ok(new ApiResponseDto<bool> { Data = true, Message = $"booking series: {bookingSeries.Title} successfully deleted", Success = true });
+            return Ok(new ApiResponseDto<bool> { Data = true, Message = BookingMessages.SeriesDeleted(bookingSeries.Title), Success = true });
         }
     }
 }
