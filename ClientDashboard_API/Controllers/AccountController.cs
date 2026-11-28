@@ -1,6 +1,7 @@
 ﻿using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
 using ClientDashboard_API.Interfaces.Helpers;
@@ -46,7 +47,7 @@ namespace ClientDashboard_API.Controllers
                 return NotFound(new ApiResponseDto<UserDto> { Data = null, Message = user.Message, Success = false });
             }
 
-            return Ok(new ApiResponseDto<UserDto> { Data = user.Data, Message = "token created successfully, user now logged in", Success = true });
+            return Ok(new ApiResponseDto<UserDto> { Data = user.Data, Message = AccountMessages.LoggedIn, Success = true });
 
         }
 
@@ -60,16 +61,16 @@ namespace ClientDashboard_API.Controllers
 
             if(verificationToken is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Could not find email verification token", Success = false});
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = AccountMessages.VerificationTokenNotFound, Success = false});
             }
             
             bool success = await verifyEmail.Handle(verificationToken.Id);
 
             if (!success)
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Verification token expired", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = AccountMessages.VerificationTokenExpired, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = "Email verification successful", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = AccountMessages.EmailVerified, Success = true });
         }
 
         [AllowAnonymous]
@@ -81,16 +82,16 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = $"Trainer with email: {userEmail} was not found", Success = false });
+                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             if(trainer.EmailVerified)
             {
-                return BadRequest(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = $"Trainer's email is already verified", Success = false });
+                return BadRequest(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.EmailAlreadyVerified, Success = false });
             }
 
             await emailVerificationService.CreateAndSendVerificationEmailAsync(trainer);
-            return Ok(new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"Verification send successfully sent to: {userEmail}", Success = true});
+            return Ok(new ApiResponseDto<string> { Data = null, Message = AccountMessages.VerificationEmailSent, Success = true});
         }
 
         [AllowAnonymous]
@@ -102,12 +103,12 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = $"User with email: {userEmail} was not found", Success = false });
+                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             await passwordResetService.CreateAndSendPasswordResetEmailAsync(user);
 
-            return Ok(new ApiResponseDto<string> { Data = user.FirstName, Message = $"Password reset email successfully sent to: {userEmail}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = AccountMessages.PasswordResetEmailSent, Success = true });
         }
 
         [AllowAnonymous]
@@ -118,20 +119,20 @@ namespace ClientDashboard_API.Controllers
 
             var token = await unitOfWork.PasswordResetTokenRepository.GetTokenByTokenHashAsync(tokenHash);
 
-            if (token is null) return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Password reset token was not found", Success = false });
+            if (token is null) return NotFound(new ApiResponseDto<string> { Data = null, Message = AccountMessages.ResetTokenNotFound, Success = false });
 
             var user = await unitOfWork.UserRepository.GetUserByIdAsync(token.UserId);
 
-            if (user is null) return NotFound(new ApiResponseDto<string> { Data = null, Message = $"User with reset token: {token.Id} was not found", Success = false });
+            if (user is null) return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
 
             bool isNewPasswordEqualToOld = passwordHasher.Verify(passwordResetDetails.NewPassword, user.PasswordHash!);
 
             if (isNewPasswordEqualToOld)
             {
-                return BadRequest( new ApiResponseDto<string> { Data = null, Message = "The new password cannot be the same as the current one", Success = false });
+                return BadRequest( new ApiResponseDto<string> { Data = null, Message = AccountMessages.NewPasswordMatchesCurrent, Success = false });
             }
 
-            if (!token.IsValid()) return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Token did not pass valiation process", Success = false });
+            if (!token.IsValid()) return BadRequest(new ApiResponseDto<string> { Data = null, Message = AccountMessages.ResetTokenInvalid, Success = false });
 
             unitOfWork.UserRepository.ChangeUserPassword(user, passwordResetDetails.NewPassword);
 
@@ -139,9 +140,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Failed to update password. Please try again.", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = AccountMessages.PasswordUpdateFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = user.FirstName, Message = $"Successfully changed {user.FirstName}'s password", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = AccountMessages.PasswordChanged, Success = true });
         }
 
         [AllowAnonymous]
@@ -154,19 +155,19 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = $"Trainer not found for client {clientFirstName}", Success = false });
+                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.TrainerNotFoundForClient(clientFirstName), Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByNameWithTrainerAsync(trainer, clientFirstName);
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = $"Trainer does not have client under the name: ${clientFirstName}", Success = false });
+                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.ClientNotUnderTrainer(clientFirstName), Success = false });
             }
 
             var clientVerifiedInfo = new ClientVerificationInfoDto { ClientId = client.Id, TrainerId = trainer.Id };
 
-            return Ok(new ApiResponseDto<ClientVerificationInfoDto> { Data = clientVerifiedInfo, Message = $"Client: {clientFirstName} found under Trainer: {trainer.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<ClientVerificationInfoDto> { Data = clientVerifiedInfo, Message = AccountMessages.ClientVerified(clientFirstName, trainer.FirstName), Success = true });
         }
     }
 }

@@ -4,6 +4,7 @@ using ClientDashboard_API.Entities;
 using ClientDashboard_API.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using FluentEmail.Core;
 
@@ -20,13 +21,13 @@ namespace ClientDashboard_API.Services
         {
             if (await unitOfWork.TrainerRepository.DoesEmailExistAsync(request.Email))
             {
-                return new ApiResponseDto<string> { Data = null, Message = "The email is already in use", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = AccountMessages.EmailAlreadyInUse, Success = false };
             }
 
             // shouldn't apply to client - since the trainer might have already set up their number
             if(await unitOfWork.TrainerRepository.DoesPhoneNumberExistAsync(request.PhoneNumber))
             {
-                return new ApiResponseDto<string> { Data = null, Message = "The phone number is already is use", Success = false };
+                return new ApiResponseDto<string> { Data = null, Message = AccountMessages.PhoneNumberAlreadyInUse, Success = false };
             }
 
             // email / sms verification step
@@ -35,7 +36,7 @@ namespace ClientDashboard_API.Services
             {
                 if (!SupportedTimeZones.IsSupported(request.TimeZoneId))
                 {
-                    return new ApiResponseDto<string> { Data = null, Message = "A supported time zone must be provided", Success = false };
+                    return new ApiResponseDto<string> { Data = null, Message = TrainerMessages.SupportedTimeZoneRequired, Success = false };
                 }
 
                 var trainer = new Trainer
@@ -55,7 +56,7 @@ namespace ClientDashboard_API.Services
 
                 await emailVerificationService.CreateAndSendVerificationEmailAsync(trainer);
 
-                return new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"{trainer.FirstName} successfully added", Success = true };
+                return new ApiResponseDto<string> { Data = trainer.FirstName, Message = AccountMessages.TrainerRegistered(trainer.FirstName), Success = true };
             }
             else
             {
@@ -66,14 +67,14 @@ namespace ClientDashboard_API.Services
 
                     if (!result)
                     {
-                        return new ApiResponseDto<string> { Data = "Error", Message = "Unsuccessful processing of client link to trainer", Success = false };
+                        return new ApiResponseDto<string> { Data = "Error", Message = AccountMessages.ClientLinkFailed, Success = false };
                     }
                     else
                     {
-                        return new ApiResponseDto<string> { Data = "Success", Message = $"Successfully registered as a client", Success = true };
+                        return new ApiResponseDto<string> { Data = "Success", Message = AccountMessages.RegisteredAsClient, Success = true };
                     }
                 }
-                return new ApiResponseDto<string> { Data = "Error", Message = "clientId or clientsTrainerId are null fields", Success = false };
+                return new ApiResponseDto<string> { Data = "Error", Message = AccountMessages.ClientLinkDetailsMissing, Success = false };
             }
         }
 
