@@ -6,6 +6,7 @@ using ClientDashboard_API.Enums;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,23 +31,23 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No clients with that id found", Success = false });
+                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "Not authorized to view this client's workouts", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NotAuthorisedToView, Success = false });
             }
 
             var clientWorkouts = await unitOfWork.WorkoutRepository.GetClientWorkoutDtosAsync(client.Id);
 
             if (!clientWorkouts.Any())
             {
-                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No workout's found", Success = true });
+                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NoWorkoutsFound, Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = clientWorkouts, Message = " workouts returned", Success = true });
+            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = clientWorkouts, Message = WorkoutMessages.WorkoutsLoaded, Success = true });
         }
 
         /// <summary>
@@ -59,17 +60,17 @@ namespace ClientDashboard_API.Controllers
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No trainers with that id found", Success = false });
+                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var workouts = await unitOfWork.WorkoutRepository.GetTrainerWorkoutDtosAsync(trainer.Id);
 
             if (!workouts.Any())
             {
-                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No workout's found", Success = true });
+                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NoWorkoutsFound, Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = workouts, Message = " workouts returned", Success = true });
+            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = workouts, Message = WorkoutMessages.WorkoutsLoaded, Success = true });
         }
 
         /// <summary>
@@ -82,18 +83,18 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdWithTrainerAsync(newWorkout.ClientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Client: {newWorkout.ClientName} not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to add a workout for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToAdd, Success = false });
             }
 
             if (client.Trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"{client.FirstName}'s associated trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientsTrainerNotFound(client.FirstName), Success = false });
             }
 
             var trainerZone = TimeZoneInfo.FindSystemTimeZoneById(client.Trainer.TimeZoneId);
@@ -102,13 +103,13 @@ namespace ClientDashboard_API.Controllers
 
             if (WorkoutSessionTimeHelper.IsInFuture(startUtc, DateTime.UtcNow))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutSessionTimeHelper.FutureSessionMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.FutureSession, Success = false });
             }
 
             var trainerToday = TrainerLocalDateHelper.GetToday(client.Trainer.TimeZoneId, DateTime.UtcNow);
             if (WorkoutEditWindowHelper.IsLocked(sessionDate, trainerToday))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutEditWindowHelper.LockedWorkoutMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
             }
 
             var slot = await unitOfWork.BookedSessionSlotRepository.AddSyncedSlotAsync(client.Trainer.Id, client.Id, newWorkout.WorkoutTitle, startUtc, startUtc.AddMinutes(newWorkout.Duration));
@@ -118,7 +119,7 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Adding workout for client: {client.FirstName} was unsuccessful", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.AddFailed, Success = false });
             }
 
             if (client.CurrentBlockSession == client.TotalBlockSessions)
@@ -126,7 +127,7 @@ namespace ClientDashboard_API.Controllers
                 await clientBlockTerminator.CreateAllAdequateEntityReminderAsync(client);
             }
 
-            return Ok(new ApiResponseDto<string> { Data = newWorkout.ClientName, Message = $"Workout added for {newWorkout.ClientName}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Added(client.FirstName), Success = true });
 
         }
 
@@ -138,18 +139,18 @@ namespace ClientDashboard_API.Controllers
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to add a workout for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToAdd, Success = false });
             }
 
             if(client.Trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"{client.FirstName}'s  associated trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientsTrainerNotFound(client.FirstName), Success = false });
 
             }
 
@@ -169,7 +170,7 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Quick adding workout for client: {client.FirstName} was unsuccessful", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.QuickAddFailed, Success = false });
             }
 
             if (client.CurrentBlockSession == client.TotalBlockSessions)
@@ -179,7 +180,7 @@ namespace ClientDashboard_API.Controllers
 
             await notificationService.SendQuickAddTrainerReminderAsync(client.Trainer!, client, DateTime.UtcNow);
 
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"Quick add successful for {client.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.QuickAdded(client.FirstName), Success = true });
         }
 
         /// <summary>
@@ -193,19 +194,19 @@ namespace ClientDashboard_API.Controllers
 
             if (workout is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Workout not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.WorkoutNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, workout, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to update this workout", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToUpdate, Success = false });
             }
 
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var trainerZone = TimeZoneInfo.FindSystemTimeZoneById(trainer.TimeZoneId);
@@ -214,13 +215,13 @@ namespace ClientDashboard_API.Controllers
 
             if (WorkoutSessionTimeHelper.IsInFuture(startUtc, DateTime.UtcNow))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutSessionTimeHelper.FutureSessionMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.FutureSession, Success = false });
             }
 
             var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
             if (WorkoutEditWindowHelper.IsLocked(workout.SessionDate, trainerToday) || WorkoutEditWindowHelper.IsLocked(sessionDate, trainerToday))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutEditWindowHelper.LockedWorkoutMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
             }
 
             unitOfWork.WorkoutRepository.UpdateWorkout(workout, newWorkoutInfo.WorkoutTitle, sessionDate, newWorkoutInfo.Duration, startUtc);
@@ -236,9 +237,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Updating workout unsuccessful", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.UpdateFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = workout.ClientName, Message = $"Workout with title: {workout.WorkoutTitle} at {workout.SessionDate} successfully updated", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Updated(workout.WorkoutTitle), Success = true });
 
 
         }
@@ -254,30 +255,30 @@ namespace ClientDashboard_API.Controllers
 
             if (workout is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Workout doesn't exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.WorkoutNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, workout, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to remove this workout", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToRemove, Success = false });
             }
 
             if (workout.Client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"client doesn't exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
             if (WorkoutEditWindowHelper.IsLocked(workout.SessionDate, trainerToday))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutEditWindowHelper.LockedWorkoutMessage, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
             }
 
             if (workout.BookedSessionSlotId is not null)
@@ -295,9 +296,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Removing workout was unsuccessful", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.RemoveFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = workout.WorkoutTitle, Message = $"Workout titled: {workout.WorkoutTitle} at {workout.SessionDate} has been removed", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Removed(workout.WorkoutTitle), Success = true });
         }
     }
 }

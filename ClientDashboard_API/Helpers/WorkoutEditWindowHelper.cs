@@ -6,8 +6,6 @@ namespace ClientDashboard_API.Helpers
     {
         public const int GraceDays = 7;
 
-        public const string LockedWorkoutMessage = "Workouts from closed months can't be added, changed or removed, as that month's analytics are final";
-
         // The previous month stays open for the first GraceDays of a new month, so late-logged sessions still count
         public static DateOnly GetEarliestEditableDate(DateOnly trainerDate)
         {

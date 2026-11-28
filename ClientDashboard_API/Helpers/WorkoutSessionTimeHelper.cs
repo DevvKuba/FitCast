@@ -2,8 +2,6 @@ namespace ClientDashboard_API.Helpers
 {
     public static class WorkoutSessionTimeHelper
     {
-        public const string FutureSessionMessage = "Workouts can only be logged for sessions that have already started";
-
         public static DateOnly GetSessionDate(DateTime startUtc, TimeZoneInfo trainerZone)
         {
             return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(startUtc, trainerZone));
