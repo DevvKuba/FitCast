@@ -25,28 +25,28 @@ namespace ClientDashboard_API.Controllers
     {
         [Authorize(Roles = "Client")]
         [HttpGet("GetClientSpecificWorkouts")]
-        public async Task<ActionResult<ApiResponseDto<List<Workout>>>> GetClientSpecificWorkouts([FromQuery] int clientId)
+        public async Task<ActionResult<ApiResponseDto<List<WorkoutResponseDto>>>> GetClientSpecificWorkouts([FromQuery] int clientId)
         {
-            var client = await unitOfWork.ClientRepository.GetClientByIdWithWorkoutsAsync(clientId);
+            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<List<Workout>> { Data = [], Message = "No clients with that id found", Success = false });
+                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No clients with that id found", Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<List<Workout>> { Data = [], Message = "Not authorized to view this client's workouts", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "Not authorized to view this client's workouts", Success = false });
             }
 
-            var clientWorkouts = await unitOfWork.WorkoutRepository.GetClientWorkoutsAsync(client);
+            var clientWorkouts = await unitOfWork.WorkoutRepository.GetClientWorkoutDtosAsync(client.Id);
 
             if (!clientWorkouts.Any())
             {
-                return Ok(new ApiResponseDto<List<Workout>> { Data = [], Message = "No workout's found", Success = true });
+                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No workout's found", Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<Workout>> { Data = clientWorkouts, Message = " workouts returned", Success = true });
+            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = clientWorkouts, Message = " workouts returned", Success = true });
         }
 
         /// <summary>
@@ -54,24 +54,22 @@ namespace ClientDashboard_API.Controllers
         /// </summary>
         [Authorize(Roles = "Trainer")]
         [HttpGet("GetTrainerWorkouts")]
-        public async Task<ActionResult<ApiResponseDto<List<Workout>>>> GetWorkoutsAsync()
+        public async Task<ActionResult<ApiResponseDto<List<WorkoutResponseDto>>>> GetWorkoutsAsync()
         {
-            var trainer = await unitOfWork.TrainerRepository.GetTrainerWithClientsByIdAsync(currentUserAccessor.GetUserId());
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<List<Workout>> { Data = [], Message = "No trainers with that id found", Success = false });
+                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No trainers with that id found", Success = false });
             }
 
-            var clientList = await unitOfWork.TrainerRepository.GetTrainerClientsWithWorkoutsAsync(trainer);
-            
-            var workouts = unitOfWork.WorkoutRepository.GetSpecificClientsWorkoutsAsync(clientList);
+            var workouts = await unitOfWork.WorkoutRepository.GetTrainerWorkoutDtosAsync(trainer.Id);
 
             if (!workouts.Any())
             {
-                return Ok(new ApiResponseDto<List<Workout>> { Data = [], Message = "No workout's found", Success = true });
+                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = "No workout's found", Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<Workout>> { Data = workouts, Message = " workouts returned", Success = true });
+            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = workouts, Message = " workouts returned", Success = true });
         }
 
         /// <summary>

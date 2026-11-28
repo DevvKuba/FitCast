@@ -1,12 +1,13 @@
-﻿using ClientDashboard_API.Entities;
+﻿using ClientDashboard_API.DTOs;
+using ClientDashboard_API.Entities;
 
 namespace ClientDashboard_API.Interfaces.Repositories
 {
     public interface IWorkoutRepository
     {
-        List<Workout> GetSpecificClientsWorkoutsAsync(List<Client> clientList);
+        Task<List<WorkoutResponseDto>> GetTrainerWorkoutDtosAsync(int trainerId);
 
-        Task<List<Workout>> GetClientWorkoutsAsync(Client client);
+        Task<List<WorkoutResponseDto>> GetClientWorkoutDtosAsync(int clientId);
 
         Task<List<Workout>> GetAllWorkoutsAssociatedWithTrainerIgnoringQueryFiltersAsync(Trainer trainer);
 

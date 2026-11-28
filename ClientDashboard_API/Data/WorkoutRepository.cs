@@ -1,4 +1,5 @@
-﻿using ClientDashboard_API.Entities;
+﻿using ClientDashboard_API.DTOs;
+using ClientDashboard_API.Entities;
 using ClientDashboard_API.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,26 +7,14 @@ namespace ClientDashboard_API.Data
 {
     public class WorkoutRepository(DataContext context) : IWorkoutRepository
     {
-        public List<Workout> GetSpecificClientsWorkoutsAsync(List<Client> clientList)
+        public async Task<List<WorkoutResponseDto>> GetTrainerWorkoutDtosAsync(int trainerId)
         {
-            // TODO is there a better way to do this
-            List<Workout> workouts = [];
-            foreach (Client client in clientList)
-            {
-                foreach (Workout workout in client.Workouts)
-                {
-                    workouts.Add(workout);
-                }
-            }
-            workouts = workouts.OrderByDescending(x => x.SessionDate).ThenByDescending(x => x.StartDateTime).ToList();
+            return await BuildWorkoutDtoQuery(context.Workouts.Where(w => w.Client!.TrainerId == trainerId)).ToListAsync();
+        }
 
-            // to remove the presence of a circular reference
-            foreach (Workout workout in workouts)
-            {
-                workout.Client = null!;
-            }
-
-            return workouts;
+        public async Task<List<WorkoutResponseDto>> GetClientWorkoutDtosAsync(int clientId)
+        {
+            return await BuildWorkoutDtoQuery(context.Workouts.Where(w => w.ClientId == clientId)).ToListAsync();
         }
 
         public async Task<Workout?> GetWorkoutByIdAsync(int id)
@@ -41,19 +30,6 @@ namespace ClientDashboard_API.Data
                 .Include(x => x.Client)
                 .FirstOrDefaultAsync();
             return workout;
-        }
-        public async Task<List<Workout>> GetClientWorkoutsAsync(Client client)
-        {
-            List<Workout> workouts = await context.Workouts
-                .Where(w => w.ClientId == client.Id)
-                .OrderByDescending(w => w.SessionDate)
-                .ToListAsync();
-            
-            foreach(var workout  in workouts)
-            {
-                workout.Client = null;
-            }
-            return workouts;
         }
 
         public async Task<List<Workout>> GetAllWorkoutsAssociatedWithTrainerIgnoringQueryFiltersAsync(Trainer trainer)
@@ -202,6 +178,26 @@ namespace ClientDashboard_API.Data
         public void RemoveWorkout(Workout workout)
         {
             context.Workouts.Remove(workout);
+        }
+
+        // Newest first, by date and then start time
+        private static IQueryable<WorkoutResponseDto> BuildWorkoutDtoQuery(IQueryable<Workout> workouts)
+        {
+            return workouts
+                .OrderByDescending(w => w.SessionDate)
+                .ThenByDescending(w => w.StartDateTime)
+                .Select(w => new WorkoutResponseDto
+                {
+                    Id = w.Id,
+                    ClientName = w.ClientName,
+                    WorkoutTitle = w.WorkoutTitle,
+                    SessionDate = w.SessionDate,
+                    CurrentBlockSession = w.CurrentBlockSession,
+                    TotalBlockSessions = w.TotalBlockSessions,
+                    Duration = w.Duration,
+                    StartDateTime = w.StartDateTime,
+                    EndDateTime = w.EndDateTime
+                });
         }
     }
 }
