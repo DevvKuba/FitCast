@@ -521,6 +521,10 @@ namespace ClientDashboard_API.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<int?>("TotalBlockSessions")
                         .HasColumnType("int");
 
