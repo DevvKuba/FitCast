@@ -3,6 +3,7 @@ using ClientDashboard_API.Dto_s;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
@@ -29,10 +30,10 @@ namespace ClientDashboard_API.Controllers
             var clients = await unitOfWork.ClientRepository.GetTrainerClientDtosAsync(currentUserAccessor.GetUserId());
             if (!clients.Any())
             {
-                return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = [], Message = $"No clients found", Success = true });
+                return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = [], Message = ClientMessages.NoClientsFound, Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = clients, Message = "clients gathered.", Success = true });
+            return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = clients, Message = ClientMessages.ClientsLoaded, Success = true });
         }
 
         [Authorize(Roles = "Trainer")]
@@ -42,16 +43,16 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<int> { Data = 0, Message = $"client with id: {clientId} was not found", Success = false });
+                return NotFound(new ApiResponseDto<int> { Data = 0, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to retrieve this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToView, Success = false });
             }
 
-            return Ok(new ApiResponseDto<string> { Data = client.FirstName, Message = $"client: {client.FirstName}'s name retrieved seccessfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = client.FirstName, Message = ClientMessages.ClientNameLoaded, Success = true });
         }
 
 
@@ -65,27 +66,27 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(updatedClient.Id);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Client with id {updatedClient.Id} not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to update this client's information", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToUpdate, Success = false });
             }
 
             unitOfWork.ClientRepository.UpdateClientDetailsAsync(client, updatedClient);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Failed to update {updatedClient.FirstName}'s details", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.UpdateFailed(updatedClient.FirstName), Success = false });
             }
 
             if (client.CurrentBlockSession == client.TotalBlockSessions)
             {
                 await clientBlockTerminator.CreateAllAdequateEntityReminderAsync(client);
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"{updatedClient.FirstName}'s details have been updated successfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.Updated(updatedClient.FirstName), Success = true });
 
         }
 
@@ -99,22 +100,22 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"No client with the id {clientId} found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to unassign from this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToUnassign, Success = false });
             }
 
             unitOfWork.ClientRepository.UnassignTrainerAsync(client);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Problem occurring while unassigning {client.FirstName}'s trainer", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.UnassignFailed(client.FirstName), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"{client.FirstName}'s trainer is now unassigned", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.Unassigned(client.FirstName), Success = true });
         }
 
         /// <summary>
@@ -128,9 +129,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Client {newClient.FirstName} not added", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.AddFailed(newClient.FirstName), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = newClient.FirstName, Message = $"Client: {newClient.FirstName} added", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.Added(newClient.FirstName), Success = true });
 
         }
 
@@ -145,22 +146,22 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Client with id: {clientId} not found in the database", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to remove this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToRemove, Success = false });
             }
 
             unitOfWork.ClientRepository.SoftDeleteClientAsync(client);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"Client: {client.FirstName} not removed", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.RemoveFailed(client.FirstName), Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = clientId.ToString(), Message = $"Client: {client.FirstName} was removed", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.Removed(client.FirstName), Success = true });
 
         }
    
