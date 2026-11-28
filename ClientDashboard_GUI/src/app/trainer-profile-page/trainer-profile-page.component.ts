@@ -9,7 +9,6 @@ import { DropdownModule } from 'primeng/dropdown';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { Trainer } from '../models/trainer';
 import { AccountService } from '../services/account.service';
 import { TrainerService } from '../services/trainer.service';
 import { defaultIfEmpty } from 'rxjs';
@@ -85,7 +84,9 @@ export class TrainerProfilePageComponent implements OnInit {
     if(currentUser){
       this.trainerService.retrieveTrainerById().subscribe({
         next: (response) => {
-          this.profileForm.patchValue(response.data);
+          if (response.data) {
+            this.profileForm.patchValue(response.data);
+          }
           this.isLoading = false;
         }
       })

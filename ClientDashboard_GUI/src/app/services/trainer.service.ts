@@ -6,6 +6,7 @@ import { ApiResponse } from '../models/api-response';
 import { CompleteTrainerAnalyticsDto } from '../models/dtos/complete-trainer-analytics-dto';
 import { CurrentMonthTrainerAnalyticsDto } from '../models/dtos/current-month-trainer-analytics-dto';
 import { AnalyticsMonthDto } from '../models/dtos/analytics-month-dto';
+import { TrainerProfileDto } from '../models/dtos/trainer-profile-dto';
 
 @Injectable({
   providedIn: 'root'
@@ -18,8 +19,8 @@ export class TrainerService {
   return this.http.put(this.baseUrl + `trainer/assignClient?clientId=${clientId}`, null);
   }
 
-  retrieveTrainerById() : Observable<any>{
-    return this.http.get(this.baseUrl + `trainer/retrieveTrainerById`);
+  retrieveTrainerById() : Observable<ApiResponse<TrainerProfileDto>>{
+    return this.http.get<ApiResponse<TrainerProfileDto>>(this.baseUrl + `trainer/retrieveTrainerById`);
   }
 
   getAutoPaymentSettingStatus() : Observable<any> {
