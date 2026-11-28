@@ -36,14 +36,14 @@ export class PasswordResetComponent implements OnInit {
       }
       this.accountService.changeUserPassword(passwordResetDetails).subscribe({
         next: (response) => {
-          this.toastService.showSuccess("Success", response.message);
+          this.toastService.showSuccess('Password changed', response.message);
         },
         error: (response) => {
-          this.toastService.showError("Error", response.error.message);
+          this.toastService.showError("Couldn't change password", response.error.message);
         }
       })
     } else {
-      this.toastService.showError("Error", 'Passwords do not match');
+      this.toastService.showError("Couldn't change password", 'The passwords don\'t match.');
     }
   }
 }

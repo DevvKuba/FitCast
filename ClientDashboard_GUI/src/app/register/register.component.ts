@@ -67,12 +67,12 @@ export class RegisterComponent {
     const userRole = roleMap[userType];
     
     if(!userRole){
-      this.toastService.showError('Error Logging In', 'Need to select a role');
+      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
       return;
     }
 
     if(userRole == UserRole.Trainer && !this.timeZoneId){
-      this.toastService.showError('Validation Error', 'You must select a time zone');
+      this.toastService.showError('Check your details', 'Choose your time zone.');
       return;
     }
 
@@ -90,14 +90,14 @@ export class RegisterComponent {
     }
     this.accountService.register(registerInfo).subscribe({
       next: (response : ApiResponse<string>) => {
-        this.toastService.showSuccess('Success Registering', response.message);
+        this.toastService.showSuccess('Account created', response.message);
         if(userRole == UserRole.Trainer){
           this.verifyEmailDialogVisible = true;
         }
         console.log(response);
       },
       error: (response) => {
-        this.toastService.showError('Error Registering', response.error.message);
+        this.toastService.showError("Couldn't create account", response.error.message);
         console.log(response)
       }
     });
@@ -105,12 +105,12 @@ export class RegisterComponent {
 
   verifyClientUnderTrainer(trainerPhoneNumber: string, clientFirstName: string){
     if(!trainerPhoneNumber || trainerPhoneNumber.trim() === ''){
-      this.toastService.showError('Validation Error', 'Trainer phone number is required');
+      this.toastService.showError('Check your details', 'Enter your trainer\'s phone number.');
       return;
     }
 
     if(!clientFirstName || clientFirstName.trim() === ''){
-      this.toastService.showError('Validation Error', 'Client first name is required');
+      this.toastService.showError('Check your details', 'Enter your first name as your trainer saved it.');
       return;
     }
 
@@ -122,10 +122,10 @@ export class RegisterComponent {
         console.log("Verified client id: " + this.verifiedClientId);
         console.log("Verified trainer id: " + this.verifiedTrainerId)
 
-        this.toastService.showSuccess('Verified Successfully', response.message);
+        this.toastService.showSuccess('Details verified', response.message);
       },
       error: (response) => {
-        this.toastService.showError('Unsuccessful Verification', response.error.message);
+        this.toastService.showError("Couldn't verify details", response.error.message);
       }
     })
   }
@@ -134,42 +134,42 @@ export class RegisterComponent {
     phoneNumber: string, password: string, confirmPassword: string, userType: string): boolean {
     
     if(!firstName || firstName.trim() === ''){
-      this.toastService.showError('Validation Error', 'First name is required');
+      this.toastService.showError('Check your details', 'Enter your first name.');
       return false;
     }
 
     if(!surname || surname.trim() === ''){
-      this.toastService.showError('Validation Error', 'Surname is required');
+      this.toastService.showError('Check your details', 'Enter your surname.');
       return false;
     }
 
     if(!email || email.trim() === ''){
-      this.toastService.showError('Validation Error', 'Email is required');
+      this.toastService.showError('Check your details', 'Enter your email.');
       return false;
     }
 
     if(!phoneNumber || phoneNumber.trim() === ''){
-      this.toastService.showError('Validation Error', 'Phone number is required');
+      this.toastService.showError('Check your details', 'Enter your phone number.');
       return false;
     }
 
     if(!password || password.trim() === ''){
-      this.toastService.showError('Validation Error', 'Password is required');
+      this.toastService.showError('Check your details', 'Enter a password.');
       return false;
     }
 
     if(!confirmPassword || confirmPassword.trim() === ''){
-      this.toastService.showError('Validation Error', 'Confirm password is required');
+      this.toastService.showError('Check your details', 'Confirm your password.');
       return false;
     }
 
     if(password !== confirmPassword){
-      this.toastService.showError('Validation Error', 'Passwords do not match');
+      this.toastService.showError('Check your details', 'The passwords don\'t match.');
       return false;
     }
 
     if(!userType || userType.trim() === ''){
-      this.toastService.showError('Validation Error', 'You must select a user type');
+      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
       return false;
     }
 

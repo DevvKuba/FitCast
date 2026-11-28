@@ -50,7 +50,7 @@ export class LoginComponent {
     const userRole = roleMap[userType];
 
     if(!userRole){
-      this.toastService.showError('Error Logging In', 'You must select a user type');
+      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
       return;
     }
 
@@ -66,17 +66,17 @@ export class LoginComponent {
         console.log(this.accountService.currentUser()?.role);
         
         if(loginInfo.role == UserRole.Trainer){
-          this.toastService.showSuccess('Logged In','Redirected to client-info page' );
+          this.toastService.showSuccess('Welcome back', 'Taking you to your clients.');
           this.router.navigateByUrl('client-info');
         }
         else {
-          this.toastService.showSuccess('Logged In','Redirected to personal workouts page' );
+          this.toastService.showSuccess('Welcome back', 'Taking you to your workouts.');
           this.router.navigateByUrl('client-personal-workouts');
         }
         
       },
       error: (response) => {
-        this.toastService.showError('Unable to log in', response.error.message);
+        this.toastService.showError("Couldn't log in", response.error.message);
         console.log("Error logging in and fetching jwt token ", response.error.message);
       }
     })
@@ -84,32 +84,32 @@ export class LoginComponent {
 
   sendVerificationEmail(userEmail: string){
     if(!userEmail || userEmail.trim() === ''){
-      this.toastService.showError('Validation Error', 'Email is required');
+      this.toastService.showError('Check your details', 'Enter your email.');
       return;
     }
 
     this.accountService.resendEmailVerification(this.email).subscribe({
       next: (response) => {
-        this.toastService.showSuccess("Success", response.message);
+        this.toastService.showSuccess('Email sent', response.message);
       },
       error: (response) => {
-        this.toastService.showError("Error sending email", response.error.message);
+        this.toastService.showError("Couldn't send email", response.error.message);
       }
     })
   }
 
   sendResetEmail(userEmail: string){
     if(!userEmail || userEmail.trim() === ''){
-      this.toastService.showError('Validation Error', 'Email is required');
+      this.toastService.showError('Check your details', 'Enter your email.');
       return;
     }
 
     this.accountService.sendPasswordResetEmail(userEmail).subscribe({
       next: (response) => {
-        this.toastService.showSuccess("Success", response.message);
+        this.toastService.showSuccess('Email sent', response.message);
       },
       error: (response) => {
-        this.toastService.showError("Error", response.error.message);
+        this.toastService.showError("Couldn't send email", response.error.message);
       }
     })
   }
@@ -123,17 +123,17 @@ export class LoginComponent {
 
   private validateLoginFields(email: string, password: string, userType: string): boolean {
     if(!email || email.trim() === ''){
-      this.toastService.showError('Validation Error', 'Email is required');
+      this.toastService.showError('Check your details', 'Enter your email.');
       return false;
     }
 
     if(!password || password.trim() === ''){
-      this.toastService.showError('Validation Error', 'Password is required');
+      this.toastService.showError('Check your details', 'Enter your password.');
       return false;
     }
 
     if(!userType || userType.trim() === ''){
-      this.toastService.showError('Validation Error', 'You must select a user type');
+      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
       return false;
     }
 
