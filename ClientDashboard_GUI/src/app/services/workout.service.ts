@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Workout } from '../models/workout';
+import { WorkoutResponseDto } from '../models/dtos/workout-response-dto';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/api-response';
 import { environment } from '../environments/environment';
@@ -14,12 +14,12 @@ export class WorkoutService {
   http = inject(HttpClient);
   baseUrl = environment.apiUrl;
 
-  retrieveTrainerClientWorkouts(): Observable<ApiResponse<Workout[]>> {
-    return this.http.get<ApiResponse<Workout[]>>(this.baseUrl + `workout/GetTrainerWorkouts`);
+  retrieveTrainerClientWorkouts(): Observable<ApiResponse<WorkoutResponseDto[]>> {
+    return this.http.get<ApiResponse<WorkoutResponseDto[]>>(this.baseUrl + `workout/GetTrainerWorkouts`);
   }
 
-  retrieveClientSpecificWorkouts(clientId: number): Observable<ApiResponse<Workout[]>>{
-    return this.http.get<ApiResponse<Workout[]>>(this.baseUrl + `workout/GetClientSpecificWorkouts?clientId=${clientId}`);
+  retrieveClientSpecificWorkouts(clientId: number): Observable<ApiResponse<WorkoutResponseDto[]>>{
+    return this.http.get<ApiResponse<WorkoutResponseDto[]>>(this.baseUrl + `workout/GetClientSpecificWorkouts?clientId=${clientId}`);
   }
 
   addWorkout(newWorkout : WorkoutAddDto) : Observable<ApiResponse<string>>{

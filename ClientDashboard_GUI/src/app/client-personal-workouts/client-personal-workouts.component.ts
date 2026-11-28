@@ -2,7 +2,7 @@ import { Component, inject, OnInit, resolveForwardRef, ViewChild} from '@angular
 import { TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
-import { Workout } from '../models/workout';
+import { WorkoutResponseDto } from '../models/dtos/workout-response-dto';
 import { WorkoutService } from '../services/workout.service';
 import { SpinnerComponent } from "../spinner/spinner.component";
 import { SelectModule } from 'primeng/select';
@@ -36,7 +36,7 @@ import { InputIconModule } from 'primeng/inputicon';
   styleUrl: './client-personal-workouts.component.css'
 })
 export class ClientPersonalWorkoutsComponent implements OnInit{
-  workouts: Workout[] | null = null;
+  workouts: WorkoutResponseDto[] | null = null;
   currentUser: UserDto | null = null;
 
   accountService = inject(AccountService);

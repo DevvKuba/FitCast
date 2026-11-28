@@ -2,7 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Table, TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
-import { Workout } from '../models/workout';
+import { WorkoutResponseDto } from '../models/dtos/workout-response-dto';
 import { WorkoutService } from '../services/workout.service';
 import { SpinnerComponent } from "../spinner/spinner.component";
 import { AccountService } from '../services/account.service';
@@ -36,7 +36,7 @@ import { getEarliestEditableDate, isWorkoutDateLocked } from '../helpers/workout
   styleUrl: './client-workouts.component.css'
 })
 export class ClientWorkouts implements OnInit {
-    workouts: Workout[] | null = null;
+    workouts: WorkoutResponseDto[] | null = null;
     addDialogVisible: boolean = false;
     deleteDialogVisible: boolean = false;
 
@@ -55,7 +55,7 @@ export class ClientWorkouts implements OnInit {
     todayString: string = toDateOnlyString(this.today);
 
     clients: { id: number, name: string }[] = [];
-    clonedWorkouts: { [s: string]: Workout } = {};
+    clonedWorkouts: { [s: string]: WorkoutResponseDto } = {};
     editedSessionTimes: { [id: number]: { start: Date | null, end: Date | null } } = {};
 
     deleteWorkoutId: number = 0;
@@ -82,12 +82,12 @@ export class ClientWorkouts implements OnInit {
         this.displayWorkouts();
     }
 
-    onRowEditInit(workout: Workout) {
+    onRowEditInit(workout: WorkoutResponseDto) {
         this.clonedWorkouts[workout.id as number] = { ...workout };
         this.editedSessionTimes[workout.id] = this.getEditableSessionTimes(workout);
     }
 
-    onRowEditSave(newWorkout: Workout) {
+    onRowEditSave(newWorkout: WorkoutResponseDto) {
         const times = this.editedSessionTimes[newWorkout.id];
         delete this.editedSessionTimes[newWorkout.id];
 
@@ -120,7 +120,7 @@ export class ClientWorkouts implements OnInit {
         }
     }
 
-    onRowEditCancel(workout: Workout, index: number) {
+    onRowEditCancel(workout: WorkoutResponseDto, index: number) {
         delete this.editedSessionTimes[workout.id];
         if (this.workouts && this.clonedWorkouts[workout.id as number]) {
             this.workouts[index] = this.clonedWorkouts[workout.id as number];
@@ -241,20 +241,20 @@ export class ClientWorkouts implements OnInit {
         }
     }
 
-    onEditStartTimeChange(workout: Workout, start: Date | null) {
+    onEditStartTimeChange(workout: WorkoutResponseDto, start: Date | null) {
         if (start && workout.duration > 0) {
             this.editedSessionTimes[workout.id].end = addMinutes(start, workout.duration);
         }
     }
 
-    onEditDurationChange(workout: Workout, duration: number | null) {
+    onEditDurationChange(workout: WorkoutResponseDto, duration: number | null) {
         const times = this.editedSessionTimes[workout.id];
         if (times && times.start && duration && duration > 0) {
             times.end = addMinutes(times.start, duration);
         }
     }
 
-    onEditEndTimeChange(workout: Workout, end: Date | null) {
+    onEditEndTimeChange(workout: WorkoutResponseDto, end: Date | null) {
         const times = this.editedSessionTimes[workout.id];
         if (!end || !times || !times.start) return;
 
@@ -268,11 +268,11 @@ export class ClientWorkouts implements OnInit {
         return new Date(utcDateTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }
 
-    isLocked(workout: Workout): boolean {
+    isLocked(workout: WorkoutResponseDto): boolean {
         return isWorkoutDateLocked(parseDateOnly(workout.sessionDate), this.today);
     }
 
-    formatSessionTimeRange(workout: Workout): string {
+    formatSessionTimeRange(workout: WorkoutResponseDto): string {
         if (!workout.startDateTime || !workout.endDateTime) return '–';
         return `${this.formatSessionTime(workout.startDateTime)} – ${this.formatSessionTime(workout.endDateTime)}`;
     }
@@ -331,7 +331,7 @@ export class ClientWorkouts implements OnInit {
         return true;
     }
 
-    getProgressPercentage(workout: Workout): number {
+    getProgressPercentage(workout: WorkoutResponseDto): number {
         if (!workout.totalBlockSessions) return 0;
         return Math.round(((workout.currentBlockSession ?? 0) / workout.totalBlockSessions) * 100);
     }
@@ -360,7 +360,7 @@ export class ClientWorkouts implements OnInit {
     }
 
     // Workouts logged before session times existed start with empty pickers for the trainer to fill in
-    private getEditableSessionTimes(workout: Workout): { start: Date | null, end: Date | null } {
+    private getEditableSessionTimes(workout: WorkoutResponseDto): { start: Date | null, end: Date | null } {
         if (!workout.startDateTime) {
             return { start: null, end: null };
         }
