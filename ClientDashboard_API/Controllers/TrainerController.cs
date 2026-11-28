@@ -2,6 +2,7 @@
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Helpers;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Services;
@@ -37,10 +38,10 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<TrainerProfileDto> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<TrainerProfileDto> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
-            return Ok(new ApiResponseDto<TrainerProfileDto> { Data = trainer, Message = $"trainer: {trainer.FirstName} successfully retrieved", Success = true });
+            return Ok(new ApiResponseDto<TrainerProfileDto> { Data = trainer, Message = TrainerMessages.ProfileLoaded, Success = true });
         }
 
         /// <summary>
@@ -53,12 +54,12 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<Trainer> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<Trainer> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             if (!SupportedTimeZones.IsSupported(updatedTrainerProfile.TimeZoneId))
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "A supported time zone must be provided", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.SupportedTimeZoneRequired, Success = false });
             }
 
             // captured before mapping, as the mapper overwrites the trainer's TimeZoneId
@@ -77,9 +78,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving trainer profile", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ProfileUpdateFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"trainer: {trainer.FirstName} has had their profile updated successfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ProfileUpdated, Success = true });
         }
 
         /// <summary>
@@ -92,23 +93,23 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "client does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             unitOfWork.TrainerRepository.AssignClient(trainer, client);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving date when updating clients trainer", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ClientAssignFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = client.FirstName, Message = $"client: {client.FirstName} is now under trainer: {trainer.FirstName}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ClientAssigned(client.FirstName), Success = true });
         }
 
         /// <summary>
@@ -121,21 +122,21 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             if(trainer.DefaultCurrency == null || trainer.AverageSessionPrice == null)
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "Must have set both default currency and average session price in Profile, before proceeding", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentNeedsPricing, Success = false });
             }
 
             unitOfWork.TrainerRepository.UpdateTrainerPaymentSettingAsync(trainer, enabled);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = $"error saving {trainer.FirstName}'s new payment setting status", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentSettingUpdateFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"trainer: {trainer.FirstName}'s payment setting status successfully set up", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentSettingUpdated, Success = true });
 
         }
 
@@ -149,10 +150,10 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
-            return Ok(new ApiResponseDto<bool> { Data = trainer.AutoPaymentSetting, Message = $"trainer: {trainer.FirstName}'s auto retrieval status enquired successfully", Success = true });
+            return Ok(new ApiResponseDto<bool> { Data = trainer.AutoPaymentSetting, Message = TrainerMessages.AutoPaymentSettingLoaded, Success = true });
         }
 
         [HttpGet("getTrainerCurrentMonthsAnalytics")]
@@ -162,7 +163,7 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> {Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> {Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
@@ -184,7 +185,7 @@ namespace ClientDashboard_API.Controllers
             var lastMonthRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, lastMonth.Month, lastMonth.Year);
             currentMonthAnalytics.Comparison = MonthComparisonHelper.CompareMonthToDate(currentMonthsRevenueRecords, lastMonthRecords);
 
-            return Ok(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> { Data = currentMonthAnalytics, Message = "Successfully retrieved the current month's analytics", Success = true });
+            return Ok(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> { Data = currentMonthAnalytics, Message = TrainerMessages.AnalyticsLoaded, Success = true });
         }
 
         [HttpGet("getTrainerSpecificMonthAnalytics")]
@@ -192,13 +193,13 @@ namespace ClientDashboard_API.Controllers
         {
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
 
-            if (trainer == null) return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = "trainer not found", Success = false });
+            if (trainer == null) return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
 
             var monthRevenueRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, month, year);
 
             if (monthRevenueRecords.Count == 0)
             {
-                return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = "No analytics recorded for that month", Success = false });
+                return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = TrainerMessages.NoAnalyticsForMonth, Success = false });
             }
 
             var monthAnalytics = fullMonthAnalyticsService.GetAllAnalyticMetrics(monthRevenueRecords);
@@ -211,7 +212,7 @@ namespace ClientDashboard_API.Controllers
             var previousMonthRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, previousMonth.Month, previousMonth.Year);
             monthAnalytics.Comparison = MonthComparisonHelper.CompareWithPreviousMonth(monthRevenueRecords, previousMonthRecords);
 
-            return Ok(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = monthAnalytics, Message = $"Successfully retrieved revenue records for {month}/{year}", Success = true });
+            return Ok(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = monthAnalytics, Message = TrainerMessages.AnalyticsLoaded, Success = true });
         }
 
         /// <summary>
@@ -222,13 +223,13 @@ namespace ClientDashboard_API.Controllers
         {
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
 
-            if (trainer == null) return NotFound(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = null, Message = "trainer not found", Success = false });
+            if (trainer == null) return NotFound(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
 
             var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
             var firstDayOfCurrentMonth = new DateOnly(trainerToday.Year, trainerToday.Month, 1);
             var recordedMonths = await unitOfWork.TrainerDailyRevenueRepository.GetRecordedMonthsBeforeAsync(trainer.Id, firstDayOfCurrentMonth);
 
-            return Ok(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = recordedMonths, Message = $"{recordedMonths.Count} months with analytics found", Success = true });
+            return Ok(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = recordedMonths, Message = TrainerMessages.AnalyticsMonthsLoaded, Success = true });
         }
 
         [HttpDelete("deleteTrainer")]
@@ -238,7 +239,7 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<bool> { Data = false, Message = "Account cannot be found for deletion", Success = false });
+                return NotFound(new ApiResponseDto<bool> { Data = false, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             await trainerDependencyRemovalHelper.RemoveAllTrainerAssociatedDependenciesAsync(trainer);
@@ -247,9 +248,9 @@ namespace ClientDashboard_API.Controllers
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<bool> { Data = false, Message = $"Problem deleting account", Success = false });
+                return BadRequest(new ApiResponseDto<bool> { Data = false, Message = TrainerMessages.AccountDeleteFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<bool> { Data = true, Message = $"Account successfully deleted", Success = true });
+            return Ok(new ApiResponseDto<bool> { Data = true, Message = TrainerMessages.AccountDeleted, Success = true });
         }
 
     }
