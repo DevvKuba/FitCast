@@ -124,10 +124,10 @@ export class NotificationsComponent implements OnInit {
 
     this.notificationService.toggleUserSMSNotificationStatus(statusInfo).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Success', response.message);
+        this.toastService.showSuccess('Notification setting updated', response.message);
       },
       error: (response) => {
-        this.toastService.showError('Error', response.error.message);
+        this.toastService.showError("Couldn't update notification setting", response.error.message);
       }
     });
   }
