@@ -9,9 +9,5 @@ namespace ClientDashboard_API.DTOs
 
         [Required(ErrorMessage = "Must provide the clients monthly total block sessions")]
         public required int TotalBlockSessions { get; set; }
-
-        public required string PhoneNumber { get; set; }
-
-        public required int TrainerId { get; set; }
     }
 }

@@ -11,12 +11,21 @@ namespace ClientDashboard_API.Data
 {
     public class ClientRepository(DataContext context, IPasswordHasher passwordHasher, IMapper mapper) : IClientRepository
     {
-        public async Task<List<Client>> GetAllTrainerClientsAsync(int trainerId)
+        public async Task<List<ClientResponseDto>> GetTrainerClientDtosAsync(int trainerId)
         {
-            var clients = await context.Client.Where(x => x.TrainerId == trainerId)
+            return await context.Client.Where(x => x.TrainerId == trainerId)
                 .OrderByDescending(x => x.IsActive)
+                .Select(c => new ClientResponseDto
+                {
+                    Id = c.Id,
+                    FirstName = c.FirstName,
+                    Surname = c.Surname,
+                    IsActive = c.IsActive,
+                    CurrentBlockSession = c.CurrentBlockSession,
+                    TotalBlockSessions = c.TotalBlockSessions,
+                    CreatedAt = c.CreatedAt
+                })
                 .ToListAsync();
-            return clients;
         }
 
         public async Task<List<Client>> GetAllTrainerClientsIncludingSoftDeleteAsync(int trainerId)
@@ -67,11 +76,6 @@ namespace ClientDashboard_API.Data
         {
             if(updatedClient.FirstName != null) updatedClient.FirstName = updatedClient.FirstName.ToLower();
 
-            if (updatedClient.PhoneNumber != null) 
-            {
-                updatedClient.PhoneNumber = string.Concat(updatedClient.PhoneNumber.Where(c => !char.IsWhiteSpace(c)));
-            }
-
             mapper.Map(updatedClient, client);
         }
 
@@ -116,7 +120,7 @@ namespace ClientDashboard_API.Data
         }
 
         // TODO eventually when pipeline is no longer needed, maybe trainerId a non-nullable type
-        public async Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, string? phoneNumber, int? trainerId)
+        public async Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId)
         {
             var trainer = await context.Trainer.Where(x => x.Id == trainerId).FirstOrDefaultAsync();
             var newClient = new Client
@@ -126,7 +130,6 @@ namespace ClientDashboard_API.Data
                 IsActive = true,
                 CurrentBlockSession = 0,
                 TotalBlockSessions = blockSessions,
-                PhoneNumber = phoneNumber?.Replace(" ", ""),
                 TrainerId = trainerId,
                 Trainer = trainer,
             };

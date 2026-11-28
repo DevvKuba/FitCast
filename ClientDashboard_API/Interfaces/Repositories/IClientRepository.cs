@@ -6,7 +6,7 @@ namespace ClientDashboard_API.Interfaces.Repositories
 {
     public interface IClientRepository
     {
-        Task<List<Client>> GetAllTrainerClientsAsync(int trainerId);
+        Task<List<ClientResponseDto>> GetTrainerClientDtosAsync(int trainerId);
 
         Task<List<Client>> GetAllTrainerClientsIncludingSoftDeleteAsync(int trainerId);
 
@@ -30,7 +30,7 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         void UnassignTrainerAsync(Client client);
 
-        Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, string? phoneNumber, int? trainerId);
+        Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId);
 
         Task<List<Client>> GetSoftDeletedClientsOlderThanAsync(DateTime cutoffDate);
 

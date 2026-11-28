@@ -134,13 +134,13 @@ namespace ClientDashboard_API.Controllers
 
         [Authorize(Roles = "Trainer")]
         [HttpPost("quickAddWorkout")]
-        public async Task<ActionResult<ApiResponseDto<string?>>> QuickAddClientWorkoutAsync([FromBody] Client quickAddClient)
+        public async Task<ActionResult<ApiResponseDto<string?>>> QuickAddClientWorkoutAsync([FromQuery] int clientId)
         {
-            var client = await unitOfWork.ClientRepository.GetClientByIdWithTrainerAsync(quickAddClient.Id);
+            var client = await unitOfWork.ClientRepository.GetClientByIdWithTrainerAsync(clientId);
 
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"Client: {quickAddClient.FirstName} not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = "Client not found", Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
@@ -151,7 +151,7 @@ namespace ClientDashboard_API.Controllers
 
             if(client.Trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"{quickAddClient.FirstName}'s  associated trainer not found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"{client.FirstName}'s  associated trainer not found", Success = false });
 
             }
 
@@ -179,7 +179,7 @@ namespace ClientDashboard_API.Controllers
                 await clientBlockTerminator.CreateAllAdequateEntityReminderAsync(client);
             }
 
-            await notificationService.SendQuickAddTrainerReminderAsync(client.Trainer!, quickAddClient, DateTime.UtcNow);
+            await notificationService.SendQuickAddTrainerReminderAsync(client.Trainer!, client, DateTime.UtcNow);
 
             return Ok(new ApiResponseDto<string> { Data = null, Message = $"Quick add successful for {client.FirstName}", Success = true });
         }

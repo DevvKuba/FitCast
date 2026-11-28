@@ -24,15 +24,15 @@ namespace ClientDashboard_API.Controllers
 
         [Authorize(Roles = "Trainer")]
         [HttpGet("allTrainerClients")]
-        public async Task<ActionResult<ApiResponseDto<List<Client>>>> GetTrainerClientsAsync()
+        public async Task<ActionResult<ApiResponseDto<List<ClientResponseDto>>>> GetTrainerClientsAsync()
         {
-            var clients = await unitOfWork.ClientRepository.GetAllTrainerClientsAsync(currentUserAccessor.GetUserId());
+            var clients = await unitOfWork.ClientRepository.GetTrainerClientDtosAsync(currentUserAccessor.GetUserId());
             if (!clients.Any())
             {
-                return Ok(new ApiResponseDto<List<Client>> { Data = [], Message = $"No clients found", Success = true });
+                return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = [], Message = $"No clients found", Success = true });
             }
 
-            return Ok(new ApiResponseDto<List<Client>> { Data = clients, Message = "clients gathered.", Success = true });
+            return Ok(new ApiResponseDto<List<ClientResponseDto>> { Data = clients, Message = "clients gathered.", Success = true });
         }
 
         [Authorize(Roles = "Trainer")]
@@ -54,29 +54,6 @@ namespace ClientDashboard_API.Controllers
             return Ok(new ApiResponseDto<string> { Data = client.FirstName, Message = $"client: {client.FirstName}'s name retrieved seccessfully", Success = true });
         }
 
-
-        // <summary>
-        /// Client method allowing for the retrieval of a client phone number
-        /// </summary>
-        [Authorize(Roles = "Trainer,Client")]
-        [HttpGet("getClientPhoneNumber")]
-        public async Task<ActionResult<ApiResponseDto<string>>> GetClientPhoneNumberAsync([FromQuery] int clientId)
-        {
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"No client found when trying to retrieve phone number", Success = false });
-            }
-
-            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
-            if (!authResult.Succeeded)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to retrieve this client's phone number", Success = false });
-            }
-
-            return Ok(new ApiResponseDto<string> { Data = client.PhoneNumber, Message = $"{client.FirstName}'s phone number returned successfully", Success = true });
-
-        }
 
         /// <summary>
         /// Client method allowing update all client information
@@ -147,13 +124,7 @@ namespace ClientDashboard_API.Controllers
         [HttpPost("addNewClient")]
         public async Task<ActionResult<ApiResponseDto<string>>> AddNewClientAsync([FromBody] ClientAddDto newClient)
         {
-            var trainerId = currentUserAccessor.GetUserId();
-            if(trainerId != newClient.TrainerId)
-            {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "This trainer cannot add this client under themselves", Success = false });
-            }
-
-            await unitOfWork.ClientRepository.AddNewClientUnderTrainerAsync(newClient.FirstName, newClient.TotalBlockSessions, newClient.PhoneNumber, newClient.TrainerId);
+            await unitOfWork.ClientRepository.AddNewClientUnderTrainerAsync(newClient.FirstName, newClient.TotalBlockSessions, currentUserAccessor.GetUserId());
 
             if (!await unitOfWork.Complete())
             {

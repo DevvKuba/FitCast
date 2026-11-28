@@ -18,7 +18,5 @@ namespace ClientDashboard_API.Dto_s
 
         [Required(ErrorMessage = "Must fill in Block Session field")]
         public required int TotalBlockSessions { get; set; }
-
-        public string? PhoneNumber { get; set; }
     }
 }
