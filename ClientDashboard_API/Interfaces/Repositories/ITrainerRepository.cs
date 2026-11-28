@@ -20,6 +20,8 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         Task<Trainer?> GetTrainerByIdAsync(int id);
 
+        Task<TrainerProfileDto?> GetTrainerProfileDtoAsync(int id);
+
         Task<List<Client>> GetTrainerClientsWithWorkoutsAsync(Trainer trainer);
 
         Task<List<Client>> GetTrainerActiveClientsAsync(Trainer trainer);

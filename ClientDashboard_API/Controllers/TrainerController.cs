@@ -31,16 +31,16 @@ namespace ClientDashboard_API.Controllers
         /// Trainer method allowing for the retrieval of a specific Trainer by id
         /// </summary>
         [HttpGet("retrieveTrainerById")]
-        public async Task<ActionResult<ApiResponseDto<Trainer>>> RetrieveTrainerByIdAsync()
+        public async Task<ActionResult<ApiResponseDto<TrainerProfileDto>>> RetrieveTrainerByIdAsync()
         {
-            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerProfileDtoAsync(currentUserAccessor.GetUserId());
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<Trainer> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<TrainerProfileDto> { Data = null, Message = "trainer does not exist", Success = false });
             }
 
-            return Ok(new ApiResponseDto<Trainer> { Data = trainer, Message = $"trainer: {trainer.FirstName} successfully retrieved", Success = true });
+            return Ok(new ApiResponseDto<TrainerProfileDto> { Data = trainer, Message = $"trainer: {trainer.FirstName} successfully retrieved", Success = true });
         }
 
         /// <summary>

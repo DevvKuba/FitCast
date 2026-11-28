@@ -28,6 +28,24 @@ namespace ClientDashboard_API.Data
             return trainer;
         }
 
+        public async Task<TrainerProfileDto?> GetTrainerProfileDtoAsync(int id)
+        {
+            return await context.Trainer.Where(t => t.Id == id)
+                .Select(t => new TrainerProfileDto
+                {
+                    FirstName = t.FirstName,
+                    Surname = t.Surname,
+                    Email = t.Email,
+                    PhoneNumber = t.PhoneNumber,
+                    BusinessName = t.BusinessName,
+                    AverageSessionPrice = t.AverageSessionPrice,
+                    DefaultCurrency = t.DefaultCurrency,
+                    TimeZoneId = t.TimeZoneId,
+                    CalendarSyncEnabled = t.CalendarSyncEnabled
+                })
+                .FirstOrDefaultAsync();
+        }
+
         public async Task<List<Trainer>> GetAllTrainersAsync()
         {
             return await context.Trainer.ToListAsync();
