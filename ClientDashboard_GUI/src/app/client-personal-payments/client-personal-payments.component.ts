@@ -17,7 +17,6 @@ import { ToggleButtonModule } from 'primeng/togglebutton';
 import { PasswordModule } from 'primeng/password';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { Payment } from '../models/payment';
-import { Client } from '../models/client';
 import { AccountService } from '../services/account.service';
 import { ClientWorkouts } from '../client-workouts/client-workouts.component';
 import { ClientService } from '../services/client.service';

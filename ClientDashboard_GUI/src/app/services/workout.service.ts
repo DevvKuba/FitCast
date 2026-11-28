@@ -6,7 +6,6 @@ import { ApiResponse } from '../models/api-response';
 import { environment } from '../environments/environment';
 import { WorkoutAddDto } from '../models/dtos/workout-add-dto';
 import { WorkoutUpdateDto } from '../models/dtos/workout-update-dto';
-import { Client } from '../models/client';
 
 @Injectable({
   providedIn: 'root'
@@ -27,8 +26,8 @@ export class WorkoutService {
     return this.http.post<ApiResponse<string>>(this.baseUrl + 'workout/Manual/NewWorkout', newWorkout);
   }
 
-  quickAddWorkout(client: Client) : Observable<ApiResponse<string>>{
-    return this.http.post<ApiResponse<string>>(this.baseUrl + "workout/quickAddWorkout", client);
+  quickAddWorkout(clientId: number) : Observable<ApiResponse<string>>{
+    return this.http.post<ApiResponse<string>>(this.baseUrl + `workout/quickAddWorkout?clientId=${clientId}`, null);
   }
 
   updateWorkout(updatedWorkoutInfo: WorkoutUpdateDto) : Observable<ApiResponse<any>>{

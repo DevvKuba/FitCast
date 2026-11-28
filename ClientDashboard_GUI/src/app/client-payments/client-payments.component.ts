@@ -258,7 +258,7 @@ export class ClientPaymentsComponent implements OnInit {
     }
 
     gatherClientNames(){
-    this.clientService.gatherClientNames(this.currentUserId).subscribe({
+    this.clientService.gatherClientNames().subscribe({
         next: (response) => {
             this.clients = response
             // loaded client names needed within below method hence calling it here

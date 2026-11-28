@@ -215,7 +215,7 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.clientService.gatherClientNames(trainerId).subscribe({
+    this.clientService.gatherClientNames().subscribe({
       next: (clients) => {
         this.clients = clients;
       }

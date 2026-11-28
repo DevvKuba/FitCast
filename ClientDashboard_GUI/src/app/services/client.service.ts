@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
-import { Client } from '../models/client';
+import { ClientResponseDto } from '../models/dtos/client-response-dto';
 import { ApiResponse } from '../models/api-response';
 import { environment } from '../environments/environment';
 import { ClientAddDto } from '../models/dtos/client-add-dto';
@@ -17,8 +17,8 @@ export class ClientService {
   baseUrl = environment.apiUrl;
   accountService = inject(AccountService);
 
-  getAllTrainerClients(trainerId: number) : Observable<ApiResponse<Client[]>>{
-    return this.http.get<ApiResponse<Client[]>>( this.baseUrl + `client/allTrainerClients?trainerId=${trainerId}`)
+  getAllTrainerClients() : Observable<ApiResponse<ClientResponseDto[]>>{
+    return this.http.get<ApiResponse<ClientResponseDto[]>>( this.baseUrl + `client/allTrainerClients`)
   }
 
   getClientNameById(clientId: number) : Observable<ApiResponse<string>>{
@@ -37,8 +37,8 @@ export class ClientService {
     return this.http.post<ApiResponse<ClientAddDto>>(this.baseUrl + `client/addNewClient`, newClient);
   }
 
-  gatherClientNames(trainerId: number): Observable<{id: number, name: string}[]>{
-    return this.getAllTrainerClients(trainerId).pipe(
+  gatherClientNames(): Observable<{id: number, name: string}[]>{
+    return this.getAllTrainerClients().pipe(
         map(response => response.data?.map(x => ({id: x.id , name: x.firstName})) ?? []),
         catchError(() => of([]))
     );

@@ -3,6 +3,5 @@ export interface ClientUpdateDto {
   firstName: string,
   isActive: boolean,
   currentBlockSession: number,
-  totalBlockSessions: number,
-  phoneNumber?: string
+  totalBlockSessions: number
 }

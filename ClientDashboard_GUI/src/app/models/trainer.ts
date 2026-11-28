@@ -1,4 +1,3 @@
-import { Client } from "./client";
 import { UserBase } from "./user-base";
 
 export interface Trainer extends UserBase {
@@ -8,6 +7,5 @@ export interface Trainer extends UserBase {
   calendarSyncEnabled: boolean,
   AutoPaymentSetting: boolean,
   defaultCurrency?: string,
-  timeZoneId: string,
-  clients: Client[];
+  timeZoneId: string
 }

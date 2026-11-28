@@ -13,7 +13,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
-import { Client } from '../models/client';
 import { ClientService } from '../services/client.service';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';

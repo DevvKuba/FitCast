@@ -289,7 +289,7 @@ export class ClientWorkouts implements OnInit {
 
 
     gatherClientNames() {
-        this.clientService.gatherClientNames(this.currentUserId).subscribe({
+        this.clientService.gatherClientNames().subscribe({
             next: (response) => {
                 this.clients = response
             }

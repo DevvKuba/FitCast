@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Table, TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { ClientService } from '../services/client.service';
-import { Client } from '../models/client';
+import { ClientResponseDto } from '../models/dtos/client-response-dto';
 import { ConfirmationService, MessageService, SelectItem } from 'primeng/api';
 import { Toast } from 'primeng/toast';
 import { TagModule } from 'primeng/tag';
@@ -16,7 +16,6 @@ import { Ripple } from 'primeng/ripple';
 import { AccountService } from '../services/account.service';
 import { ToastService } from '../services/toast.service';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { InputMask } from 'primeng/inputmask';
 import { NotificationService } from '../services/notification.service';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { TooltipModule } from 'primeng/tooltip';
@@ -31,15 +30,13 @@ import { toDateOnlyString } from '../helpers/date-only-helpers';
 @Component({
   selector: 'app-client-info',
   imports: [TableModule, CommonModule, TagModule, SelectModule, ButtonModule, InputTextModule, FormsModule,
-     Dialog, SpinnerComponent, Toast, Ripple, InputNumberModule, InputMask, PopoverModule, TooltipModule,
+     Dialog, SpinnerComponent, Toast, Ripple, InputNumberModule, PopoverModule, TooltipModule,
      IconFieldModule, InputIconModule],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-info.component.html',
   styleUrl: './client-info.component.css'
 })
 export class ClientInfoComponent implements OnInit {
-  @ViewChild('phoneNumberInfoPopover') phoneNumberInfoPopover!: Popover;
-
   showPopover(event: MouseEvent, popover: Popover){
     popover.show(event, event.currentTarget);
   }
@@ -55,19 +52,18 @@ export class ClientInfoComponent implements OnInit {
   private notificationService = inject(NotificationService);
   private bookingService = inject(BookingService);
 
-  clients: Client[] | null = null;
+  clients: ClientResponseDto[] | null = null;
   bookedSessionConfirmVisible: boolean = false;
   bookedSessionsToday: BookedSessionSlotViewDto[] = [];
-  pendingQuickAddClient: Client | null = null;
+  pendingQuickAddClient: ClientResponseDto | null = null;
   activityStatuses!: SelectItem[];
-  clonedClients: { [s: string]: Client } = {};
+  clonedClients: { [s: string]: ClientResponseDto } = {};
   currentUserId: number = 0;
 
   trainerId : number = 0;
   deleteDialogVisible: boolean = false;
   addDialogVisible: boolean = false;
   newClientName : string = "";
-  newPhoneNumber: string = "";
   newActivity: boolean = true;
   newTotalBlockSessions : number = 0;
   deleteClientId: number = 0;
@@ -87,11 +83,11 @@ export class ClientInfoComponent implements OnInit {
     this.getClients();
   }
 
-  onRowEditInit(client: Client) {
+  onRowEditInit(client: ClientResponseDto) {
       this.clonedClients[client.id as number] = { ...client };
     }
 
-  onRowEditSave(client: Client) {
+  onRowEditSave(client: ClientResponseDto) {
       if (client.currentBlockSession >= 0 && client.totalBlockSessions > 0
         && client.id !== null && client.isActive !== null) {
           delete this.clonedClients[client.id as number];
@@ -101,9 +97,8 @@ export class ClientInfoComponent implements OnInit {
             firstName: client.firstName,
             isActive: client.isActive,
             currentBlockSession: client.currentBlockSession,
-            totalBlockSessions: client.totalBlockSessions,
-            phoneNumber: client.phoneNumber?.trim() ?? ""
-          }  
+            totalBlockSessions: client.totalBlockSessions
+          }
           this.clientService.updateClient(newClient).subscribe({
             next: (response) => {
               this.toastService.showSuccess('Success Updating', response.message);
@@ -119,11 +114,7 @@ export class ClientInfoComponent implements OnInit {
       }
   }
 
-  toggleForInfo(event: any) {
-    this.phoneNumberInfoPopover.toggle(event);
-  }
-
-  onRowEditCancel(client: Client, index: number) {
+  onRowEditCancel(client: ClientResponseDto, index: number) {
       this.clients![index] = this.clonedClients[client.id as number];
       delete this.clonedClients[client.id as number];
   }
@@ -142,7 +133,7 @@ export class ClientInfoComponent implements OnInit {
   }
 
 
-  addNewClient(clientName: string, totalBlockSessions: number, phoneNumber: string){
+  addNewClient(clientName: string, totalBlockSessions: number){
     const validationSuccessful = this.validateClientAddFields(clientName, totalBlockSessions);
     if(!validationSuccessful){
       return;
@@ -150,9 +141,7 @@ export class ClientInfoComponent implements OnInit {
 
     const newClient = {
       firstName: clientName,
-      totalBlockSessions: totalBlockSessions,
-      phoneNumber: phoneNumber,
-      trainerId: this.currentUserId,
+      totalBlockSessions: totalBlockSessions
     }
     this.clientService.addClient(newClient).subscribe({
       next: (response) => {
@@ -167,7 +156,7 @@ export class ClientInfoComponent implements OnInit {
   }
 
   getClients(){
-    this.clientService.getAllTrainerClients(this.currentUserId).subscribe({
+    this.clientService.getAllTrainerClients().subscribe({
       next: (response) => {
         this.clients = response.data ?? [];
       }
@@ -185,7 +174,7 @@ export class ClientInfoComponent implements OnInit {
   }
 
   // Checks today's calendar first - a booked session will already be logged by the nightly sync
-  onQuickAddForClient(client: Client) {
+  onQuickAddForClient(client: ClientResponseDto) {
     this.bookingService.getClientSessionsOnDate(client.id, toDateOnlyString(new Date())).subscribe({
       next: (response) => {
         const bookedSessions = response.data ?? [];
@@ -216,8 +205,8 @@ export class ClientInfoComponent implements OnInit {
     return new Date(utcDateTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   }
 
-  submitQuickAdd(client: Client) {
-    this.workoutService.quickAddWorkout(client).subscribe({
+  submitQuickAdd(client: ClientResponseDto) {
+    this.workoutService.quickAddWorkout(client.id).subscribe({
       next: (response) => {
         this.getClients();
          this.notificationService.refreshUnreadCount();
@@ -237,12 +226,12 @@ export class ClientInfoComponent implements OnInit {
     return isActive ? 'Active' : 'Inactive';
   }
 
-  getProgressPercentage(client: Client): number {
+  getProgressPercentage(client: ClientResponseDto): number {
     if (!client.totalBlockSessions) return 0;
     return Math.round((client.currentBlockSession / client.totalBlockSessions) * 100);
   }
 
-  getInitials(client: Client): string {
+  getInitials(client: ClientResponseDto): string {
     const first = client.firstName?.charAt(0) ?? '';
     const second = client.surname?.charAt(0) ?? client.firstName?.charAt(1) ?? '';
     return (first + second).toUpperCase();
@@ -259,7 +248,7 @@ export class ClientInfoComponent implements OnInit {
     'bg-cyan-100 text-cyan-700'
   ];
 
-  getAvatarColorClass(client: Client): string {
+  getAvatarColorClass(client: ClientResponseDto): string {
     const letter = (client.firstName?.charAt(0) ?? 'A').toUpperCase();
     const letterIndex = Math.max(0, letter.charCodeAt(0) - 'A'.charCodeAt(0));
     const bucketSize = 26 / this.avatarColorPalette.length;

@@ -1,5 +1,4 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { Client } from '../models/client';
 
 @Pipe({
   name: 'clientName',

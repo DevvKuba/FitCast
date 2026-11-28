@@ -16,14 +16,10 @@
               <label for="totalBlockSessions">Total Block Sessions</label>
               <p-inputnumber inputId="totalBlockSessions" [(ngModel)]="newTotalBlockSessions" id="totalBlockSessions" autocomplete="off" />
           </div>
-          <div class="form-field">
-              <label for="phoneNumber">Phone Number</label>
-              <p-inputmask [(ngModel)]="newPhoneNumber" mask="+44 9999 999999" placeholder="+44 7700 900000" />
-          </div>
       </div>
       <div class="dialog-actions">
           <p-button label="Cancel" severity="secondary" (click)="addDialogVisible = false" />
-          <p-button label="Save" (click)="addNewClient(newClientName, newTotalBlockSessions, newPhoneNumber)"/>
+          <p-button label="Save" (click)="addNewClient(newClientName, newTotalBlockSessions)"/>
       </div>
   </p-dialog>
 
@@ -41,11 +37,6 @@
   <p-popover #activityStatusPopover appendTo="body">
     <div style="padding: 0.25rem 0.5rem; font-size: 0.75rem; max-width: 180px;">
         <p style="margin: 0; font-size: 0.85rem;">Whether this client is currently active or paused.</p>
-    </div>
-  </p-popover>
-  <p-popover #phonePopover appendTo="body">
-    <div style="padding: 0.25rem 0.5rem; font-size: 0.75rem; max-width: 200px;">
-        <p style="margin: 0; font-size: 0.85rem;">Used for the WhatsApp quick-link and SMS reminders.</p>
     </div>
   </p-popover>
 
@@ -123,11 +114,6 @@
                   (mouseleave)="hidePopover(activityStatusPopover)">
                       Activity Status <p-sortIcon field="isActive" />
                 </th>
-                <th class="font-table-header text-base text-center"
-                  (mouseenter)="showPopover($event, phonePopover)"
-                  (mouseleave)="hidePopover(phonePopover)">
-                      Phone
-                </th>
                 <th class="action-column action-header-cell font-table-header text-base text-right">Actions</th>
             </tr>
         </ng-template>
@@ -196,29 +182,9 @@
                       </ng-template>
                   </p-cellEditor>
                 </td>
-                <td class="client-td text-on-surface-variant">
-                  <span class="p-column-title">Phone</span>
-                  <p-cellEditor>
-                      <ng-template #input>
-                          <p-inputmask [(ngModel)]="client.phoneNumber" mask="+44 9999 999999" placeholder="+44 7700 900000" styleClass="w-full max-w-48 mx-auto" />
-                      </ng-template>
-                      <ng-template #output>
-                          {{client.phoneNumber || '—'}}
-                      </ng-template>
-                  </p-cellEditor>
-                </td>
                 <td class="client-td action-column">
                   <span class="p-column-title">Actions</span>
                   <div class="flex items-center justify-center gap-2 flex-wrap">
-                    <a [href]="`https://wa.me/${client.phoneNumber}`" target="_blank" rel="noopener noreferrer">
-                      <button
-                        *ngIf="!editing"
-                        pButton
-                        pRipple
-                        severity="secondary"
-                        icon="pi pi-whatsapp"
-                        rounded
-                      ></button></a>
                       <button
                         *ngIf="!editing"
                         pButton

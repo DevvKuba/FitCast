@@ -109,7 +109,7 @@ export class NotificationsComponent implements OnInit {
     const trainerId = this.accountService.currentUser()?.id;
     if (!trainerId) return;
 
-    this.clientService.gatherClientNames(trainerId).subscribe({
+    this.clientService.gatherClientNames().subscribe({
       next: (response) => {
         this.clients = response;
       }
