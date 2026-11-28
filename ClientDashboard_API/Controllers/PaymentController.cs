@@ -1,6 +1,7 @@
 ﻿using ClientDashboard_API.Authorization;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Repositories;
 using ClientDashboard_API.Interfaces.Helpers;
 using Microsoft.AspNetCore.Authorization;
@@ -25,18 +26,18 @@ namespace ClientDashboard_API.Controllers
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
             if (client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "client does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to view this client's payments", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = PaymentMessages.NotAuthorisedToView, Success = false });
             }
 
             var clientPayments = await unitOfWork.PaymentRepository.GetClientPaymentDtosAsync(client.Id);
 
-            return Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = clientPayments, Message = $"Successfully gathered client: {client.FirstName}'s payments", Success = true });
+            return Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = clientPayments, Message = PaymentMessages.PaymentsLoaded, Success = true });
 
         }
 
@@ -47,11 +48,11 @@ namespace ClientDashboard_API.Controllers
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
             var trainerPayments = await unitOfWork.PaymentRepository.GetTrainerPaymentDtosAsync(trainer.Id);
 
-            return  Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = trainerPayments, Message = $"Successfully gathered trainer: {trainer.FirstName}'s payments", Success = true });
+            return  Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = trainerPayments, Message = PaymentMessages.PaymentsLoaded, Success = true });
 
         }
 
@@ -63,28 +64,28 @@ namespace ClientDashboard_API.Controllers
 
             if (payment is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"payment does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.PaymentNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, payment, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to update this payment", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = PaymentMessages.NotAuthorisedToUpdate, Success = false });
             }
 
             if (payment.Client is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "client does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             unitOfWork.PaymentRepository.UpdatePaymentDetails(payment, paymentRequestInfo);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving payment", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.UpdateFailed, Success = false });
             }
             // we are returning payment within trainer or client
-            return Ok(new ApiResponseDto<string> { Data = payment.Id.ToString(), Message = $"Payment for client: {payment.Client!.FirstName} has been updated successfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.Updated(payment.Client!.FirstName), Success = true });
         }
 
         [Authorize(Roles = "Trainer")]
@@ -95,16 +96,16 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             await unitOfWork.PaymentRepository.UpdateAllTrainerPaymentsToVisibleStatusAsync(trainer);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving payment statusses", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.ShowAllFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = $"Updated all payment to visible, for trainer with id: {trainer.Id}", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.AllPaymentsShown, Success = true });
         }
 
         [Authorize(Roles = "Trainer")]
@@ -114,28 +115,28 @@ namespace ClientDashboard_API.Controllers
             var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = "trainer does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var client = await unitOfWork.ClientRepository.GetClientByIdAsync(paymentInfo.ClientId);
             if (client == null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"No client with the id:{paymentInfo.ClientId} found", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to add a payment for this client", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = PaymentMessages.NotAuthorisedToAdd, Success = false });
             }
 
             await unitOfWork.PaymentRepository.AddNewPaymentAsync(trainer, client, paymentInfo.NumberOfSessions, paymentInfo.Amount, DateOnly.Parse(paymentInfo.PaymentDate), paymentInfo.Confirmed);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving payments after deletion", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.AddFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = trainer.FirstName, Message = $"Payment for {client.FirstName}  of {paymentInfo.Amount}{trainer.DefaultCurrency} has been added successfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.Added(client.FirstName, paymentInfo.Amount, trainer.DefaultCurrency ?? ""), Success = true });
 
         }
 
@@ -147,22 +148,22 @@ namespace ClientDashboard_API.Controllers
 
             if (payment is null)
             {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = $"payment with id: {paymentId} does not exist", Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.PaymentNotFound, Success = false });
             }
 
             var authResult = await authorizationService.AuthorizeAsync(User, payment, new ResourceOwnerRequirement());
             if (!authResult.Succeeded)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = "Not authorized to remove this payment", Success = false });
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = PaymentMessages.NotAuthorisedToRemove, Success = false });
             }
 
             unitOfWork.PaymentRepository.DisablePaymentVisibility(payment);
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = "error saving payments after deletion", Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.RemoveFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<string> { Data = payment.Id.ToString(), Message = $"Payment for client: {payment.Client!.FirstName} on {payment.PaymentDate} has been deleted successfully", Success = true });
+            return Ok(new ApiResponseDto<string> { Data = null, Message = PaymentMessages.Removed(payment.Client!.FirstName), Success = true });
         }
 
         [Authorize(Roles = "Trainer")]
@@ -173,7 +174,7 @@ namespace ClientDashboard_API.Controllers
 
             if(trainer is null)
             {
-                return NotFound(new ApiResponseDto<int?> { Data = null, Message = $"Trainer was not found", Success = false });
+                return NotFound(new ApiResponseDto<int?> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             var trainerDeletedClients = await unitOfWork.TrainerRepository.GatherDeletedTrainerClientsByTrainerIdAsync(trainer.Id);
@@ -182,14 +183,14 @@ namespace ClientDashboard_API.Controllers
 
             if(filteredPaymentCount == 0)
             {
-                return Ok(new ApiResponseDto<int?> { Data = 0, Message = $"No old client payments present to filter", Success = true });
+                return Ok(new ApiResponseDto<int?> { Data = 0, Message = PaymentMessages.NoOldPaymentsToFilter, Success = true });
             }
 
             if (!await unitOfWork.Complete())
             {
-                return BadRequest(new ApiResponseDto<int?> { Data = null, Message = "Error filtering old trainer clients", Success = false });
+                return BadRequest(new ApiResponseDto<int?> { Data = null, Message = PaymentMessages.FilterFailed, Success = false });
             }
-            return Ok(new ApiResponseDto<int?> { Data = filteredPaymentCount, Message = $"Successfully filtered: {filteredPaymentCount} old client payment", Success = true });
+            return Ok(new ApiResponseDto<int?> { Data = filteredPaymentCount, Message = PaymentMessages.OldPaymentsFiltered(filteredPaymentCount), Success = true });
 
         }
     }
