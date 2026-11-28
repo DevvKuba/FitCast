@@ -101,16 +101,16 @@ export class ClientInfoComponent implements OnInit {
           }
           this.clientService.updateClient(newClient).subscribe({
             next: (response) => {
-              this.toastService.showSuccess('Success Updating', response.message);
+              this.toastService.showSuccess('Client updated', response.message);
               this.notificationService.refreshUnreadCount();
               this.getClients();
             },
             error: (response) => {
-              this.toastService.showError('Error Updating', response.error.message);
+              this.toastService.showError("Couldn't update client", response.error.message);
             }
           })
       } else {
-        this.toastService.showError('Incorrect Values', `Make sure correct update values are provided`)
+        this.toastService.showError("Couldn't update client", 'Check the session counts are filled in correctly.')
       }
   }
 
@@ -122,12 +122,12 @@ export class ClientInfoComponent implements OnInit {
   onRowDelete(clientId: number){
     this.clientService.deleteClient(clientId).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Success Deleting', response.message);
+        this.toastService.showSuccess('Client removed', response.message);
         this.deleteDialogVisible = false;
         this.getClients();
       },
       error: (response) => {
-        this.toastService.showError('Error Deleting', response.error.message);
+        this.toastService.showError("Couldn't remove client", response.error.message);
       }
     })
   }
@@ -145,12 +145,12 @@ export class ClientInfoComponent implements OnInit {
     }
     this.clientService.addClient(newClient).subscribe({
       next: (response) => {
-        this.toastService.showSuccess('Success Adding', response.message);
+        this.toastService.showSuccess('Client added', response.message);
         this.addDialogVisible = false;
         this.getClients();
       },
       error: (response) => {
-        this.toastService.showError('Error Adding', response.error.message)
+        this.toastService.showError("Couldn't add client", response.error.message)
       }
     })
   }
@@ -274,12 +274,12 @@ export class ClientInfoComponent implements OnInit {
 
   validateClientAddFields(clientName: string, totalBlockSessions: number) : boolean {
     if(!clientName || clientName.trim() === ''){
-      this.toastService.showError('Error Adding client', 'Must provide the client name');
+      this.toastService.showError("Couldn't add client", 'Enter the client\'s name.');
       return false;
     }
     
     if(!totalBlockSessions || totalBlockSessions === null){
-      this.toastService.showError('Error Adding client', 'Must provide the client total block sessions');
+      this.toastService.showError("Couldn't add client", 'Enter the number of sessions in the client\'s block.');
       return false;
     }
     return true;
