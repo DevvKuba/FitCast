@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
 import { ClientResponseDto } from '../models/dtos/client-response-dto';
+import { ClientNotesUpdateDto } from '../models/dtos/client-notes-update-dto';
 import { ApiResponse } from '../models/api-response';
 import { environment } from '../environments/environment';
 import { ClientAddDto } from '../models/dtos/client-add-dto';
@@ -27,6 +28,10 @@ export class ClientService {
 
   updateClient(newClient : ClientUpdateDto) : Observable<ApiResponse<any>>{
     return this.http.put<any>( this.baseUrl + "client/newClientInformation", newClient);
+  }
+
+  updateClientNotes(notesInfo: ClientNotesUpdateDto) : Observable<ApiResponse<string>>{
+    return this.http.put<ApiResponse<string>>(this.baseUrl + 'client/updateClientNotes', notesInfo);
   }
 
   deleteClient(clientId: number) : Observable<ApiResponse<any>>{

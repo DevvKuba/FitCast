@@ -68,6 +68,69 @@
       </div>
   </p-dialog>
 
+  <!-- Client notes drawer. It only closes through requestCloseNotes, so unsaved changes always get the discard prompt -->
+  <p-drawer [visible]="notesDrawerVisible" position="right" [closable]="false" [dismissible]="false" [closeOnEscape]="false"
+    styleClass="!w-full sm:!w-[480px]">
+    <ng-template #header>
+      <div class="flex items-center justify-between w-full">
+        <span class="text-headline-md font-headline-md text-slate-navy">Client Notes</span>
+        <p-button icon="pi pi-times" text rounded severity="secondary" (click)="requestCloseNotes()" ariaLabel="Close notes" />
+      </div>
+    </ng-template>
+
+    <div class="flex flex-col gap-4 h-full">
+      <div class="form-field">
+        <label for="notesClient">Client</label>
+        <p-select
+          inputId="notesClient"
+          [options]="clients"
+          optionLabel="firstName"
+          optionValue="id"
+          [ngModel]="notesClientId"
+          (ngModelChange)="selectNotesClient($event)"
+          [disabled]="notesChanged"
+          [filter]="true"
+          filterBy="firstName"
+          placeholder="Choose a client"
+          appendTo="body"
+          styleClass="w-full capitalize" />
+        @if (notesChanged) {
+          <span class="text-xs text-on-surface-variant">Save or discard your changes to switch client.</span>
+        }
+      </div>
+
+      @if (notesClient) {
+        <div class="form-field flex-1">
+          <label for="notesText" class="capitalize">{{ notesClient.firstName }}'s notes</label>
+          <textarea
+            pTextarea
+            id="notesText"
+            class="w-full"
+            rows="16"
+            [maxlength]="notesMaxLength"
+            [(ngModel)]="notesDraft"
+            placeholder="Injuries, goals, preferences, anything worth remembering..."></textarea>
+          <span class="text-xs text-on-surface-variant self-end">{{ notesDraft.length | number }} / {{ notesMaxLength | number }}</span>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <p-button label="Close" severity="secondary" (click)="requestCloseNotes()" />
+          <p-button label="Save" icon="pi pi-check" [disabled]="!notesChanged || savingNotes" [loading]="savingNotes" (click)="saveNotes()" />
+        </div>
+      } @else {
+        <p class="text-body-sm text-on-surface-variant">Choose a client to view or write their notes.</p>
+      }
+    </div>
+  </p-drawer>
+
+  <p-dialog header="Discard changes?" [modal]="true" [(visible)]="discardNotesDialogVisible" [style]="{ width: '24rem' }">
+    <p class="text-body-sm text-on-surface-variant mb-6">Your unsaved notes will be lost.</p>
+    <div class="flex justify-end gap-2">
+      <p-button label="Keep editing" severity="secondary" (click)="discardNotesDialogVisible = false" />
+      <p-button label="Discard" severity="danger" (click)="discardNotesChanges()" />
+    </div>
+  </p-dialog>
+
   <div class="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
 
     <!-- Page header -->
@@ -90,6 +153,8 @@
                 placeholder="Search roster by name" />
             </p-iconfield>
             <div class="flex items-center gap-2">
+              <p-button icon="pi pi-file-edit" [text]="true" [rounded]="true" severity="secondary" (click)="openNotes(null)"
+                pTooltip="Client notes" tooltipPosition="top" ariaLabel="Client notes" />
               <p-button icon="pi pi-filter-slash" label="Clear" [outlined]="true" (click)="clear(dt1)" />
               <p-button icon="pi pi-plus" label="Add Client" (onClick)="showDialogForAdd()" />
             </div>
@@ -184,6 +249,20 @@
                 <td class="client-td action-column">
                   <span class="p-column-title">Actions</span>
                   <div class="flex items-center justify-center gap-2 flex-wrap">
+                      <button
+                        *ngIf="!editing"
+                        pButton
+                        pRipple
+                        type="button"
+                        icon="pi pi-file-edit"
+                        (click)="openNotes(client)"
+                        [ngClass]="hasNotes(client) ? '!text-primary/60' : '!text-slate-400'"
+                        [pTooltip]="hasNotes(client) ? 'View notes' : 'Add notes'"
+                        tooltipPosition="top"
+                        text
+                        rounded
+                        severity="secondary"
+                      ></button>
                       <button
                         *ngIf="!editing"
                         pButton

@@ -6,4 +6,5 @@ export interface ClientResponseDto {
   currentBlockSession: number;
   totalBlockSessions: number;
   createdAt: string;
+  notes?: string | null;
 }

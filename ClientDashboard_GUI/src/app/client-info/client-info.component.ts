@@ -25,12 +25,14 @@ import { ClientUpdateDto } from '../models/dtos/client-update-dto';
 import { BookingService } from '../services/booking.service';
 import { BookedSessionSlotViewDto } from '../models/dtos/booked-session-slot-view-dto';
 import { toDateOnlyString } from '../helpers/date-only-helpers';
+import { DrawerModule } from 'primeng/drawer';
+import { TextareaModule } from 'primeng/textarea';
 
 @Component({
   selector: 'app-client-info',
   imports: [TableModule, CommonModule, TagModule, SelectModule, ButtonModule, InputTextModule, FormsModule,
      Dialog, SpinnerComponent, Ripple, InputNumberModule, PopoverModule, TooltipModule,
-     IconFieldModule, InputIconModule],
+     IconFieldModule, InputIconModule, DrawerModule, TextareaModule],
   providers: [ConfirmationService],
   templateUrl: './client-info.component.html',
   styleUrl: './client-info.component.css'
@@ -67,6 +69,13 @@ export class ClientInfoComponent implements OnInit {
   newTotalBlockSessions : number = 0;
   deleteClientId: number = 0;
   deleteClientName: string = "";
+
+  readonly notesMaxLength = 2000;
+  notesDrawerVisible: boolean = false;
+  discardNotesDialogVisible: boolean = false;
+  notesClientId: number | null = null;
+  notesDraft: string = "";
+  savingNotes: boolean = false;
 
   ngOnInit() {
       this.currentUserId = this.accountService.currentUser()?.id ?? 0;
@@ -170,6 +179,68 @@ export class ClientInfoComponent implements OnInit {
 
   showDialogForAdd(){
     this.addDialogVisible = true;
+  }
+
+  // ---- Client notes drawer ----
+
+  get notesClient(): ClientResponseDto | null {
+    return this.clients?.find(c => c.id === this.notesClientId) ?? null;
+  }
+
+  // Compared trimmed, the same way the API stores notes, so whitespace-only edits don't count as changes
+  get notesChanged(): boolean {
+    if (!this.notesClient) return false;
+    const draft = this.notesDraft.trim();
+    const saved = (this.notesClient.notes ?? '').trim();
+    return draft !== saved;
+  }
+
+  // The header icon opens the drawer without a client, the row icon opens it on that client
+  openNotes(client: ClientResponseDto | null) {
+    this.selectNotesClient(client?.id ?? null);
+    this.notesDrawerVisible = true;
+  }
+
+  selectNotesClient(clientId: number | null) {
+    this.notesClientId = clientId;
+    this.notesDraft = this.notesClient?.notes ?? '';
+  }
+
+  requestCloseNotes() {
+    if (this.notesChanged) {
+      this.discardNotesDialogVisible = true;
+      return;
+    }
+    this.notesDrawerVisible = false;
+  }
+
+  discardNotesChanges() {
+    this.discardNotesDialogVisible = false;
+    this.notesDrawerVisible = false;
+    this.selectNotesClient(this.notesClientId);
+  }
+
+  saveNotes() {
+    const client = this.notesClient;
+    if (!client || !this.notesChanged) return;
+
+    this.savingNotes = true;
+    this.clientService.updateClientNotes({ clientId: client.id, notes: this.notesDraft }).subscribe({
+      next: (response) => {
+        client.notes = this.notesDraft.trim() === '' ? null : this.notesDraft.trim();
+        this.notesDraft = client.notes ?? '';
+        this.savingNotes = false;
+        this.toastService.showSuccess('Notes saved', response.message);
+      },
+      error: (response) => {
+        this.savingNotes = false;
+        this.toastService.showError("Couldn't save notes", response.error?.message ?? 'The notes couldn\'t be saved. Please try again.');
+      }
+    });
+  }
+
+  hasNotes(client: ClientResponseDto): boolean {
+    return !!client.notes && client.notes.trim() !== '';
   }
 
   // Checks today's calendar first - a booked session will already be logged by the nightly sync
