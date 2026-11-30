@@ -7,6 +7,7 @@ using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Enums;
 using ClientDashboard_API.Helpers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Interfaces.Services;
 using ClientDashboard_API.Interfaces.Helpers;
 using Microsoft.AspNetCore.Http;
@@ -127,7 +128,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsClient(client.Id);
             var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = okResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -144,7 +145,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsClient(client.Id);
             var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = okResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -156,7 +157,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         {
             var result = await _workoutController.GetClientSpecificWorkouts(999);
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = notFoundResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -173,7 +174,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsClient(otherClient.Id);
             var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
             var forbiddenResult = result.Result as ObjectResult;
-            var response = forbiddenResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = forbiddenResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
             Assert.NotNull(response);
@@ -197,7 +198,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(trainer.Id);
             var result = await _workoutController.GetWorkoutsAsync();
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = okResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -210,7 +211,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(999);
             var result = await _workoutController.GetWorkoutsAsync();
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<List<Workout>>;
+            var response = notFoundResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -244,7 +245,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("rob", response.Data);
+            Assert.Null(response.Data);
 
             var savedClient = await _context.Client.FindAsync(client.Id);
             Assert.Equal(1, savedClient!.CurrentBlockSession);
@@ -445,7 +446,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("workout 1", response.Data);
+            Assert.Null(response.Data);
 
             var deletedWorkout = await _context.Workouts.FindAsync(workout.Id);
             Assert.Null(deletedWorkout);
@@ -602,7 +603,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var (trainer, client) = await SeedTrainerAndClientAsync();
             AuthenticateAsTrainer(trainer.Id);
 
-            var result = await _workoutController.QuickAddClientWorkoutAsync(client);
+            var result = await _workoutController.QuickAddClientWorkoutAsync(client.Id);
 
             Assert.IsType<OkObjectResult>(result.Result);
             var slot = await _context.BookedSessionsSlot.SingleAsync();
@@ -627,7 +628,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _unitOfWork.Complete();
             AuthenticateAsTrainer(trainer.Id);
 
-            await _workoutController.QuickAddClientWorkoutAsync(client);
+            await _workoutController.QuickAddClientWorkoutAsync(client.Id);
 
             var slot = await _context.BookedSessionsSlot.SingleAsync();
             Assert.Equal(TimeSpan.FromMinutes(45), slot.EndDateTime - slot.StartDateTime);
@@ -639,8 +640,8 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var (trainer, client) = await SeedTrainerAndClientAsync();
             AuthenticateAsTrainer(trainer.Id);
 
-            await _workoutController.QuickAddClientWorkoutAsync(client);
-            var result = await _workoutController.QuickAddClientWorkoutAsync(client);
+            await _workoutController.QuickAddClientWorkoutAsync(client.Id);
+            var result = await _workoutController.QuickAddClientWorkoutAsync(client.Id);
 
             Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equal(2, await _context.Workouts.CountAsync());
@@ -691,7 +692,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var result = await _workoutController.AddNewManualClientWorkoutAsync(ManualAddDto(client, ClosedMonthDate().ToString("dd/MM/yyyy"), 60, StartUtcOn(ClosedMonthDate(), 9)));
 
             var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
-            Assert.Equal(WorkoutEditWindowHelper.LockedWorkoutMessage, (badRequest.Value as ApiResponseDto<string>)!.Message);
+            Assert.Equal(WorkoutMessages.LockedWorkout, (badRequest.Value as ApiResponseDto<string>)!.Message);
             Assert.False(await _context.Workouts.AnyAsync());
             Assert.False(await _context.BookedSessionsSlot.AnyAsync());
         }

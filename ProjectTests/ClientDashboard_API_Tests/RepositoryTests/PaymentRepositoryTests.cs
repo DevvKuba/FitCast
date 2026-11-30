@@ -77,7 +77,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             });
             await _unitOfWork.Complete();
 
-            var payments = await _paymentRepository.GetAllPaymentsForTrainerAsync(trainer);
+            var payments = await _paymentRepository.GetTrainerPaymentDtosAsync(trainer.Id);
 
             Assert.Equal(2, payments.Count);
             Assert.Contains(payments, p => p.ClientId == activeClient.Id);
@@ -117,7 +117,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             });
             await _unitOfWork.Complete();
 
-            var payments = await _paymentRepository.GetAllClientSpecificPaymentsAsync(client);
+            var payments = await _paymentRepository.GetClientPaymentDtosAsync(client.Id);
 
             Assert.Equal(2, payments.Count);
             Assert.All(payments, p => Assert.Equal(client.Id, p.ClientId));
@@ -571,7 +571,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             Assert.Single(stillInvisible);
             Assert.Equal(trainerB.Id, stillInvisible[0].TrainerId);
 
-            var trainerAPayments = await _paymentRepository.GetAllPaymentsForTrainerAsync(trainerA);
+            var trainerAPayments = await _paymentRepository.GetTrainerPaymentDtosAsync(trainerA.Id);
             Assert.Single(trainerAPayments);
         }
 

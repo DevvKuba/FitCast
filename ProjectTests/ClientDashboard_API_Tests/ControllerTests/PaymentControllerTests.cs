@@ -72,7 +72,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsClient(client.Id);
             var result = await _paymentController.GetClientPaymentsAsync(client.Id);
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Payment>>;
+            var response = okResult!.Value as ApiResponseDto<List<PaymentResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -144,13 +144,13 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(trainer.Id);
             var result = await _paymentController.GetTrainerPaymentsAsync();
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Payment>>;
+            var response = okResult!.Value as ApiResponseDto<List<PaymentResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
             Assert.Equal(2, response.Data!.Count);
             Assert.Contains(response.Data, p => p.ClientId == activeClient.Id);
-            Assert.Contains(response.Data, p => p.ClientId == deletedClient.Id);
+            Assert.Contains(response.Data, p => p.ClientId == deletedClient.Id && p.ClientName == "Removed Client");
         }
 
         [Fact]
@@ -204,7 +204,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal(payment.Id.ToString(), response.Data);
+            Assert.Null(response.Data);
 
             var savedPayment = await _context.Payments.FindAsync(payment.Id);
             Assert.Equal(200.00m, savedPayment!.Amount);
@@ -293,7 +293,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var paymentDto = new PaymentAddDto
             {
-                TrainerId = trainer.Id,
                 ClientId = client.Id,
                 Amount = 150.00m,
                 NumberOfSessions = 8,
@@ -308,7 +307,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("john", response.Data);
+            Assert.Null(response.Data);
 
             var savedPayment = await _context.Payments.FirstOrDefaultAsync();
             Assert.NotNull(savedPayment);
@@ -327,7 +326,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var paymentDto = new PaymentAddDto
             {
-                TrainerId = 999,
                 ClientId = client.Id,
                 Amount = 150.00m,
                 NumberOfSessions = 8,
@@ -355,7 +353,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var paymentDto = new PaymentAddDto
             {
-                TrainerId = trainer.Id,
                 ClientId = 999,
                 Amount = 150.00m,
                 NumberOfSessions = 8,
@@ -389,7 +386,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var paymentDto = new PaymentAddDto
             {
-                TrainerId = otherTrainer.Id,
                 ClientId = client.Id,
                 Amount = 150.00m,
                 NumberOfSessions = 8,
@@ -439,7 +435,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal(payment.Id.ToString(), response.Data);
+            Assert.Null(response.Data);
 
             var deletedPayment = await _context.Payments.FindAsync(payment.Id);
             Assert.False(deletedPayment!.IsVisible);

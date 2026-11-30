@@ -61,14 +61,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests
             client.DefaultRequestHeaders.Add("X-Test-Role", "Trainer");
             client.DefaultRequestHeaders.Add("X-Test-UserId", trainerId.ToString());
 
-            var quickAddBody = new
-            {
-                Id = clientId,
-                FirstName = "client-one",
-                Role = UserRole.Client
-            };
-
-            var response = await client.PostAsJsonAsync("/api/Workout/quickAddWorkout", quickAddBody);
+            var response = await client.PostAsync($"/api/Workout/quickAddWorkout?clientId={clientId}", null);
             response.EnsureSuccessStatusCode();
 
             var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponseDto<string>>();

@@ -138,13 +138,18 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             });
             await _unitOfWork.Complete();
 
-            var clients = await _context.Client.Include(c => c.Workouts).ToListAsync();
-            var workouts = _workoutRepository.GetSpecificClientsWorkoutsAsync(clients);
+            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
+            await _context.Trainer.AddAsync(trainer);
+            await _unitOfWork.Complete();
+            client1.TrainerId = trainer.Id;
+            client2.TrainerId = trainer.Id;
+            await _unitOfWork.Complete();
+
+            var workouts = await _workoutRepository.GetTrainerWorkoutDtosAsync(trainer.Id);
 
             Assert.Equal(2, workouts.Count);
             Assert.Contains(workouts, w => w.WorkoutTitle == "workout 1");
             Assert.Contains(workouts, w => w.WorkoutTitle == "workout 2");
-            Assert.All(workouts, w => Assert.Null(w.Client));
             Assert.Equal("workout 2", workouts[0].WorkoutTitle);
         }
 
@@ -240,10 +245,9 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             });
             await _unitOfWork.Complete();
 
-            var workouts = await _workoutRepository.GetClientWorkoutsAsync(client);
+            var workouts = await _workoutRepository.GetClientWorkoutDtosAsync(client.Id);
 
             Assert.Equal(2, workouts.Count);
-            Assert.All(workouts, w => Assert.Null(w.Client));
             Assert.Equal("workout 2", workouts[0].WorkoutTitle);
             Assert.Equal("workout 1", workouts[1].WorkoutTitle);
         }

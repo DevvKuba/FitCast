@@ -1,5 +1,6 @@
 using AutoMapper;
 using ClientDashboard_API.Data;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Dto_s;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
@@ -73,7 +74,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.True(result.Success);
-            Assert.Equal("Token created successfully", result.Message);
+            Assert.Equal(AccountMessages.LoggedIn, result.Message);
             Assert.NotNull(result.Data);
             Assert.Equal(trainer.FirstName, result.Data.FirstName);
             Assert.Equal(trainer.Id, result.Data.Id);
@@ -122,7 +123,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.True(result.Success);
-            Assert.Equal("Token created successfully", result.Message);
+            Assert.Equal(AccountMessages.LoggedIn, result.Message);
             Assert.NotNull(result.Data);
             Assert.Equal(client.FirstName, result.Data.FirstName);
             Assert.Equal(client.Id, result.Data.Id);
@@ -147,7 +148,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("The user was not found", result.Message);
+            Assert.Equal(AccountMessages.InvalidCredentials, result.Message);
             Assert.Null(result.Data);
         }
 
@@ -184,7 +185,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("The password is incorrect", result.Message);
+            Assert.Equal(AccountMessages.InvalidCredentials, result.Message);
             Assert.Null(result.Data);
         }
 
@@ -221,7 +222,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("You must verifiy your email, you can resend the verification below", result.Message);
+            Assert.Equal(AccountMessages.EmailNotVerified, result.Message);
             Assert.Null(result.Data);
         }
 
@@ -267,7 +268,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.True(result.Success);
-            Assert.Equal("Token created successfully", result.Message);
+            Assert.Equal(AccountMessages.LoggedIn, result.Message);
             Assert.NotNull(result.Data);
         }
 

@@ -1,5 +1,6 @@
 using AutoMapper;
 using ClientDashboard_API.Authorization;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Controllers;
 using ClientDashboard_API.Data;
 using ClientDashboard_API.Dto_s;
@@ -107,8 +108,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal(trainer.FirstName, response.Data);
-            Assert.Contains("successful", response.Message);
+            Assert.Equal(NotificationMessages.ReminderSaved, response.Message);
 
             var notification = await _context.Notification.FirstOrDefaultAsync();
             Assert.NotNull(notification);
@@ -216,7 +216,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Contains("successful", response.Message);
+            Assert.Equal(NotificationMessages.ReminderSaved, response.Message);
 
             // Verify notification was saved
             var notification = await _context.Notification.FirstOrDefaultAsync();
@@ -412,7 +412,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Contains("enabled", response.Message);
+            Assert.Equal(NotificationMessages.NotificationsEnabled, response.Message);
 
             var updatedTrainer = await _context.Trainer.FindAsync(trainer.Id);
             Assert.True(updatedTrainer!.NotificationsEnabled);

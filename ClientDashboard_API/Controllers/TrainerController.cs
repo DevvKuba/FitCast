@@ -54,7 +54,7 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<Trainer> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
             }
 
             if (!SupportedTimeZones.IsSupported(updatedTrainerProfile.TimeZoneId))

@@ -500,7 +500,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("john", response.Data);
+            Assert.Null(response.Data);
         }
 
         [Fact]
@@ -556,7 +556,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("john", response.Data);
+            Assert.Null(response.Data);
         }
 
         [Fact]
@@ -609,7 +609,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("john", response.Data);
+            Assert.Null(response.Data);
 
             var updatedToken = await _context.PasswordResetToken.FindAsync(resetToken.Id);
             Assert.True(updatedToken!.IsConsumed);

@@ -1,5 +1,6 @@
 using AutoMapper;
 using ClientDashboard_API.Data;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Dto_s;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
@@ -78,7 +79,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.True(result.Success);
-            Assert.Equal("john successfully added", result.Message);
+            Assert.Equal(AccountMessages.TrainerRegistered("john"), result.Message);
             Assert.Equal("john", result.Data);
 
             var trainer = await _unitOfWork.TrainerRepository.GetTrainerByEmailAsync(registerDto.Email);
@@ -155,7 +156,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("The email is already in use", result.Message);
+            Assert.Equal(AccountMessages.EmailAlreadyInUse, result.Message);
             Assert.Null(result.Data);
         }
 
@@ -193,7 +194,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("The phone number is already is use", result.Message);
+            Assert.Equal(AccountMessages.PhoneNumberAlreadyInUse, result.Message);
             Assert.Null(result.Data);
         }
 
@@ -240,7 +241,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.True(result.Success);
-            Assert.Equal("Successfully registered as a client", result.Message);
+            Assert.Equal(AccountMessages.RegisteredAsClient, result.Message);
             Assert.Equal("Success", result.Data);
 
             var updatedClient = await _unitOfWork.ClientRepository.GetClientByIdAsync(client.Id);
@@ -271,7 +272,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("clientId or clientsTrainerId are null fields", result.Message);
+            Assert.Equal(AccountMessages.ClientLinkDetailsMissing, result.Message);
             Assert.Equal("Error", result.Data);
         }
 
@@ -298,7 +299,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             // Assert
             Assert.NotNull(result);
             Assert.False(result.Success);
-            Assert.Equal("clientId or clientsTrainerId are null fields", result.Message);
+            Assert.Equal(AccountMessages.ClientLinkDetailsMissing, result.Message);
             Assert.Equal("Error", result.Data);
         }
 
@@ -513,7 +514,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
             // Assert
             Assert.False(result.Success);
-            Assert.Equal("A supported time zone must be provided", result.Message);
+            Assert.Equal(TrainerMessages.SupportedTimeZoneRequired, result.Message);
             Assert.Null(await _unitOfWork.TrainerRepository.GetTrainerByEmailAsync(registerDto.Email));
             Assert.Empty(_emailVerificationService.SentEmails);
         }

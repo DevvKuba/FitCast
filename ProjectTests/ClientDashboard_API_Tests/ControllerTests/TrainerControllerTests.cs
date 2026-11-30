@@ -1,5 +1,6 @@
 using AutoMapper;
 using ClientDashboard_API.Controllers;
+using ClientDashboard_API.Helpers.Messages;
 using ClientDashboard_API.Data;
 using ClientDashboard_API.Dto_s;
 using ClientDashboard_API.DTOs;
@@ -139,7 +140,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(trainer.Id);
             var result = await _trainerController.RetrieveTrainerByIdAsync();
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<Trainer>;
+            var response = okResult!.Value as ApiResponseDto<TrainerProfileDto>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -152,7 +153,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(999);
             var result = await _trainerController.RetrieveTrainerByIdAsync();
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<Trainer>;
+            var response = notFoundResult!.Value as ApiResponseDto<TrainerProfileDto>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -186,7 +187,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("jonathan", response.Data);
+            Assert.Null(response.Data);
 
             var savedTrainer = await _context.Trainer.FindAsync(trainer.Id);
             Assert.Equal("jonathan", savedTrainer!.FirstName);
@@ -208,7 +209,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(999);
             var result = await _trainerController.UpdateTrainerProfileAsync(updateDto);
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<Trainer>;
+            var response = notFoundResult!.Value as ApiResponseDto<string>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -295,7 +296,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("rob", response.Data);
+            Assert.Null(response.Data);
 
             var savedClient = await _context.Client.FindAsync(client.Id);
             Assert.Equal(trainer.Id, savedClient!.TrainerId);
@@ -347,7 +348,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("john", response.Data);
+            Assert.Null(response.Data);
 
             var savedTrainer = await _context.Trainer.FindAsync(trainer.Id);
             Assert.True(savedTrainer!.AutoPaymentSetting);

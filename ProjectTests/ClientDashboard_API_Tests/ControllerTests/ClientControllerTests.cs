@@ -61,11 +61,12 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(trainer.Id);
             var result = await _clientController.GetTrainerClientsAsync();
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Client>>;
+            var response = okResult!.Value as ApiResponseDto<List<ClientResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
             Assert.Equal(2, response.Data!.Count);
+            Assert.Contains(response.Data, c => c.FirstName == "alice" && c.TotalBlockSessions == 8);
         }
 
         [Fact]
@@ -78,7 +79,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             AuthenticateAsTrainer(trainer.Id);
             var result = await _clientController.GetTrainerClientsAsync();
             var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<Client>>;
+            var response = okResult!.Value as ApiResponseDto<List<ClientResponseDto>>;
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -141,57 +142,63 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         [Fact]
-        public async Task TestGetClientPhoneNumberReturnsPhoneNumberSuccessfullyAsync()
+        public async Task TestUpdateClientNotesSavesTrimmedNotesAndReturnsThemWithTheRosterAsync()
         {
             var trainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, PhoneNumber = "1234567890", CurrentBlockSession = 1, TotalBlockSessions = 8 };
+            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 8 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
             AuthenticateAsTrainer(trainer.Id);
-            var result = await _clientController.GetClientPhoneNumberAsync(client.Id);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<string>;
+            var result = await _clientController.UpdateClientNotesAsync(new ClientNotesUpdateDto { ClientId = client.Id, Notes = "  Left knee injury, avoid lunges  " });
+            var response = (result.Result as OkObjectResult)!.Value as ApiResponseDto<string>;
 
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal("1234567890", response.Data);
+            Assert.True(response!.Success);
+            Assert.Equal("Alice's notes saved.", response.Message);
+            Assert.Equal("Left knee injury, avoid lunges", (await _context.Client.FindAsync(client.Id))!.Notes);
+
+            var roster = ((await _clientController.GetTrainerClientsAsync()).Result as OkObjectResult)!.Value as ApiResponseDto<List<ClientResponseDto>>;
+            Assert.Equal("Left knee injury, avoid lunges", roster!.Data!.Single().Notes);
         }
 
         [Fact]
-        public async Task TestGetClientPhoneNumberReturnsNotFoundForNonExistentClientAsync()
+        public async Task TestUpdateClientNotesSucceedsWhenTheNotesAreUnchangedAsync()
         {
-            var result = await _clientController.GetClientPhoneNumberAsync(999);
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<string>;
+            var trainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
+            await _context.Trainer.AddAsync(trainer);
+            await _unitOfWork.Complete();
 
-            Assert.NotNull(response);
-            Assert.False(response.Success);
+            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 8, Notes = "Goal: 5k run" };
+            await _context.Client.AddAsync(client);
+            await _unitOfWork.Complete();
+
+            AuthenticateAsTrainer(trainer.Id);
+            var result = await _clientController.UpdateClientNotesAsync(new ClientNotesUpdateDto { ClientId = client.Id, Notes = "Goal: 5k run " });
+
+            Assert.IsType<OkObjectResult>(result.Result);
         }
 
         [Fact]
-        public async Task TestGetClientPhoneNumberReturnsForbiddenForNonOwningTrainerAsync()
+        public async Task TestUpdateClientNotesReturnsForbiddenForNonOwningTrainerAsync()
         {
             var owningTrainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
             var otherTrainer = new Trainer { FirstName = "Jane", Surname = "Smith", Role = UserRole.Trainer };
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = owningTrainer.Id, PhoneNumber = "1234567890", CurrentBlockSession = 1, TotalBlockSessions = 8 };
+            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 8 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
             AuthenticateAsTrainer(otherTrainer.Id);
-            var result = await _clientController.GetClientPhoneNumberAsync(client.Id);
+            var result = await _clientController.UpdateClientNotesAsync(new ClientNotesUpdateDto { ClientId = client.Id, Notes = "not mine" });
             var forbiddenResult = result.Result as ObjectResult;
-            var response = forbiddenResult!.Value as ApiResponseDto<string>;
 
-            Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
-            Assert.NotNull(response);
-            Assert.False(response.Success);
+            Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult!.StatusCode);
+            Assert.Null((await _context.Client.FindAsync(client.Id))!.Notes);
         }
 
         [Fact]
@@ -208,8 +215,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 TrainerId = trainer.Id,
                 IsActive = true,
                 CurrentBlockSession = 1,
-                TotalBlockSessions = 8,
-                PhoneNumber = "1234567890"
+                TotalBlockSessions = 8
             };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
@@ -220,8 +226,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 FirstName = "alice updated",
                 IsActive = false,
                 CurrentBlockSession = 3,
-                TotalBlockSessions = 10,
-                PhoneNumber = "0987654321"
+                TotalBlockSessions = 10
             };
 
             AuthenticateAsTrainer(trainer.Id);
@@ -237,7 +242,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
             Assert.False(savedClient.IsActive);
             Assert.Equal(3, savedClient.CurrentBlockSession);
             Assert.Equal(10, savedClient.TotalBlockSessions);
-            Assert.Equal("0987654321", savedClient.PhoneNumber);
         }
 
         [Fact]
@@ -266,8 +270,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 FirstName = "alice",
                 IsActive = true,
                 CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                PhoneNumber = "1234567890"
+                TotalBlockSessions = 8
             };
 
             AuthenticateAsTrainer(trainer.Id);
@@ -347,45 +350,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
 
         [Fact]
-        public async Task TestChangeClientInformationUpdatesPhoneNumberSuccessfullyAsync()
-        {
-            // The dedicated ChangeClientPhoneNumberAsync endpoint/ClientPhoneNumberUpdateDto were
-            // removed in favour of routing phone number changes through the same consolidated
-            // ChangeClientInformationAsync/ClientUpdateDto path as every other client field.
-            // Not-found/forbidden guard behaviour for that path is already covered by the
-            // ChangeClientInformation tests above, since it's the same code path.
-            var trainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, IsActive = true, PhoneNumber = "1234567890", CurrentBlockSession = 1, TotalBlockSessions = 8 };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var updatedClient = new ClientUpdateDto
-            {
-                Id = client.Id,
-                FirstName = client.FirstName,
-                IsActive = client.IsActive,
-                CurrentBlockSession = client.CurrentBlockSession,
-                TotalBlockSessions = client.TotalBlockSessions.GetValueOrDefault(),
-                PhoneNumber = "0987654321"
-            };
-
-            AuthenticateAsTrainer(trainer.Id);
-            var result = await _clientController.ChangeClientInformationAsync(updatedClient);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-
-            var savedClient = await _context.Client.FindAsync(client.Id);
-            Assert.Equal("0987654321", savedClient!.PhoneNumber);
-        }
-
-
-        [Fact]
         public async Task TestUnAssignTrainerSuccessfullyAsync()
         {
             var trainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
@@ -454,9 +418,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var clientDto = new ClientAddDto
             {
                 FirstName = "bob",
-                TotalBlockSessions = 12,
-                PhoneNumber = "0987654321",
-                TrainerId = trainer.Id
+                TotalBlockSessions = 12
             };
 
             AuthenticateAsTrainer(trainer.Id);
@@ -466,40 +428,27 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal("bob", response.Data);
+            Assert.Null(response.Data);
+            Assert.Equal("Bob added.", response.Message);
 
             var savedClient = await _context.Client.FirstOrDefaultAsync(c => c.FirstName == "bob");
             Assert.NotNull(savedClient);
             Assert.Equal(12, savedClient.TotalBlockSessions);
-            Assert.Equal("0987654321", savedClient.PhoneNumber);
         }
 
         [Fact]
-        public async Task TestAddNewClientReturnsBadRequestWhenTrainerIdDoesNotMatchCallerAsync()
+        public async Task TestAddNewClientAddsTheClientUnderTheCallingTrainerAsync()
         {
             var trainer = new Trainer { FirstName = "John", Surname = "Doe", Role = UserRole.Trainer };
             var otherTrainer = new Trainer { FirstName = "Jane", Surname = "Smith", Role = UserRole.Trainer };
             await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var clientDto = new ClientAddDto
-            {
-                FirstName = "bob",
-                TotalBlockSessions = 12,
-                PhoneNumber = "0987654321",
-                TrainerId = otherTrainer.Id
-            };
-
             AuthenticateAsTrainer(trainer.Id);
-            var result = await _clientController.AddNewClientAsync(clientDto);
-            var badRequestResult = result.Result as BadRequestObjectResult;
-            var response = badRequestResult!.Value as ApiResponseDto<string>;
+            await _clientController.AddNewClientAsync(new ClientAddDto { FirstName = "bob", TotalBlockSessions = 12 });
 
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-
-            var savedClient = await _context.Client.FirstOrDefaultAsync(c => c.FirstName == "bob");
-            Assert.Null(savedClient);
+            var savedClient = await _context.Client.SingleAsync(c => c.FirstName == "bob");
+            Assert.Equal(trainer.Id, savedClient.TrainerId);
         }
 
 
@@ -521,7 +470,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             Assert.NotNull(response);
             Assert.True(response.Success);
-            Assert.Equal(client.Id.ToString(), response.Data);
+            Assert.Null(response.Data);
 
             var deletedClient = await _context.Client.FindAsync(client.Id);
             Assert.True(deletedClient!.IsDeleted);

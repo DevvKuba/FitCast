@@ -30,7 +30,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var testClient = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 0, TotalBlockSessions = 8 };
 
-            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, phoneNumber: null, trainerId: null);
+            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, trainerId: null);
             await _unitOfWork.Complete();
             var databaseClient = await _context.Client.FirstOrDefaultAsync();
 
@@ -43,7 +43,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestRemovingClientCorrectlyAsync()
         {
-            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, phoneNumber: null, trainerId: null);
+            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, trainerId: null);
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -174,7 +174,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "mark", CurrentBlockSession = 1, TotalBlockSessions = 8, IsActive = false, TrainerId = trainer.Id, Workouts = [] });
             await _unitOfWork.Complete();
 
-            var clients = await _clientRepository.GetAllTrainerClientsAsync(trainer.Id);
+            var clients = await _clientRepository.GetTrainerClientDtosAsync(trainer.Id);
 
             Assert.Equal(2, clients.Count);
             Assert.Contains(clients, c => c.FirstName == "rob");
@@ -238,26 +238,33 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestUpdateClientDetailsAsync_UpdatesPhoneNumber()
+        public void TestUpdateClientNotesTrimsAndReportsAChange()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, PhoneNumber = "123456789", Workouts = [] });
-            await _unitOfWork.Complete();
+            var client = new Client { Role = UserRole.Client, FirstName = "rob" };
 
-            var client = await _context.Client.FirstOrDefaultAsync();
-            var updatedClient = new ClientUpdateDto
-            {
-                Id = client!.Id,
-                FirstName = client!.FirstName,
-                IsActive = client.IsActive,
-                CurrentBlockSession = client.CurrentBlockSession,
-                TotalBlockSessions = client.TotalBlockSessions.GetValueOrDefault(),
-                PhoneNumber = "987654321"
-            };
+            var changed = _clientRepository.UpdateClientNotes(client, "  goal: 5k run  ");
 
-            _clientRepository.UpdateClientDetailsAsync(client, updatedClient);
-            await _unitOfWork.Complete();
+            Assert.True(changed);
+            Assert.Equal("goal: 5k run", client.Notes);
+        }
 
-            Assert.Equal("987654321", client.PhoneNumber);
+        [Fact]
+        public void TestUpdateClientNotesStoresBlankNotesAsNull()
+        {
+            var client = new Client { Role = UserRole.Client, FirstName = "rob", Notes = "old note" };
+
+            var changed = _clientRepository.UpdateClientNotes(client, "   ");
+
+            Assert.True(changed);
+            Assert.Null(client.Notes);
+        }
+
+        [Fact]
+        public void TestUpdateClientNotesReportsNoChangeForTheSameNotes()
+        {
+            var client = new Client { Role = UserRole.Client, FirstName = "rob", Notes = "goal: 5k run" };
+
+            Assert.False(_clientRepository.UpdateClientNotes(client, "goal: 5k run "));
         }
 
         [Fact]
