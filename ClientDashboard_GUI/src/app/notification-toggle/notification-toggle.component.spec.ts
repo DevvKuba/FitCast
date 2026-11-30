@@ -91,7 +91,7 @@ describe('NotificationToggleComponent', () => {
     component.onNotificationToggle({ checked: false });
 
     expect(notificationServiceSpy.toggleUserSMSNotificationStatus).toHaveBeenCalledWith({ notificationStatus: false });
-    expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Success', 'Updated');
+    expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Notification setting updated', 'Updated');
   });
 
   it('emits viewAllClicked when the "View All Notifications" button is clicked', () => {

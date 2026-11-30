@@ -6,7 +6,7 @@ import { NotificationService } from '../services/notification.service';
 import { ToastService } from '../services/toast.service';
 import { WorkoutService } from '../services/workout.service';
 import { BookingService } from '../services/booking.service';
-import { Workout } from '../models/workout';
+import { WorkoutResponseDto } from '../models/dtos/workout-response-dto';
 import { toDateOnlyString } from '../helpers/date-only-helpers';
 
 import { ClientWorkouts } from './client-workouts.component';
@@ -17,9 +17,8 @@ describe('ClientWorkouts', () => {
   let workoutServiceSpy: jasmine.SpyObj<WorkoutService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
 
-  const workoutRow: Workout = {
+  const workoutRow: WorkoutResponseDto = {
     id: 1,
-    clientId: 8,
     clientName: 'Alex',
     workoutTitle: 'Push Day',
     sessionDate: '2026-04-14',
@@ -179,7 +178,7 @@ describe('ClientWorkouts', () => {
 
       component.addNewWorkout({ id: 8, name: 'Alex' }, 'Push Day', new Date(), start, end, 60);
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Error adding workout', 'End time must be after the start time');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't add workout", 'The end time must be after the start time.');
       expect(workoutServiceSpy.addWorkout).not.toHaveBeenCalled();
     });
   });

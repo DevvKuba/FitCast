@@ -224,7 +224,7 @@ describe('NotificationsComponent', () => {
     it('loads client names for the current trainer', () => {
       component.gatherClientNames();
 
-      expect(clientServiceSpy.gatherClientNames).toHaveBeenCalledWith(3);
+      expect(clientServiceSpy.gatherClientNames).toHaveBeenCalled();
       expect(component.clients).toEqual([{ id: 7, name: 'alex' }]);
     });
   });

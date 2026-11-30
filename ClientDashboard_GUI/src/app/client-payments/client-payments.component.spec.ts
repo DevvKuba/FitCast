@@ -5,7 +5,7 @@ import { ClientService } from '../services/client.service';
 import { PaymentService } from '../services/payment.service';
 import { ToastService } from '../services/toast.service';
 import { TrainerService } from '../services/trainer.service';
-import { Payment } from '../models/payment';
+import { PaymentResponseDto } from '../models/dtos/payment-response-dto';
 
 import { ClientPaymentsComponent } from './client-payments.component';
 
@@ -14,10 +14,10 @@ describe('ClientPaymentsComponent', () => {
   let paymentServiceSpy: jasmine.SpyObj<PaymentService>;
   let clientServiceSpy: jasmine.SpyObj<ClientService>;
 
-  const paymentRow: Payment = {
+  const paymentRow: PaymentResponseDto = {
     id: 1,
-    trainerId: 3,
     clientId: 7,
+    clientName: 'Alex',
     amount: 120,
     currency: 'GBP',
     numberOfSessions: 4,
@@ -72,31 +72,30 @@ describe('ClientPaymentsComponent', () => {
   });
 
   describe('table data behavior', () => {
-    it('loads client names and maps payment rows with clientName on init', () => {
-      expect(clientServiceSpy.gatherClientNames).toHaveBeenCalledWith(3);
+    it('loads client names and payment rows with their server-provided client name on init', () => {
+      expect(clientServiceSpy.gatherClientNames).toHaveBeenCalled();
       expect(paymentServiceSpy.getTrainerPayments).toHaveBeenCalled();
       expect(component.payments?.length).toBe(1);
       expect((component.payments as any[])?.[0]?.clientName).toBe('Alex');
     });
 
-    it('maps missing clientId to "Removed Client" fallback name', () => {
+    it('shows the client name the server sends, including its removed client placeholder', () => {
       paymentServiceSpy.getTrainerPayments.and.returnValue(
-        of({ success: true, message: 'ok', data: [{ ...paymentRow, clientId: 999 }] })
+        of({ success: true, message: 'ok', data: [{ ...paymentRow, clientId: null, clientName: 'Removed Client' }] })
       );
-      component.clients = [{ id: 7, name: 'Alex' }];
 
       component.gatherAllTrainerPayments();
 
-      expect((component.payments as any[])?.[0]?.clientName).toBe('Removed Client');
+      expect(component.payments?.[0]?.clientName).toBe('Removed Client');
     });
 
-    it('clear() resets table filters and refreshes list', () => {
+    it('clear() resets table filters and reloads the payments', () => {
       const tableClearSpy = jasmine.createSpy('clear');
 
       component.clear({ clear: tableClearSpy } as any);
 
       expect(tableClearSpy).toHaveBeenCalled();
-      expect(clientServiceSpy.gatherClientNames).toHaveBeenCalledTimes(2);
+      expect(paymentServiceSpy.getTrainerPayments).toHaveBeenCalledTimes(2);
     });
   });
 

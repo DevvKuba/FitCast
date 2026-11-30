@@ -6,7 +6,7 @@ import { NotificationService } from '../services/notification.service';
 import { ToastService } from '../services/toast.service';
 import { WorkoutService } from '../services/workout.service';
 import { BookingService } from '../services/booking.service';
-import { Client } from '../models/client';
+import { ClientResponseDto } from '../models/dtos/client-response-dto';
 
 import { ClientInfoComponent } from './client-info.component';
 
@@ -16,14 +16,13 @@ describe('ClientInfoComponent', () => {
   let accountServiceMock: { currentUser: jasmine.Spy };
   let clientServiceSpy: jasmine.SpyObj<ClientService>;
 
-  const createClient = (id: number, firstName: string): Client => ({
+  const createClient = (id: number, firstName: string): ClientResponseDto => ({
     id,
     firstName,
     createdAt: '2026-04-14T00:00:00.000Z',
     isActive: true,
     currentBlockSession: 1,
-    totalBlockSessions: 8,
-    workouts: []
+    totalBlockSessions: 8
   });
 
   beforeEach(async () => {
@@ -35,7 +34,8 @@ describe('ClientInfoComponent', () => {
       'getAllTrainerClients',
       'updateClient',
       'deleteClient',
-      'addClient'
+      'addClient',
+      'updateClientNotes'
     ]);
     clientServiceSpy.getAllTrainerClients.and.returnValue(
       of({ success: true, message: 'ok', data: [createClient(1, 'Alex')] })
@@ -68,7 +68,7 @@ describe('ClientInfoComponent', () => {
 
   describe('table data behavior', () => {
     it('loads trainer clients on init', () => {
-      expect(clientServiceSpy.getAllTrainerClients).toHaveBeenCalledWith(11);
+      expect(clientServiceSpy.getAllTrainerClients).toHaveBeenCalled();
       expect(component.clients?.length).toBe(1);
       expect(component.clients?.[0].firstName).toBe('Alex');
     });
@@ -152,6 +152,77 @@ describe('ClientInfoComponent', () => {
       const late = component.getAvatarColorClass(createClient(11, 'Zoe'));
 
       expect(early).not.toBe(late);
+    });
+  });
+
+  describe('client notes drawer', () => {
+    beforeEach(() => {
+      component.clients = [{ ...createClient(1, 'Alex'), notes: 'Left knee injury' }, createClient(2, 'Sam')];
+    });
+
+    it('the row icon opens the drawer on that client with their saved notes', () => {
+      component.openNotes(component.clients![0]);
+
+      expect(component.notesDrawerVisible).toBeTrue();
+      expect(component.notesClient?.id).toBe(1);
+      expect(component.notesDraft).toBe('Left knee injury');
+    });
+
+    it('the header icon opens the drawer without a client', () => {
+      component.openNotes(null);
+
+      expect(component.notesDrawerVisible).toBeTrue();
+      expect(component.notesClient).toBeNull();
+    });
+
+    it('only counts trimmed edits as changes', () => {
+      component.openNotes(component.clients![0]);
+
+      component.notesDraft = 'Left knee injury  ';
+      expect(component.notesChanged).toBeFalse();
+
+      component.notesDraft = 'Left knee injury, avoid lunges';
+      expect(component.notesChanged).toBeTrue();
+    });
+
+    it('closing with unsaved changes asks before discarding', () => {
+      component.openNotes(component.clients![0]);
+      component.notesDraft = 'changed';
+
+      component.requestCloseNotes();
+      expect(component.discardNotesDialogVisible).toBeTrue();
+      expect(component.notesDrawerVisible).toBeTrue();
+
+      component.discardNotesChanges();
+      expect(component.notesDrawerVisible).toBeFalse();
+      expect(component.notesDraft).toBe('Left knee injury');
+    });
+
+    it('closing without changes closes straight away', () => {
+      component.openNotes(component.clients![1]);
+
+      component.requestCloseNotes();
+
+      expect(component.discardNotesDialogVisible).toBeFalse();
+      expect(component.notesDrawerVisible).toBeFalse();
+    });
+
+    it('saving sends the draft and updates the roster copy', () => {
+      clientServiceSpy.updateClientNotes.and.returnValue(of({ success: true, message: "Sam's notes saved." }));
+      component.openNotes(component.clients![1]);
+      component.notesDraft = '  Goal: 5k run ';
+
+      component.saveNotes();
+
+      expect(clientServiceSpy.updateClientNotes).toHaveBeenCalledWith({ clientId: 2, notes: '  Goal: 5k run ' });
+      expect(component.clients![1].notes).toBe('Goal: 5k run');
+      expect(component.hasNotes(component.clients![1])).toBeTrue();
+      expect(component.notesChanged).toBeFalse();
+    });
+
+    it('hasNotes ignores blank notes', () => {
+      expect(component.hasNotes({ ...createClient(3, 'Jo'), notes: '   ' })).toBeFalse();
+      expect(component.hasNotes(createClient(4, 'Kim'))).toBeFalse();
     });
   });
 

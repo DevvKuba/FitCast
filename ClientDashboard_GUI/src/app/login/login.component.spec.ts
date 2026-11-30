@@ -70,14 +70,14 @@ describe('LoginComponent', () => {
     it('shows validation error and stops login when email is missing', () => {
       component.userLogin('', 'secret', 'trainer');
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Validation Error', 'Email is required');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your email.');
       expect(accountServiceMock.login).not.toHaveBeenCalled();
     });
 
     it('shows validation error and stops login when password is missing', () => {
       component.userLogin('trainer@fitcast.com', '', 'trainer');
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Validation Error', 'Password is required');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your password.');
       expect(accountServiceMock.login).not.toHaveBeenCalled();
     });
 
@@ -85,8 +85,8 @@ describe('LoginComponent', () => {
       component.userLogin('trainer@fitcast.com', 'secret', '');
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith(
-        'Validation Error',
-        'You must select a user type'
+        'Check your details',
+        "Select whether you're a trainer or a client."
       );
       expect(accountServiceMock.login).not.toHaveBeenCalled();
     });
@@ -112,7 +112,7 @@ describe('LoginComponent', () => {
       });
       expect(localStorageSpy).toHaveBeenCalledWith('token', 'trainer-token');
       expect(accountServiceMock.currentUser.set).toHaveBeenCalledWith(trainerUser);
-      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Logged In', 'Redirected to client-info page');
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Welcome back', 'Taking you to your clients.');
       expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('client-info');
     });
 
@@ -134,8 +134,8 @@ describe('LoginComponent', () => {
       });
       expect(accountServiceMock.currentUser.set).toHaveBeenCalledWith(clientUser);
       expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(
-        'Logged In',
-        'Redirected to personal workouts page'
+        'Welcome back',
+        'Taking you to your workouts.'
       );
       expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('client-personal-workouts');
     });
@@ -145,8 +145,8 @@ describe('LoginComponent', () => {
 
       expect(accountServiceMock.login).not.toHaveBeenCalled();
       expect(toastServiceSpy.showError).toHaveBeenCalledWith(
-        'Error Logging In',
-        'You must select a user type'
+        'Check your details',
+        "Select whether you're a trainer or a client."
       );
     });
   });
@@ -159,7 +159,7 @@ describe('LoginComponent', () => {
 
       component.userLogin('trainer@fitcast.com', 'wrong-password', 'trainer');
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Unable to log in', 'Invalid credentials');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't log in", 'Invalid credentials');
       expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
     });
   });

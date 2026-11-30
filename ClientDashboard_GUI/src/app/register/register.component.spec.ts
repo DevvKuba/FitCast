@@ -47,7 +47,7 @@ describe('RegisterComponent', () => {
     it('shows a validation error and does not register when required fields are missing', () => {
       component.userRegister('', '', '', '', '', null, null, '', '');
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Validation Error', 'First name is required');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your first name.');
       expect(accountServiceSpy.register).not.toHaveBeenCalled();
     });
 
@@ -56,7 +56,7 @@ describe('RegisterComponent', () => {
         'jane@fitcast.com', 'Jane', 'Doe', '+44 7700 900000', 'trainer', null, null, 'secret1', 'secret2'
       );
 
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Validation Error', 'Passwords do not match');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', "The passwords don't match.");
       expect(accountServiceSpy.register).not.toHaveBeenCalled();
     });
   });

@@ -84,7 +84,7 @@ describe('TrainerAnalyticsComponent', () => {
       of({ success: true, message: 'ok', data: sampleMonths })
     );
     trainerServiceSpy.retrieveTrainerById.and.returnValue(
-      of({ success: true, message: 'ok', data: { defaultCurrency: 'EUR' } })
+      of({ success: true, message: 'ok', data: { firstName: 'john', timeZoneId: 'Europe/London', calendarSyncEnabled: true, defaultCurrency: 'EUR' } })
     );
 
     accountServiceMock = {

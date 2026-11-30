@@ -4,7 +4,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { environment } from '../environments/environment';
 import { WorkoutAddDto } from '../models/dtos/workout-add-dto';
 import { WorkoutUpdateDto } from '../models/dtos/workout-update-dto';
-import { Client } from '../models/client';
 
 import { WorkoutService } from './workout.service';
 
@@ -75,25 +74,12 @@ describe('WorkoutService', () => {
       req.flush({ success: true, message: 'created', data: 'id-1' });
     });
 
-    it('quickAddWorkout sends POST to quick add endpoint with client payload', () => {
-      const client: Client = {
-        id: 9,
-        firstName: 'Alex',
-        surname: 'Mills',
-        email: 'alex@fitcast.com',
-        phoneNumber: '123456789',
-        createdAt: '2026-04-14T00:00:00.000Z',
-        isActive: true,
-        currentBlockSession: 1,
-        totalBlockSessions: 8,
-        workouts: []
-      };
+    it('quickAddWorkout sends POST to quick add endpoint with only the client id', () => {
+      service.quickAddWorkout(9).subscribe();
 
-      service.quickAddWorkout(client).subscribe();
-
-      const req = httpMock.expectOne(`${baseUrl}workout/quickAddWorkout`);
+      const req = httpMock.expectOne(`${baseUrl}workout/quickAddWorkout?clientId=9`);
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual(client);
+      expect(req.request.body).toBeNull();
       req.flush({ success: true, message: 'created', data: 'ok' });
     });
 

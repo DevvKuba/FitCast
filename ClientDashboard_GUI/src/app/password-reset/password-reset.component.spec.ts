@@ -58,7 +58,7 @@ describe('PasswordResetComponent', () => {
         rawToken: 'raw-token',
         newPassword: 'newPass123'
       });
-      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Success', 'reset');
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Password changed', 'reset');
     });
 
     it('shows an error and does not submit when passwords do not match', () => {
@@ -68,7 +68,7 @@ describe('PasswordResetComponent', () => {
       component.resetPassword();
 
       expect(accountServiceSpy.changeUserPassword).not.toHaveBeenCalled();
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith('Error', 'Passwords do not match');
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't change password", "The passwords don't match.");
     });
   });
 });
