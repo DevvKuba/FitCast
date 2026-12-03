@@ -8,8 +8,6 @@ namespace ClientDashboard_API.Helpers.Messages
 
         public const string WorkoutNotFound = "Workout not found.";
 
-        public const string NotAuthorisedToView = "You're not authorised to view this client's workouts.";
-
         public const string NotAuthorisedToAdd = "You're not authorised to add a workout for this client.";
 
         public const string NotAuthorisedToUpdate = "You're not authorised to update this workout.";

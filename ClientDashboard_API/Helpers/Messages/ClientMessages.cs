@@ -12,8 +12,6 @@ namespace ClientDashboard_API.Helpers.Messages
 
         public const string NotAuthorisedToUpdate = "You're not authorised to update this client.";
 
-        public const string NotAuthorisedToUnassign = "You're not authorised to unassign this client.";
-
         public const string NotAuthorisedToRemove = "You're not authorised to remove this client.";
 
         public static string NotesSaved(string clientName)
@@ -44,16 +42,6 @@ namespace ClientDashboard_API.Helpers.Messages
         public static string UpdateFailed(string clientName)
         {
             return $"{CommonMessages.DisplayName(clientName)}'s details couldn't be updated. Please try again.";
-        }
-
-        public static string Unassigned(string clientName)
-        {
-            return $"{CommonMessages.DisplayName(clientName)} is no longer assigned to you.";
-        }
-
-        public static string UnassignFailed(string clientName)
-        {
-            return $"{CommonMessages.DisplayName(clientName)} couldn't be unassigned. Please try again.";
         }
 
         public static string Removed(string clientName)

@@ -10,8 +10,6 @@ namespace ClientDashboard_API.Helpers.Messages
 
         public const string SupportedTimeZoneRequired = "Choose a supported time zone.";
 
-        public const string ClientAssignFailed = "The client couldn't be assigned to you. Please try again.";
-
         public const string AutoPaymentNeedsPricing = "Set your default currency and average session price in your profile first.";
 
         public const string AutoPaymentSettingUpdated = "Automatic payment setting updated.";
@@ -29,10 +27,5 @@ namespace ClientDashboard_API.Helpers.Messages
         public const string AccountDeleted = "Your account has been deleted.";
 
         public const string AccountDeleteFailed = "Your account couldn't be deleted. Please try again.";
-
-        public static string ClientAssigned(string clientName)
-        {
-            return $"{CommonMessages.DisplayName(clientName)} is now assigned to you.";
-        }
     }
 }

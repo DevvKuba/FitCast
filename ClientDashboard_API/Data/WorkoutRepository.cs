@@ -12,11 +12,6 @@ namespace ClientDashboard_API.Data
             return await BuildWorkoutDtoQuery(context.Workouts.Where(w => w.Client!.TrainerId == trainerId)).ToListAsync();
         }
 
-        public async Task<List<WorkoutResponseDto>> GetClientWorkoutDtosAsync(int clientId)
-        {
-            return await BuildWorkoutDtoQuery(context.Workouts.Where(w => w.ClientId == clientId)).ToListAsync();
-        }
-
         public async Task<Workout?> GetWorkoutByIdAsync(int id)
         {
             Workout? workout = await context.Workouts.Where(x => x.Id == id).FirstOrDefaultAsync();

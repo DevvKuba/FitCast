@@ -19,28 +19,6 @@ namespace ClientDashboard_API.Controllers
         ) : BaseAPIController
     {
 
-        [Authorize(Roles = "Client")]
-        [HttpGet("getClientSpecificPayments")]
-        public async Task<ActionResult<ApiResponseDto<List<PaymentResponseDto>>>> GetClientPaymentsAsync([FromQuery] int clientId)
-        {
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
-            }
-
-            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
-            if (!authResult.Succeeded)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = PaymentMessages.NotAuthorisedToView, Success = false });
-            }
-
-            var clientPayments = await unitOfWork.PaymentRepository.GetClientPaymentDtosAsync(client.Id);
-
-            return Ok(new ApiResponseDto<List<PaymentResponseDto>> { Data = clientPayments, Message = PaymentMessages.PaymentsLoaded, Success = true });
-
-        }
-
         [Authorize(Roles = "Trainer")]
         [HttpGet("getAllTrainerPayments")]
         public async Task<ActionResult<ApiResponseDto<List<PaymentResponseDto>>>> GetTrainerPaymentsAsync()

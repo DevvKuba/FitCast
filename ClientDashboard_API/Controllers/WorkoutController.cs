@@ -24,32 +24,6 @@ namespace ClientDashboard_API.Controllers
         ICurrentUserAccessor currentUserAccessor
         ) : BaseAPIController
     {
-        [Authorize(Roles = "Client")]
-        [HttpGet("GetClientSpecificWorkouts")]
-        public async Task<ActionResult<ApiResponseDto<List<WorkoutResponseDto>>>> GetClientSpecificWorkouts([FromQuery] int clientId)
-        {
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = CommonMessages.ClientNotFound, Success = false });
-            }
-
-            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
-            if (!authResult.Succeeded)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NotAuthorisedToView, Success = false });
-            }
-
-            var clientWorkouts = await unitOfWork.WorkoutRepository.GetClientWorkoutDtosAsync(client.Id);
-
-            if (!clientWorkouts.Any())
-            {
-                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NoWorkoutsFound, Success = true });
-            }
-
-            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = clientWorkouts, Message = WorkoutMessages.WorkoutsLoaded, Success = true });
-        }
-
         /// <summary>
         /// Workout request for the retrieval of paginated workoutsb
         /// </summary>

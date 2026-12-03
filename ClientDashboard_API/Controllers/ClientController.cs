@@ -119,34 +119,6 @@ namespace ClientDashboard_API.Controllers
         }
 
         /// <summary>
-        /// Client method for removing currently allocated trainer
-        /// </summary>
-        [Authorize(Roles = "Trainer")]
-        [HttpPut("unAssignTrainer")]
-        public async Task<ActionResult<ApiResponseDto<string>>> UnAssignCurrentTrainerAsync([FromQuery] int clientId)
-        {
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
-            }
-
-            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
-            if (!authResult.Succeeded)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = ClientMessages.NotAuthorisedToUnassign, Success = false });
-            }
-
-            unitOfWork.ClientRepository.UnassignTrainerAsync(client);
-
-            if (!await unitOfWork.Complete())
-            {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = ClientMessages.UnassignFailed(client.FirstName), Success = false });
-            }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = ClientMessages.Unassigned(client.FirstName), Success = true });
-        }
-
-        /// <summary>
         /// Client method for adding a new Client to the database via client object body
         /// </summary>
         [Authorize(Roles = "Trainer")]

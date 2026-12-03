@@ -16,11 +16,6 @@ namespace ClientDashboard_API.Data
             return await BuildPaymentDtoQuery(context.Payments.Where(p => p.TrainerId == trainerId && p.IsVisible)).ToListAsync();
         }
 
-        public async Task<List<PaymentResponseDto>> GetClientPaymentDtosAsync(int clientId)
-        {
-            return await BuildPaymentDtoQuery(context.Payments.Where(p => p.ClientId == clientId)).ToListAsync();
-        }
-
         public async Task<PaymentTotals> GetTrainerPaymentTotalsForMonthAsync(int trainerId, int month, int year)
         {
             var monthPayments = await context.Payments

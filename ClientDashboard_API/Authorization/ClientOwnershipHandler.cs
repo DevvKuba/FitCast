@@ -15,9 +15,8 @@ namespace ClientDashboard_API.Authorization
                 return Task.CompletedTask;
 
             var isOwningTrainer = context.User.IsInRole("Trainer") && resource.TrainerId == callerId;
-            var isSelf = context.User.IsInRole("Client") && resource.Id == callerId;
 
-            if (isOwningTrainer || isSelf)
+            if (isOwningTrainer)
                 context.Succeed(requirement);
 
             return Task.CompletedTask;

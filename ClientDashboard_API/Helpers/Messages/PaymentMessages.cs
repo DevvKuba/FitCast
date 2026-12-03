@@ -6,8 +6,6 @@ namespace ClientDashboard_API.Helpers.Messages
 
         public const string PaymentNotFound = "Payment not found.";
 
-        public const string NotAuthorisedToView = "You're not authorised to view this client's payments.";
-
         public const string NotAuthorisedToAdd = "You're not authorised to add a payment for this client.";
 
         public const string NotAuthorisedToUpdate = "You're not authorised to update this payment.";

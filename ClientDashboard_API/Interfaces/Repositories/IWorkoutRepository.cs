@@ -7,8 +7,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
     {
         Task<List<WorkoutResponseDto>> GetTrainerWorkoutDtosAsync(int trainerId);
 
-        Task<List<WorkoutResponseDto>> GetClientWorkoutDtosAsync(int clientId);
-
         Task<List<Workout>> GetAllWorkoutsAssociatedWithTrainerIgnoringQueryFiltersAsync(Trainer trainer);
 
         Task<List<Workout>> GetTrainerWorkoutsBetweenDatesIgnoringQueryFiltersAsync(int trainerId, DateOnly fromDate, DateOnly toDate);

@@ -84,35 +84,6 @@ namespace ClientDashboard_API.Controllers
         }
 
         /// <summary>
-        /// Trainer method allowing assignment of client under them
-        /// </summary>
-        [HttpPut("assignClient")]
-        public async Task<ActionResult<ApiResponseDto<string>>> UpdateClientAssignmentAsync([FromQuery] int clientId)
-        {
-            var trainer = await unitOfWork.TrainerRepository.GetTrainerWithClientsByIdAsync(currentUserAccessor.GetUserId());
-
-            if (trainer is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
-            }
-
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
-            }
-
-            unitOfWork.TrainerRepository.AssignClient(trainer, client);
-
-            if (!await unitOfWork.Complete())
-            {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ClientAssignFailed, Success = false });
-            }
-            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ClientAssigned(client.FirstName), Success = true });
-        }
-
-        /// <summary>
         /// Trainer method updating a Workout Retrieval Api Key, along with the toggle status of AutoRetrival
         /// </summary>
         [HttpPut("updateTrainerPaymentSetting")]
