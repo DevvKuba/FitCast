@@ -4,7 +4,6 @@ import { ButtonModule } from 'primeng/button';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { LoginDto } from '../models/dtos/login-dto';
 import { AccountService } from '../services/account.service';
 import { Router, RouterLink } from '@angular/router';
@@ -12,12 +11,11 @@ import { MessageService } from 'primeng/api';
 import { ApiResponse } from '../models/api-response';
 import { ToastService } from '../services/toast.service';
 import { UserDto } from '../models/dtos/user-dto';
-import { UserRole } from '../enums/user-role';
 
 @Component({
   selector: 'app-login',
   imports: [InputTextModule, PasswordModule, IftaLabelModule, FormsModule,
-     ButtonModule, RouterLink, SelectButtonModule],
+     ButtonModule, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -29,51 +27,24 @@ export class LoginComponent {
 
   email: string = "";
   password: string = "";
-  userType: string = "";
   storageItem = "token";
 
-  userTypeOptions = [
-    { label: 'Trainer', value: 'trainer' },
-    { label: 'Client', value: 'client' }
-  ];
-
-  userLogin(email: string, password: string, userType: string){
-    // Frontend validation
-    if(!this.validateLoginFields(email, password, userType)){
-      return;
-    }
-
-    const roleMap: Record<string,UserRole> = {
-      'trainer': UserRole.Trainer,
-      'client': UserRole.Client
-    }
-    const userRole = roleMap[userType];
-
-    if(!userRole){
-      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
+  userLogin(email: string, password: string){
+    if(!this.validateLoginFields(email, password)){
       return;
     }
 
     const loginInfo: LoginDto = {
       email: email,
-      password: password,
-      role: userRole
+      password: password
     }
     this.accountService.login(loginInfo).subscribe({
       next: (response : ApiResponse<UserDto>) => {
         localStorage.setItem(this.storageItem, response.data?.token ?? '' );
         this.accountService.currentUser.set(response.data ?? null);
-        console.log(this.accountService.currentUser()?.role);
-        
-        if(loginInfo.role == UserRole.Trainer){
-          this.toastService.showSuccess('Welcome back', 'Taking you to your clients.');
-          this.router.navigateByUrl('client-info');
-        }
-        else {
-          this.toastService.showSuccess('Welcome back', 'Taking you to your workouts.');
-          this.router.navigateByUrl('client-personal-workouts');
-        }
-        
+
+        this.toastService.showSuccess('Welcome back', 'Taking you to your clients.');
+        this.router.navigateByUrl('client-info');
       },
       error: (response) => {
         this.toastService.showError("Couldn't log in", response.error.message);
@@ -121,7 +92,7 @@ export class LoginComponent {
     this.router.navigateByUrl('');
   }
 
-  private validateLoginFields(email: string, password: string, userType: string): boolean {
+  private validateLoginFields(email: string, password: string): boolean {
     if(!email || email.trim() === ''){
       this.toastService.showError('Check your details', 'Enter your email.');
       return false;
@@ -129,11 +100,6 @@ export class LoginComponent {
 
     if(!password || password.trim() === ''){
       this.toastService.showError('Check your details', 'Enter your password.');
-      return false;
-    }
-
-    if(!userType || userType.trim() === ''){
-      this.toastService.showError('Check your details', 'Select whether you\'re a trainer or a client.');
       return false;
     }
 

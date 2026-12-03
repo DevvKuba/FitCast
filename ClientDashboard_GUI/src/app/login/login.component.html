@@ -17,12 +17,7 @@
         <label>Password</label>
       </p-iftalabel>
 
-      <div class="flex flex-col gap-2 items-center pt-2">
-        <span class="text-label-caps font-label-caps text-on-surface-variant uppercase">User Type</span>
-        <p-selectbutton [options]="userTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="userType" />
-      </div>
-
-      <p-button label="Login" severity="success" styleClass="w-full mt-2" (click)="userLogin(email, password, userType)" />
+      <p-button label="Login" severity="success" styleClass="w-full mt-2" (click)="userLogin(email, password)" />
     </div>
 
     <div class="flex flex-col items-center gap-3 pt-4 border-t border-border-subtle">

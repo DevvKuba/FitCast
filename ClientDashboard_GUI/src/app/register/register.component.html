@@ -51,51 +51,27 @@
         <label>Confirm Password</label>
       </p-iftalabel>
 
-      <div class="flex flex-col gap-2 items-center pt-2">
-        <span class="text-label-caps font-label-caps text-on-surface-variant uppercase">User Type</span>
-        <p-selectbutton [options]="userTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="userType" />
+      <div class="flex flex-col gap-1 border-t border-border-subtle pt-4">
+        <p-iftalabel>
+          <p-select
+            inputId="timeZone"
+            [options]="timeZoneOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="timeZoneId"
+            [filter]="true"
+            filterBy="label"
+            placeholder="Select time zone"
+            [appendTo]="'body'"
+            styleClass="w-full" />
+          <label for="timeZone">Time Zone</label>
+        </p-iftalabel>
+        <small class="text-body-sm text-on-surface-variant">Used to schedule your recurring sessions.</small>
       </div>
-
-      @if(userType == "trainer"){
-        <div class="flex flex-col gap-1 border-t border-border-subtle pt-4">
-          <p-iftalabel>
-            <p-select
-              inputId="timeZone"
-              [options]="timeZoneOptions"
-              optionLabel="label"
-              optionValue="value"
-              [(ngModel)]="timeZoneId"
-              [filter]="true"
-              filterBy="label"
-              placeholder="Select time zone"
-              [appendTo]="'body'"
-              styleClass="w-full" />
-            <label for="timeZone">Time Zone</label>
-          </p-iftalabel>
-          <small class="text-body-sm text-on-surface-variant">Used to schedule your recurring sessions.</small>
-        </div>
-      }
-
-      @if(userType == "client"){
-        <div class="flex flex-col gap-3 items-center border-t border-border-subtle pt-4">
-          <p-iftalabel class="w-full">
-            <p-inputmask
-              mask="+44 9999 999999"
-              [(ngModel)]="trainerVerificationPhoneNumber"
-              placeholder="+44 7700 900000"
-              styleClass="w-full" />
-            <label>Trainer Phone Number</label>
-          </p-iftalabel>
-          <div class="flex items-center gap-3">
-            <p-tag [value]="trainerNumberVerified ? 'Verified' : 'Not Verified'" [severity]="trainerNumberVerified ? 'success' : 'secondary'" />
-            <p-button label="Verify" severity="info" (click)="verifyClientUnderTrainer(trainerVerificationPhoneNumber, firstName)"/>
-          </div>
-        </div>
-      }
 
       <div class="flex flex-col gap-2 pt-2">
         <p-button label="Register" severity="success" styleClass="w-full"
-          (click)="userRegister(email, firstName, surname, phoneNumber, userType, verifiedClientId, verifiedTrainerId, password, confirmPassword)"/>
+          (click)="userRegister(email, firstName, surname, phoneNumber, password, confirmPassword)"/>
         <p-button label="To Login" severity="secondary" [outlined]="true" styleClass="w-full" routerLink="/login"/>
       </div>
     </div>

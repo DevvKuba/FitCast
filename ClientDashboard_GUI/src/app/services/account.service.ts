@@ -7,7 +7,6 @@ import { RegisterDto } from '../models/dtos/register-dto';
 import { LoginDto } from '../models/dtos/login-dto';
 import { UserDto } from '../models/dtos/user-dto';
 import { environment } from '../environments/environment';
-import { ClientVerificationInfoDto } from '../models/dtos/client-verification-info-dto';
 import { PasswordResetDto } from '../models/dtos/password-reset-dto';
 import { UserRole } from '../enums/user-role';
 
@@ -37,15 +36,6 @@ export class AccountService {
 
   changeUserPassword(passwordResetDetails : PasswordResetDto) : Observable<ApiResponse<any>>{
     return this.http.put<ApiResponse<any>>(this.baseUrl + "account/changeUserPassword", passwordResetDetails);
-  }
-
-  clientVerifyUnderTrainer(trainerPhoneNumber: string, clientFirstName: string) : Observable<any>{
-    const params = new HttpParams()
-    .set('trainerPhoneNumber', trainerPhoneNumber)
-    .set('clientFirstName', clientFirstName);
-    const url = `${this.baseUrl}account/verifyClientUnderTrainer`;
-
-    return this.http.get<ApiResponse<ClientVerificationInfoDto>>(url, {params})
   }
 
   logout(storageItem: string){

@@ -1,4 +1,3 @@
 export enum UserRole {
-  Trainer = 1,
-  Client = 2
+  Trainer = 1
 }
