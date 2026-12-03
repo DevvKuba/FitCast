@@ -15,8 +15,7 @@ namespace ClientDashboard_API.Services
         {
             var user = await unitOfWork.UserRepository.GetUserByEmailAsync(loginDto.Email);
 
-            // Only trainers have accounts; old client logins are treated as unknown
-            if (user is null || user.Role != Enums.UserRole.Trainer)
+            if (user is null)
             {
                 return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.InvalidCredentials, Success = false };
             }
