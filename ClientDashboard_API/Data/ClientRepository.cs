@@ -49,14 +49,6 @@ namespace ClientDashboard_API.Data
             client.CurrentBlockSession = newCurrentSession;
         }
 
-        public void UpdateClientDetailsUponRegisterationAsync(Trainer trainer, Client client, RegisterDto clientDetails)
-        {
-            client.Surname = clientDetails.Surname;
-            client.Email = clientDetails.Email;
-            client.PhoneNumber = clientDetails.PhoneNumber.Replace(" ", "");
-            client.PasswordHash = passwordHasher.Hash(clientDetails.Password);
-        }
-
         public void UpdateDeletingClientCurrentSession(Client client)
         {
             int newCurrentSession = client.CurrentBlockSession - 1;
@@ -92,16 +84,6 @@ namespace ClientDashboard_API.Data
             mapper.Map(updatedClient, client);
         }
 
-        public async Task<Client?> GetClientByNameWithTrainerAsync(Trainer trainer, string clientName)
-        {
-            var client = await context.Client
-                .Where(c => c.FirstName == clientName.ToLower() &&
-                c.TrainerId == trainer.Id)
-                .Include(c => c.Trainer)
-                .FirstOrDefaultAsync();
-            return client;
-        }
-
         public async Task<Client?> GetClientByIdAsync(int? id)
         {
             var clientData = await context.Client.Where(x => x.Id == id).FirstOrDefaultAsync();
@@ -126,11 +108,6 @@ namespace ClientDashboard_API.Data
             return client;
         }
 
-
-        public void UnassignTrainerAsync(Client client)
-        {
-            client.TrainerId = null;
-        }
 
         // TODO eventually when pipeline is no longer needed, maybe trainerId a non-nullable type
         public async Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId)

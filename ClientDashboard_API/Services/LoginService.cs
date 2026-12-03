@@ -15,18 +15,15 @@ namespace ClientDashboard_API.Services
         {
             var user = await unitOfWork.UserRepository.GetUserByEmailAsync(loginDto.Email);
 
-            if (user is null)
+            // Only trainers have accounts; old client logins are treated as unknown
+            if (user is null || user.Role != Enums.UserRole.Trainer)
             {
                 return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.InvalidCredentials, Success = false };
             }
 
-            if (loginDto.Role == Enums.UserRole.Trainer)
+            if (user is Trainer trainer && !trainer.EmailVerified)
             {
-                var trainer = await unitOfWork.TrainerRepository.GetTrainerByEmailAsync(loginDto.Email);
-                if (!trainer!.EmailVerified)
-                {
-                    return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.EmailNotVerified, Success = false };
-                }
+                return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.EmailNotVerified, Success = false };
             }
 
             bool verified = passwordHasher.Verify(loginDto.Password, user.PasswordHash!);
@@ -38,7 +35,7 @@ namespace ClientDashboard_API.Services
 
             var token = tokenProvider.Create(user);
 
-            var userDto = new UserDto { FirstName = user.FirstName, Id = user.Id, Token = token, Role = loginDto.Role };
+            var userDto = new UserDto { FirstName = user.FirstName, Id = user.Id, Token = token, Role = user.Role };
 
             return new ApiResponseDto<UserDto> { Data = userDto, Message = AccountMessages.LoggedIn, Success = true };
         }

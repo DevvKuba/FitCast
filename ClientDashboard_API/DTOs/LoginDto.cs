@@ -10,8 +10,5 @@ namespace ClientDashboard_API.DTOs
 
         [Required(ErrorMessage = "Password must be provided")]
         public required string Password { get; set; }
-
-        [Required(ErrorMessage = "Role must be selected")]
-        public required UserRole Role { get; set; }
     }
 }

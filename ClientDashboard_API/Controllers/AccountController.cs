@@ -82,12 +82,12 @@ namespace ClientDashboard_API.Controllers
 
             if (trainer is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             if(trainer.EmailVerified)
             {
-                return BadRequest(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.EmailAlreadyVerified, Success = false });
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = AccountMessages.EmailAlreadyVerified, Success = false });
             }
 
             await emailVerificationService.CreateAndSendVerificationEmailAsync(trainer);
@@ -103,7 +103,7 @@ namespace ClientDashboard_API.Controllers
 
             if (user is null)
             {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
             }
 
             await passwordResetService.CreateAndSendPasswordResetEmailAsync(user);
@@ -143,31 +143,6 @@ namespace ClientDashboard_API.Controllers
                 return BadRequest(new ApiResponseDto<string> { Data = null, Message = AccountMessages.PasswordUpdateFailed, Success = false });
             }
             return Ok(new ApiResponseDto<string> { Data = null, Message = AccountMessages.PasswordChanged, Success = true });
-        }
-
-        [AllowAnonymous]
-        [HttpGet("verifyClientUnderTrainer")]
-        public async Task<ActionResult<ApiResponseDto<ClientVerificationInfoDto>>> VerfiyClientsTrainerStatusAsync([FromQuery] string trainerPhoneNumber, [FromQuery] string clientFirstName)
-        {
-            // checking if both trainer exists and if the client firstName is currently present under that trainer
-
-            var trainer = await unitOfWork.TrainerRepository.GetTrainerByPhoneNumberAsync(trainerPhoneNumber);
-
-            if (trainer is null)
-            {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.TrainerNotFoundForClient(clientFirstName), Success = false });
-            }
-
-            var client = await unitOfWork.ClientRepository.GetClientByNameWithTrainerAsync(trainer, clientFirstName);
-
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<ClientVerificationInfoDto> { Data = null, Message = AccountMessages.ClientNotUnderTrainer(clientFirstName), Success = false });
-            }
-
-            var clientVerifiedInfo = new ClientVerificationInfoDto { ClientId = client.Id, TrainerId = trainer.Id };
-
-            return Ok(new ApiResponseDto<ClientVerificationInfoDto> { Data = clientVerifiedInfo, Message = AccountMessages.ClientVerified(clientFirstName, trainer.FirstName), Success = true });
         }
     }
 }

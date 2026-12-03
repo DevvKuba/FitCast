@@ -27,13 +27,7 @@ namespace ClientDashboard_API.DTOs
         [Compare("Password", ErrorMessage = "Passwords do not match")]
         public required string ConfirmPassword { get; set; }
 
-        public required UserRole Role { get; set; }
-
-        public int? ClientId { get; set; }
-
-        public int? ClientsTrainerId { get; set; }
-
-        // trainer only - IANA id from SupportedTimeZones, clients leave this null
+        // IANA id from SupportedTimeZones
         public string? TimeZoneId { get; set; }
     }
 }

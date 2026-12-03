@@ -6,7 +6,5 @@ namespace ClientDashboard_API.Interfaces.Services
     public interface IRegisterService
     {
         Task<ApiResponseDto<string>> Handle(RegisterDto registerDto);
-
-        Task<bool> MapClientDataUponRegistrationAsync(RegisterDto registerDto);
     }
 }

@@ -14,14 +14,6 @@ namespace ClientDashboard_API.Data
             return trainer;
         }
 
-        public async Task<Trainer?> GetTrainerByPhoneNumberAsync(string phoneNumber)
-        {
-            var flatPhoneNumber = phoneNumber.Replace(" ", "");
-
-            var trainer = await context.Trainer.Where(t => t.PhoneNumber == flatPhoneNumber).FirstOrDefaultAsync();
-            return trainer;
-        }
-
         public async Task<Trainer?> GetTrainerByIdAsync(int id)
         {
             var trainer = await context.Trainer.Where(x => x.Id == id).FirstOrDefaultAsync();
@@ -97,11 +89,6 @@ namespace ClientDashboard_API.Data
                  && x.IsActive == true)
                 .ToListAsync();
             return clientList;
-        }
-
-        public void AssignClient(Trainer trainer, Client client)
-        {
-            client.TrainerId = trainer.Id;
         }
 
         public void UpdateTrainerProfileDetailsAsync(Trainer trainer, TrainerUpdateDto updateDto)

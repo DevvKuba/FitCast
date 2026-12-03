@@ -10,8 +10,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         Task<List<Client>> GetAllTrainerClientsIncludingSoftDeleteAsync(int trainerId);
 
-        Task<Client?> GetClientByNameWithTrainerAsync(Trainer trainer, string clientName);
-
         Task<Client?> GetClientByIdAsync(int? id);
 
         Task<Client?> GetClientByIdWithWorkoutsAsync(int id);
@@ -24,13 +22,9 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         bool UpdateClientNotes(Client client, string? notes);
 
-        void UpdateClientDetailsUponRegisterationAsync(Trainer trainer, Client client, RegisterDto clientDetails);
-
         void UpdateAddingClientCurrentSessionAsync(Client client);
 
         void UpdateDeletingClientCurrentSession(Client client);
-
-        void UnassignTrainerAsync(Client client);
 
         Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId);
 
@@ -41,8 +35,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
         void RemoveClients(List<Client> clients);
 
         void SoftDeleteClientAsync(Client client);
-
-
 
     }
 }

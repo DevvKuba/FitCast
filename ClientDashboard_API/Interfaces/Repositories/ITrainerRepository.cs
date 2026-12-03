@@ -8,8 +8,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
     {
         Task<Trainer?> GetTrainerByEmailAsync(string email);
 
-        Task<Trainer?> GetTrainerByPhoneNumberAsync(string phoneNumber);
-
         Task<Trainer?> GetTrainerWithClientsByIdAsync(int id);
 
         Task<List<Client>> GatherDeletedTrainerClientsByTrainerIdAsync(int trainerId);
@@ -31,8 +29,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
         Task UpdateTrainerPhoneNumberAsync(int trainerId, string phoneNumber);
 
         void UpdateTrainerPaymentSettingAsync(Trainer trainer, bool enabled);
-
-        void AssignClient(Trainer trainer, Client client);
 
         Task AddNewTrainerAsync(Trainer trainer);
 
