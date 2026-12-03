@@ -27,7 +27,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestAddingWorkoutAsync()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "Rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "Rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             var workoutTitle = "test session";
             var workoutDate = DateOnly.Parse("19/06/2025");
             var duration = 60; // 60 minutes
@@ -46,7 +46,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestRemovingWorkoutAsync()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "Rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "Rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             var workoutTitle = "test session";
             var workoutDate = DateOnly.Parse("19/06/2025");
             var duration = 60; // 60 minutes
@@ -102,7 +102,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client1 = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -110,7 +109,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             };
             var client2 = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "mark", 
                 CurrentBlockSession = 2, 
                 TotalBlockSessions = 8, 
@@ -183,7 +181,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestGetWorkoutByIdWithClientAsync()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -214,50 +212,10 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetClientWorkoutsAsync()
-        {
-            var client = new Client 
-            { 
-                Role = UserRole.Client, 
-                FirstName = "rob", 
-                CurrentBlockSession = 1, 
-                TotalBlockSessions = 4, 
-                Workouts = [] 
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            await _context.Workouts.AddAsync(new Workout
-            {
-                ClientId = client.Id,
-                ClientName = "rob",
-                WorkoutTitle = "workout 1",
-                SessionDate = DateOnly.Parse("19/06/2024"),
-                Client = client
-            });
-            await _context.Workouts.AddAsync(new Workout
-            {
-                ClientId = client.Id,
-                ClientName = "rob",
-                WorkoutTitle = "workout 2",
-                SessionDate = DateOnly.Parse("20/06/2024"),
-                Client = client
-            });
-            await _unitOfWork.Complete();
-
-            var workouts = await _workoutRepository.GetClientWorkoutDtosAsync(client.Id);
-
-            Assert.Equal(2, workouts.Count);
-            Assert.Equal("workout 2", workouts[0].WorkoutTitle);
-            Assert.Equal("workout 1", workouts[1].WorkoutTitle);
-        }
-
-        [Fact]
         public async Task TestGetClientWorkoutAtDateByIdAsync()
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -288,7 +246,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -316,7 +273,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -342,7 +298,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -369,7 +324,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -394,7 +348,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -451,7 +404,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -480,7 +433,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 
@@ -506,7 +458,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var client = new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4, 

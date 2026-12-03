@@ -36,84 +36,13 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         private void AuthenticateAsTrainer(int trainerId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Trainer", trainerId);
-        private void AuthenticateAsClient(int clientId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Client", clientId);
-
-        [Fact]
-        public async Task TestGetClientPaymentsReturnsPaymentsAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            await _context.Payments.AddAsync(new Payment
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Amount = 100.00m,
-                Currency = "£",
-                NumberOfSessions = 8,
-                PaymentDate = DateOnly.Parse("15/06/2024"),
-                Confirmed = true
-            });
-            await _context.Payments.AddAsync(new Payment
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Amount = 150.00m,
-                Currency = "£",
-                NumberOfSessions = 12,
-                PaymentDate = DateOnly.Parse("20/06/2024"),
-                Confirmed = false
-            });
-            await _unitOfWork.Complete();
-
-            AuthenticateAsClient(client.Id);
-            var result = await _paymentController.GetClientPaymentsAsync(client.Id);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<PaymentResponseDto>>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal(2, response.Data!.Count);
-        }
-
-        [Fact]
-        public async Task TestGetClientPaymentsReturnsNotFoundAsync()
-        {
-            var result = await _paymentController.GetClientPaymentsAsync(999);
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-        [Fact]
-        public async Task TestGetClientPaymentsReturnsForbiddenForDifferentClientAsync()
-        {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            var otherClient = new Client { FirstName = "sam", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Client.AddRangeAsync(client, otherClient);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsClient(otherClient.Id);
-            var result = await _paymentController.GetClientPaymentsAsync(client.Id);
-            var forbiddenResult = result.Result as ObjectResult;
-            var response = forbiddenResult!.Value as ApiResponseDto<string>;
-
-            Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
 
         [Fact]
         public async Task TestGetTrainerPaymentsReturnsPaymentsAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var activeClient = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = false };
-            var deletedClient = new Client { FirstName = "jane", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = true };
+            var activeClient = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = false };
+            var deletedClient = new Client { FirstName = "jane", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = true };
             await _context.Trainer.AddAsync(trainer);
             await _context.Client.AddAsync(activeClient);
             await _context.Client.AddAsync(deletedClient);
@@ -169,7 +98,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         public async Task TestUpdatePaymentInformationSuccessfullyAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Trainer.AddAsync(trainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
@@ -239,7 +168,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         {
             var owningTrainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
             var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
@@ -287,7 +216,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -320,7 +249,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         [Fact]
         public async Task TestAddNewTrainerPaymentReturnsNotFoundForNonExistentTrainerAsync()
         {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -380,7 +309,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -409,7 +338,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         public async Task TestDeleteTrainerPaymentSuccessfullyAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Trainer.AddAsync(trainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
@@ -457,7 +386,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         {
             var owningTrainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
             var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
@@ -496,8 +425,8 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var activeClient = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = false };
-            var deletedClient = new Client { FirstName = "jane", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = true };
+            var activeClient = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = false };
+            var deletedClient = new Client { FirstName = "jane", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = true };
             await _context.Client.AddAsync(activeClient);
             await _context.Client.AddAsync(deletedClient);
             await _unitOfWork.Complete();
@@ -545,7 +474,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         public async Task TestFilterClientPaymentsReturnsZeroWhenNoOldPaymentsAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = false };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = false };
             await _context.Trainer.AddAsync(trainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();

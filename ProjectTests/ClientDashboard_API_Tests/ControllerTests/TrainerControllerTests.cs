@@ -100,7 +100,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -281,60 +281,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         [Fact]
-        public async Task TestUpdateClientAssignmentSuccessfullyAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            var result = await _trainerController.UpdateClientAssignmentAsync(client.Id);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Null(response.Data);
-
-            var savedClient = await _context.Client.FindAsync(client.Id);
-            Assert.Equal(trainer.Id, savedClient!.TrainerId);
-        }
-
-        [Fact]
-        public async Task TestUpdateClientAssignmentReturnsNotFoundForNonExistentTrainerAsync()
-        {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(999);
-            var result = await _trainerController.UpdateClientAssignmentAsync(client.Id);
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-        [Fact]
-        public async Task TestUpdateClientAssignmentReturnsNotFoundForNonExistentClientAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            var result = await _trainerController.UpdateClientAssignmentAsync(999);
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-        [Fact]
         public async Task TestUpdateTrainerPaymentSettingSuccessfullyAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, AutoPaymentSetting = false, AverageSessionPrice = 40, DefaultCurrency = "�" };
@@ -465,7 +411,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = "alice", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -517,7 +463,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var otherClient = new Client { FirstName = "bob", Role = UserRole.Client, TrainerId = otherTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var otherClient = new Client { FirstName = "bob", TrainerId = otherTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(otherClient);
             await _unitOfWork.Complete();
             _unitOfWork.Clear();

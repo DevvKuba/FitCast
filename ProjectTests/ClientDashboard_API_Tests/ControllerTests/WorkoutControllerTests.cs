@@ -19,15 +19,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
     // Fake implementations for testing
     public class FakeNotificationService : INotificationService
     {
-        public Task<ApiResponseDto<string>> SendClientBlockReminderAsync(int trainerId, int clientId)
-        {
-            return Task.FromResult(new ApiResponseDto<string> {
-                Data = "",
-                Message = $"Success sending message to client with id: {clientId}",
-                Success = true
-            });
-        }
-
         public Task<ApiResponseDto<string>> SendTrainerDailySessionSyncNoticeAsync(Trainer trainer, int syncedCount, DateTime date)
         {
             return Task.FromResult(new ApiResponseDto<string>
@@ -112,74 +103,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         private void AuthenticateAsTrainer(int trainerId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Trainer", trainerId);
-        private void AuthenticateAsClient(int clientId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Client", clientId);
-
-        [Fact]
-        public async Task TestGetClientSpecificWorkoutsReturnsWorkoutsAsync()
-        {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            await _context.Workouts.AddAsync(new Workout { ClientId = client.Id, ClientName = "rob", WorkoutTitle = "Workout 1", SessionDate = DateOnly.Parse("19/06/2024") });
-            await _context.Workouts.AddAsync(new Workout { ClientId = client.Id, ClientName = "rob", WorkoutTitle = "Workout 2", SessionDate = DateOnly.Parse("20/06/2024") });
-            await _unitOfWork.Complete();
-
-            AuthenticateAsClient(client.Id);
-            var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal(2, response.Data!.Count);
-        }
-
-        [Fact]
-        public async Task TestGetClientSpecificWorkoutsReturnsEmptyListWhenNoWorkoutsAsync()
-        {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsClient(client.Id);
-            var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Empty(response.Data!);
-        }
-
-        [Fact]
-        public async Task TestGetClientSpecificWorkoutsReturnsNotFoundForNonExistentClientAsync()
-        {
-            var result = await _workoutController.GetClientSpecificWorkouts(999);
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-        [Fact]
-        public async Task TestGetClientSpecificWorkoutsReturnsForbiddenForDifferentClientAsync()
-        {
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            var otherClient = new Client { FirstName = "sam", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Client.AddRangeAsync(client, otherClient);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsClient(otherClient.Id);
-            var result = await _workoutController.GetClientSpecificWorkouts(client.Id);
-            var forbiddenResult = result.Result as ObjectResult;
-            var response = forbiddenResult!.Value as ApiResponseDto<List<WorkoutResponseDto>>;
-
-            Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult.StatusCode);
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
 
         [Fact]
         public async Task TestGetTrainerWorkoutsReturnsWorkoutsAsync()
@@ -188,7 +111,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -224,7 +147,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 0, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 0, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -280,7 +203,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 0, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 0, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -314,7 +237,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -380,7 +303,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -424,7 +347,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -471,7 +394,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = owningTrainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -506,7 +429,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -764,7 +687,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 0, TotalBlockSessions = 8, Workouts = [] };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, Trainer = trainer, CurrentBlockSession = 0, TotalBlockSessions = 8, Workouts = [] };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
             return (trainer, client);

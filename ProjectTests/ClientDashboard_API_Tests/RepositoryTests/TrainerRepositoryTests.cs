@@ -59,45 +59,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetTrainerByPhoneNumberAsync()
-        {
-            var trainer = new Trainer 
-            { 
-                FirstName = "john", 
-                Surname = "doe", 
-                PhoneNumber = "1234567890", 
-                Role = UserRole.Trainer 
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var retrievedTrainer = await _trainerRepository.GetTrainerByPhoneNumberAsync("123 456 7890");
-
-            Assert.NotNull(retrievedTrainer);
-            Assert.Equal("1234567890", retrievedTrainer.PhoneNumber);
-            Assert.Equal("john", retrievedTrainer.FirstName);
-        }
-
-        [Fact]
-        public async Task TestGetTrainerByPhoneNumberHandlesSpacesAsync()
-        {
-            var trainer = new Trainer 
-            { 
-                FirstName = "john", 
-                Surname = "doe", 
-                PhoneNumber = "1234567890", 
-                Role = UserRole.Trainer 
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var retrievedTrainer = await _trainerRepository.GetTrainerByPhoneNumberAsync("123 456 7890");
-
-            Assert.NotNull(retrievedTrainer);
-            Assert.Equal("1234567890", retrievedTrainer.PhoneNumber);
-        }
-
-        [Fact]
         public async Task TestGetTrainerByIdAsync()
         {
             var trainer = new Trainer 
@@ -151,7 +112,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
                     new Client
                     {
                         FirstName = "rob",
-                        Role = UserRole.Client,
                         CurrentBlockSession = 1,
                         TotalBlockSessions = 4,
                         Workouts = [
@@ -202,7 +162,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.Client.AddAsync(new Client 
             { 
                 FirstName = "rob", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 4,
@@ -211,7 +170,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.Client.AddAsync(new Client 
             { 
                 FirstName = "mark", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 1, 
                 TotalBlockSessions = 8,
@@ -242,7 +200,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var client1 = new Client 
             { 
                 FirstName = "rob", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 Trainer = trainer,
                 CurrentBlockSession = 1, 
@@ -252,7 +209,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var client2 = new Client 
             { 
                 FirstName = "mark", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 Trainer = trainer,
                 CurrentBlockSession = 1, 
@@ -294,7 +250,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.Client.AddAsync(new Client 
             { 
                 FirstName = "rob", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 Trainer = trainer,
                 IsActive = true,
@@ -305,7 +260,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.Client.AddAsync(new Client 
             { 
                 FirstName = "mark", 
-                Role = UserRole.Client, 
                 TrainerId = trainer.Id,
                 Trainer = trainer,
                 IsActive = false,
@@ -320,33 +274,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             Assert.Single(activeClients);
             Assert.Equal("rob", activeClients[0].FirstName);
             Assert.True(activeClients[0].IsActive);
-        }
-
-        [Fact]
-        public async Task TestAssignClientAsync()
-        {
-            var trainer = new Trainer 
-            { 
-                FirstName = "john", 
-                Surname = "doe", 
-                Role = UserRole.Trainer
-            };
-            var client = new Client 
-            { 
-                FirstName = "rob", 
-                Role = UserRole.Client,
-                CurrentBlockSession = 1, 
-                TotalBlockSessions = 4,
-                Workouts = []
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            _trainerRepository.AssignClient(trainer, client);
-            await _unitOfWork.Complete();
-
-            Assert.Equal(trainer.Id, client.TrainerId);
         }
 
         [Fact]

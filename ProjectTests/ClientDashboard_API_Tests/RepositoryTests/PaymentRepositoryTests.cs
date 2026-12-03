@@ -35,8 +35,8 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestGetAllPaymentsForTrainerAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var activeClient = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = false };
-            var deletedClient = new Client { FirstName = "jane", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = true };
+            var activeClient = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = false };
+            var deletedClient = new Client { FirstName = "jane", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], IsDeleted = true };
             await _context.AddAsync(trainer);
             await _context.AddAsync(activeClient);
             await _context.AddAsync(deletedClient);
@@ -87,45 +87,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetAllClientSpecificPaymentsAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.AddAsync(trainer);
-            await _context.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            await _context.Payments.AddAsync(new Payment
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Amount = 100.00m,
-                Currency = "�",
-                NumberOfSessions = 8,
-                PaymentDate = DateOnly.Parse("15/06/2024"),
-                Confirmed = true
-            });
-            await _context.Payments.AddAsync(new Payment
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Amount = 150.00m,
-                Currency = "�",
-                NumberOfSessions = 12,
-                PaymentDate = DateOnly.Parse("20/06/2024"),
-                Confirmed = false
-            });
-            await _unitOfWork.Complete();
-
-            var payments = await _paymentRepository.GetClientPaymentDtosAsync(client.Id);
-
-            Assert.Equal(2, payments.Count);
-            Assert.All(payments, p => Assert.Equal(client.Id, p.ClientId));
-            Assert.False(payments[0].Confirmed);
-            Assert.True(payments[1].Confirmed);
-        }
-
-        [Fact]
         public async Task TestGetPaymentByIdAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
@@ -163,7 +124,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestGetPaymentWithClientByIdAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -193,7 +154,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestGetPaymentWithRelatedEntitiesByIdAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -263,7 +224,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestCalculateClientTotalLifetimeValueAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -309,7 +270,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestCalculateClientTotalLifetimeValueReturnsZeroWhenNoConfirmedPaymentsAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -323,7 +284,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestAddNewPaymentAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "�" };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -346,7 +307,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestAddNewPaymentWithNullConfirmedDefaultsToFalseAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "$" };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -364,7 +325,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestAddNewPaymentUsesDefaultCurrencyAsync()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "�" };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -385,7 +346,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var deletedClient = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = true };
+            var deletedClient = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [], TrainerId = trainer.Id, IsDeleted = true };
             await _context.AddAsync(deletedClient);
             await _unitOfWork.Complete();
 
@@ -429,8 +390,8 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var activeClient = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [], IsDeleted = false };
-            var deletedClient = new Client { Role = UserRole.Client, FirstName = "jane", CurrentBlockSession = 1, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [], IsDeleted = true };
+            var activeClient = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [], IsDeleted = false };
+            var deletedClient = new Client { FirstName = "jane", CurrentBlockSession = 1, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [], IsDeleted = true };
             await _context.AddAsync(activeClient);
             await _context.AddAsync(deletedClient);
             await _unitOfWork.Complete();
@@ -498,7 +459,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestGetAllInvisiblePaymentsAsyncReturnsOnlyInvisiblePayments()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "£" };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -523,7 +484,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestGetAllInvisiblePaymentsAsyncReturnsEmptyWhenNoneAreInvisible()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "£" };
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var client = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainer);
             await _context.AddAsync(client);
             await _unitOfWork.Complete();
@@ -541,8 +502,8 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             var trainerA = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer, DefaultCurrency = "£" };
             var trainerB = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer, DefaultCurrency = "£" };
-            var clientA = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            var clientB = new Client { Role = UserRole.Client, FirstName = "sue", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var clientA = new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
+            var clientB = new Client { FirstName = "sue", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.AddAsync(trainerA);
             await _context.AddAsync(trainerB);
             await _context.AddAsync(clientA);

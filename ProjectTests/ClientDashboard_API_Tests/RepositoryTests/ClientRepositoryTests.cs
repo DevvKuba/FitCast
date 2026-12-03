@@ -28,7 +28,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestAddingCorrectClientAsync()
         {
-            var testClient = new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 0, TotalBlockSessions = 8 };
+            var testClient = new Client { FirstName = "rob", CurrentBlockSession = 0, TotalBlockSessions = 8 };
 
             await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, trainerId: null);
             await _unitOfWork.Complete();
@@ -56,7 +56,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestUpdateAddingClientCurrentSessionAsync()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -69,7 +69,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestUpdateAddingClientCurrentSessionNewBlockAsync()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 4, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 4, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -82,7 +82,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestUpdateDeletingClientCurrentSessionAsync()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -95,7 +95,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestUpdateClientDetailsAsync_UpdatesTotalBlockSessions()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -117,7 +117,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestUpdateClientDetailsAsync_UpdatesCurrentSession()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -144,7 +144,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             // lookups assume that invariant (GetClientByNameWithTrainerAsync
             // both compare against clientName.ToLower()). UpdateClientDetailsAsync now lowercases
             // the DTO's FirstName before mapping, keeping that invariant intact.
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -170,8 +170,8 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, TrainerId = trainer.Id, Workouts = [] });
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "mark", CurrentBlockSession = 1, TotalBlockSessions = 8, IsActive = false, TrainerId = trainer.Id, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, TrainerId = trainer.Id, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "mark", CurrentBlockSession = 1, TotalBlockSessions = 8, IsActive = false, TrainerId = trainer.Id, Workouts = [] });
             await _unitOfWork.Complete();
 
             var clients = await _clientRepository.GetTrainerClientDtosAsync(trainer.Id);
@@ -183,39 +183,9 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestUpdateClientDetailsUponRegisterationAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            await _context.AddAsync(trainer);
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _context.Client.FirstOrDefaultAsync();
-            var registerDto = new RegisterDto
-            {
-                Email = "rob@example.com",
-                FirstName = "Rob",
-                Surname = "Smith",
-                PhoneNumber = "123 456 789",
-                Password = "password123",
-                ConfirmPassword = "password123",
-                Role = UserRole.Client
-            };
-
-            _clientRepository.UpdateClientDetailsUponRegisterationAsync(trainer, client!, registerDto);
-            await _unitOfWork.Complete();
-
-            Assert.Equal("Smith", client!.Surname);
-            Assert.Equal("rob@example.com", client.Email);
-            Assert.Equal("123456789", client.PhoneNumber);
-            Assert.NotNull(client.PasswordHash);
-            Assert.NotEqual("password123", client.PasswordHash);
-        }
-
-        [Fact]
         public async Task TestUpdateClientDetailsAsync_UpdatesNameActivityAndSessions()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
@@ -240,7 +210,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public void TestUpdateClientNotesTrimsAndReportsAChange()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "rob" };
+            var client = new Client { FirstName = "rob" };
 
             var changed = _clientRepository.UpdateClientNotes(client, "  goal: 5k run  ");
 
@@ -251,7 +221,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public void TestUpdateClientNotesStoresBlankNotesAsNull()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", Notes = "old note" };
+            var client = new Client { FirstName = "rob", Notes = "old note" };
 
             var changed = _clientRepository.UpdateClientNotes(client, "   ");
 
@@ -262,49 +232,15 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public void TestUpdateClientNotesReportsNoChangeForTheSameNotes()
         {
-            var client = new Client { Role = UserRole.Client, FirstName = "rob", Notes = "goal: 5k run" };
+            var client = new Client { FirstName = "rob", Notes = "goal: 5k run" };
 
             Assert.False(_clientRepository.UpdateClientNotes(client, "goal: 5k run "));
         }
 
         [Fact]
-        public async Task TestGetClientByNameUnderTrainerAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            await _context.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _clientRepository.GetClientByNameWithTrainerAsync(trainer, "rob");
-
-            Assert.NotNull(client);
-            Assert.Equal("rob", client.FirstName);
-            Assert.Equal(trainer.Id, client.TrainerId);
-        }
-
-        [Fact]
-        public async Task TestGetClientByNameUnderTrainerReturnsNullForDifferentTrainerAsync()
-        {
-            var trainer1 = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var trainer2 = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
-            await _context.AddAsync(trainer1);
-            await _context.AddAsync(trainer2);
-            await _unitOfWork.Complete();
-
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer1.Id, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _clientRepository.GetClientByNameWithTrainerAsync(trainer2, "rob");
-
-            Assert.Null(client);
-        }
-
-        [Fact]
         public async Task TestGetClientByIdAsync()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var expectedClient = await _context.Client.FirstOrDefaultAsync();
@@ -320,7 +256,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         {
             await _context.AddAsync(new Client 
             { 
-                Role = UserRole.Client, 
                 FirstName = "rob", 
                 CurrentBlockSession = 2, 
                 TotalBlockSessions = 4, 
@@ -345,7 +280,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [] });
             await _unitOfWork.Complete();
 
             var expectedClient = await _context.Client.FirstOrDefaultAsync();
@@ -358,50 +293,9 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetClientByEmailAsync()
-        {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", Email = "rob@example.com", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _clientRepository.GetClientByEmailAsync("rob@example.com");
-
-            Assert.NotNull(client);
-            Assert.Equal("rob@example.com", client.Email);
-            Assert.Equal("rob", client.FirstName);
-        }
-
-        [Fact]
-        public async Task TestGetClientByEmailReturnsNullForNonExistentEmailAsync()
-        {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", Email = "rob@example.com", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _clientRepository.GetClientByEmailAsync("nonexistent@example.com");
-
-            Assert.Null(client);
-        }
-
-        [Fact]
-        public async Task TestUnassignTrainerAsync()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            await _context.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [] });
-            await _unitOfWork.Complete();
-
-            var client = await _context.Client.FirstOrDefaultAsync();
-            _clientRepository.UnassignTrainerAsync(client!);
-            await _unitOfWork.Complete();
-
-            Assert.Null(client!.TrainerId);
-        }
-
-        [Fact]
         public async Task TestUpdateDeletingClientCurrentSessionAtZeroAsync()
         {
-            await _context.AddAsync(new Client { Role = UserRole.Client, FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] });
             await _unitOfWork.Complete();
 
             var client = await _context.Client.FirstOrDefaultAsync();
