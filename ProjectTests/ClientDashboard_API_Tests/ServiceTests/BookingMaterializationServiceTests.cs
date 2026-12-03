@@ -41,7 +41,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = "alice", TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 

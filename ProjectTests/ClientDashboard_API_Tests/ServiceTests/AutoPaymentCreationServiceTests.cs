@@ -45,8 +45,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Email = "alice@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -78,7 +76,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var trainer = new Trainer { FirstName = "kiri", Surname = "doe", Role = UserRole.Trainer, AverageSessionPrice = 40m, TimeZoneId = SupportedTimeZones.Auckland };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
-            var client = new Client { FirstName = "aroha", Role = UserRole.Client, TrainerId = trainer.Id, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = "aroha", TrainerId = trainer.Id, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -107,8 +105,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "bob",
-                Email = "bob@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 10
             };
@@ -147,8 +143,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "david",
-                Email = "david@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 6
             };
@@ -187,8 +181,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "frank",
-                Email = "frank@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = null // Null sessions
             };
@@ -227,8 +219,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "henry",
-                Email = "henry@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -267,8 +257,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "jack",
-                Email = "jack@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = null // Null sessions
             };
@@ -307,8 +295,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "leo",
-                Email = "leo@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -349,8 +335,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "nancy",
-                Email = "nancy@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -395,16 +379,12 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "peter",
-                Email = "peter@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
             var client2 = new Client
             {
                 FirstName = "quinn",
-                Email = "quinn@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 10
             };
@@ -448,8 +428,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "sam",
-                Email = "sam@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -484,8 +462,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "uma",
-                Email = "uma@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 0 // Zero sessions
             };
@@ -524,8 +500,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "wendy",
-                Email = "wendy@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 8
             };
@@ -564,8 +538,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "yara",
-                Email = "yara@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 50 // Large block
             };
@@ -604,8 +576,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "amy",
-                Email = "amy@example.com",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 TotalBlockSessions = 12
             };

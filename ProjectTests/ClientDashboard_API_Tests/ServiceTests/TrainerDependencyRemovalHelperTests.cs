@@ -41,7 +41,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = firstName,
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 1,
                 TotalBlockSessions = 4,

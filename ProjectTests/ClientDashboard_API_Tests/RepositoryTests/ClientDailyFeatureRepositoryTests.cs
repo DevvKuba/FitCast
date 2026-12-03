@@ -31,7 +31,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var client = new Client
             {
                 FirstName = "rob",
-                Role = UserRole.Client,
                 CurrentBlockSession = 1,
                 TotalBlockSessions = 4,
                 Workouts = []
@@ -75,7 +74,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var client = new Client
             {
                 FirstName = "rob",
-                Role = UserRole.Client,
                 CurrentBlockSession = 1,
                 TotalBlockSessions = 4,
                 Workouts = []

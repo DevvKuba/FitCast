@@ -98,7 +98,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests
             dbContext.Trainer.Add(trainer);
             await dbContext.SaveChangesAsync();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, IsActive = true };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, IsActive = true };
             dbContext.Client.Add(client);
             await dbContext.SaveChangesAsync();
 

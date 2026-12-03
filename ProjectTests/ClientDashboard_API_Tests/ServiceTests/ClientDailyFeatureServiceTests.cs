@@ -42,7 +42,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 3,
                 TotalBlockSessions = 8,
@@ -95,7 +94,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "bob",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 0,
                 TotalBlockSessions = 10,
@@ -135,7 +133,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "charlie",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 2,
                 TotalBlockSessions = 8,
@@ -176,7 +173,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "eve",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 3,
                 TotalBlockSessions = null, // Nullable
@@ -213,7 +209,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "frank",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 6,
                 TotalBlockSessions = 10,
@@ -260,7 +255,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "grace",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 5,
                 TotalBlockSessions = 8,
@@ -304,7 +298,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "henry",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 7,
                 TotalBlockSessions = 10,
@@ -347,7 +340,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "iris",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 4,
                 TotalBlockSessions = 8,
@@ -384,7 +376,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "jack",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 3,
                 TotalBlockSessions = 8,
@@ -428,7 +419,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "kate",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8, // Completed block

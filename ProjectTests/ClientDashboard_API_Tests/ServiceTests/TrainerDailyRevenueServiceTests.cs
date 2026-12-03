@@ -44,14 +44,12 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
             var client2 = new Client
             {
                 FirstName = "bob",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
@@ -157,7 +155,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "charlie",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
@@ -202,21 +199,18 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "david",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
             var client2 = new Client
             {
                 FirstName = "eve",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
             var client3 = new Client
             {
                 FirstName = "frank",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
@@ -257,13 +251,11 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "grace",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             var client2 = new Client
             {
                 FirstName = "henry",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddRangeAsync(client1, client2);
@@ -306,7 +298,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "ivan",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddAsync(client);
@@ -339,7 +330,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "julia",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddAsync(client);
@@ -385,7 +375,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "kevin",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddAsync(client);
@@ -429,19 +418,16 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "laura",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             var client2 = new Client
             {
                 FirstName = "mark",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             var client3 = new Client
             {
                 FirstName = "nancy",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
 
@@ -478,13 +464,11 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "rita",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             var client2 = new Client
             {
                 FirstName = "sam",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
 
@@ -517,7 +501,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "uma",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddAsync(client);
@@ -563,7 +546,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "wendy",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id
             };
             await _context.Client.AddAsync(client);
@@ -638,7 +620,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "wendy",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
@@ -664,7 +645,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client2 = new Client
             {
                 FirstName = "xavier",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 IsActive = true
             };
@@ -698,7 +678,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var trainer = new Trainer { FirstName = "kiri", Surname = "doe", Role = UserRole.Trainer, AverageSessionPrice = 40m, TimeZoneId = SupportedTimeZones.Auckland };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
-            var client = new Client { FirstName = "aroha", Role = UserRole.Client, TrainerId = trainer.Id, IsActive = true };
+            var client = new Client { FirstName = "aroha", TrainerId = trainer.Id, IsActive = true };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
@@ -758,7 +738,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
 
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, TrainerId = trainer.Id, IsActive = true };
+            var client = new Client { FirstName = "rob", TrainerId = trainer.Id, IsActive = true };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
             return (trainer, client);

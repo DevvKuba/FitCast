@@ -66,7 +66,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             // Initialize all repositories
             _userRepository = new UserRepository(_dbContext, _passwordHasher);
-            _clientRepository = new ClientRepository(_dbContext, _passwordHasher, _mapper);
+            _clientRepository = new ClientRepository(_dbContext, _mapper);
             _workoutRepository = new WorkoutRepository(_dbContext);
             _trainerRepository = new TrainerRepository(_dbContext, _mapper);
             _notificationRepository = new NotificationRepository(_dbContext);

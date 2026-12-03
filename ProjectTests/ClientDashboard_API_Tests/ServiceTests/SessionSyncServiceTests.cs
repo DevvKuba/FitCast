@@ -242,7 +242,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 seedContext.Trainer.Add(seedTrainer);
                 await seedContext.SaveChangesAsync();
 
-                var seedClient = new Client { FirstName = "nathan", Role = UserRole.Client, TrainerId = seedTrainer.Id, CurrentBlockSession = 3, TotalBlockSessions = 4 };
+                var seedClient = new Client { FirstName = "nathan", TrainerId = seedTrainer.Id, CurrentBlockSession = 3, TotalBlockSessions = 4 };
                 seedContext.Client.Add(seedClient);
                 await seedContext.SaveChangesAsync();
 
@@ -278,7 +278,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
         private async Task<Client> SeedClientAsync(Trainer trainer, int currentBlockSession = 1, int? totalBlockSessions = 8)
         {
-            var client = new Client { FirstName = "alice", Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = currentBlockSession, TotalBlockSessions = totalBlockSessions };
+            var client = new Client { FirstName = "alice", TrainerId = trainer.Id, CurrentBlockSession = currentBlockSession, TotalBlockSessions = totalBlockSessions };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
             return client;
@@ -316,7 +316,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
         private UnitOfWork CreateUnitOfWork(DataContext context)
         {
             var userRepository = new UserRepository(context, _passwordHasher);
-            var clientRepository = new ClientRepository(context, _passwordHasher, _mapper);
+            var clientRepository = new ClientRepository(context, _mapper);
             var workoutRepository = new WorkoutRepository(context);
             var trainerRepository = new TrainerRepository(context, _mapper);
             var notificationRepository = new NotificationRepository(context);

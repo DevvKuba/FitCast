@@ -42,7 +42,7 @@ namespace ClientDashboard_API_Tests
 
             context = new DataContext(optionsBuilder.Options);
             userRepository = new UserRepository(context, passwordHasher);
-            clientRepository = new ClientRepository(context, passwordHasher, mapper);
+            clientRepository = new ClientRepository(context, mapper);
             workoutRepository = new WorkoutRepository(context);
             trainerRepository = new TrainerRepository(context, mapper);
             notificationRepository = new NotificationRepository(context);

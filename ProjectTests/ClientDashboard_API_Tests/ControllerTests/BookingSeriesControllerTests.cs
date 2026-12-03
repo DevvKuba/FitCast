@@ -574,7 +574,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
         private async Task<Client> SeedClientAsync(Trainer trainer, string firstName = "alice")
         {
-            var client = new Client { FirstName = firstName, Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = firstName, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
             return client;

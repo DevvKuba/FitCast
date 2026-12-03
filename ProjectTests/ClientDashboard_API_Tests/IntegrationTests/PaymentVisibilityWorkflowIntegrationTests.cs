@@ -42,7 +42,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var deletedClient = new Client
                 {
                     FirstName = "old-client",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     IsActive = false,
                     IsDeleted = true,
@@ -53,7 +52,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var activeClient = new Client
                 {
                     FirstName = "active-client",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     IsActive = true,
                     CurrentBlockSession = 1,

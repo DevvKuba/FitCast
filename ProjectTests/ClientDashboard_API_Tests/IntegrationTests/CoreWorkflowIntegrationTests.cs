@@ -42,7 +42,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var seededClient = new Client
                 {
                     FirstName = "client-one",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     CurrentBlockSession = 1,
                     TotalBlockSessions = 6,
@@ -116,7 +115,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var seededClient = new Client
                 {
                     FirstName = "client-two",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     IsActive = true,
                     CurrentBlockSession = 0
@@ -173,7 +171,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var client = new Client
                 {
                     FirstName = "client-three",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     IsActive = true,
                     CurrentBlockSession = 1,
