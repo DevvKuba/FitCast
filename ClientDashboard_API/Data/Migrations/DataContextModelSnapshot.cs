@@ -111,6 +111,55 @@ namespace ClientDashboard_API.Data.Migrations
                     b.ToTable("BookingSeries", (string)null);
                 });
 
+            modelBuilder.Entity("ClientDashboard_API.Entities.Client", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("CurrentBlockSession")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Surname")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TotalBlockSessions")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TrainerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrainerId");
+
+                    b.ToTable("Clients", (string)null);
+                });
+
             modelBuilder.Entity("ClientDashboard_API.Entities.EmailVerificationToken", b =>
                 {
                     b.Property<int>("Id")
@@ -511,31 +560,6 @@ namespace ClientDashboard_API.Data.Migrations
                     b.ToTable("Workouts", (string)null);
                 });
 
-            modelBuilder.Entity("ClientDashboard_API.Entities.Client", b =>
-                {
-                    b.HasBaseType("ClientDashboard_API.Entities.UserBase");
-
-                    b.Property<int>("CurrentBlockSession")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<int?>("TotalBlockSessions")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("TrainerId")
-                        .HasColumnType("int");
-
-                    b.HasIndex("TrainerId");
-
-                    b.ToTable("Clients", (string)null);
-                });
-
             modelBuilder.Entity("ClientDashboard_API.Entities.Trainer", b =>
                 {
                     b.HasBaseType("ClientDashboard_API.Entities.UserBase");
@@ -609,6 +633,16 @@ namespace ClientDashboard_API.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Client");
+
+                    b.Navigation("Trainer");
+                });
+
+            modelBuilder.Entity("ClientDashboard_API.Entities.Client", b =>
+                {
+                    b.HasOne("ClientDashboard_API.Entities.Trainer", "Trainer")
+                        .WithMany("Clients")
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Trainer");
                 });
@@ -738,22 +772,6 @@ namespace ClientDashboard_API.Data.Migrations
                     b.Navigation("Client");
                 });
 
-            modelBuilder.Entity("ClientDashboard_API.Entities.Client", b =>
-                {
-                    b.HasOne("ClientDashboard_API.Entities.UserBase", null)
-                        .WithOne()
-                        .HasForeignKey("ClientDashboard_API.Entities.Client", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("ClientDashboard_API.Entities.Trainer", "Trainer")
-                        .WithMany("Clients")
-                        .HasForeignKey("TrainerId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("Trainer");
-                });
-
             modelBuilder.Entity("ClientDashboard_API.Entities.Trainer", b =>
                 {
                     b.HasOne("ClientDashboard_API.Entities.UserBase", null)
@@ -763,14 +781,14 @@ namespace ClientDashboard_API.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("ClientDashboard_API.Entities.Notification", b =>
-                {
-                    b.Navigation("RecipientStatuses");
-                });
-
             modelBuilder.Entity("ClientDashboard_API.Entities.Client", b =>
                 {
                     b.Navigation("Workouts");
+                });
+
+            modelBuilder.Entity("ClientDashboard_API.Entities.Notification", b =>
+                {
+                    b.Navigation("RecipientStatuses");
                 });
 
             modelBuilder.Entity("ClientDashboard_API.Entities.Trainer", b =>
