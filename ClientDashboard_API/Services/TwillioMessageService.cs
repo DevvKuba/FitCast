@@ -41,9 +41,9 @@ namespace ClientDashboard_API.Services
             Twilio.TwilioClient.Init(ACCOUNT_SID, AUTH_TOKEN);
         }
 
-        public void SendSMSMessage(Trainer? trainer, Entities.Client? client, string senderPhoneNumber, string notificationMessage)
+        public void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string notificationMessage)
         {
-            var recieverPhoneNumber = trainer?.PhoneNumber ?? client?.PhoneNumber ?? string.Empty;
+            var recieverPhoneNumber = trainer.PhoneNumber ?? string.Empty;
 
             if (string.IsNullOrEmpty(recieverPhoneNumber))
             {

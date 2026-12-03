@@ -7,12 +7,9 @@ namespace ClientDashboard_API.Interfaces.Services
     {
         Task<ApiResponseDto<string>> SendTrainerBlockReminderAsync(int trainerId, int clientId);
 
-        Task<ApiResponseDto<string>> SendClientBlockReminderAsync(int trainerId, int clientId);
-
         Task<ApiResponseDto<string>> SendTrainerPendingPaymentAlertAsync(int trainerId, int clientId);
 
         Task<ApiResponseDto<string>> SendTrainerDailySessionSyncNoticeAsync(Trainer trainer, int syncedCount, DateTime date);
-
 
         Task<ApiResponseDto<string>> SendQuickAddTrainerReminderAsync(Trainer trainer, Client client, DateTime date);
     }

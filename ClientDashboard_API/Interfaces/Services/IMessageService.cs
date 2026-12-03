@@ -8,6 +8,6 @@ namespace ClientDashboard_API.Interfaces.Services
 
         void InitialiseBaseTwillioClient();
 
-        void SendSMSMessage(Trainer? trainer, Client? client, string senderPhoneNumber, string notificationMessage);
+        void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string notificationMessage);
     }
 }

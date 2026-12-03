@@ -14,9 +14,6 @@ namespace ClientDashboard_API.Helpers
             {
                 await notificationService.SendTrainerBlockReminderAsync((int)client.TrainerId!, client.Id);
 
-                await notificationService.SendClientBlockReminderAsync((int)client.TrainerId!, client.Id);
-
-
                 if (client.Trainer.AutoPaymentSetting)
                 {
                    await autoPaymentService.CreatePendingPaymentAsync(client.Trainer, client);

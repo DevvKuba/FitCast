@@ -47,33 +47,6 @@ namespace ClientDashboard_API.Controllers
         }
 
         [Authorize(Roles = "Trainer")]
-        [HttpPost("SendClientBlockCompletionReminder")]
-        public async Task<ActionResult<ApiResponseDto<string>>> ClientBlockCompletionReminderAsync(int clientId)
-        {
-            var client = await unitOfWork.ClientRepository.GetClientByIdAsync(clientId);
-            if (client is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
-            }
-
-            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
-            if (!authResult.Succeeded)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = NotificationMessages.NotAuthorisedToRemind, Success = false });
-            }
-
-            var messageResponse = await notificationService.SendClientBlockReminderAsync(currentUserAccessor.GetUserId(), clientId);
-
-            if (messageResponse.Success == false)
-            {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = messageResponse.Message, Success = false });
-            }
-
-            return Ok(new ApiResponseDto<string> { Data = messageResponse.Data, Message = messageResponse.Message, Success = true });
-
-        }
-
-        [Authorize(Roles = "Trainer,Client")]
         [HttpGet("getNotificationStatus")]
         public async Task<ActionResult<ApiResponseDto<bool>>> GetUserNotificationStatusAsync()
         {
@@ -86,7 +59,7 @@ namespace ClientDashboard_API.Controllers
             return Ok(new ApiResponseDto<bool> { Data = user.NotificationsEnabled, Message = NotificationMessages.NotificationSettingLoaded, Success = true });
         }
 
-        [Authorize(Roles = "Trainer, Client")]
+        [Authorize(Roles = "Trainer")]
         [HttpPut("changeNotificationStatus")]
         public async Task<ActionResult<ApiResponseDto<string>>> ChangeUserNotificationStatusAsync([FromBody] NotificationSmsStatusDto userInfo)
         {
@@ -108,7 +81,7 @@ namespace ClientDashboard_API.Controllers
             return Ok(new ApiResponseDto<string> { Data = null, Message = statusMessage, Success = true });
         }
 
-        [Authorize(Roles = "Trainer,Client")]
+        [Authorize(Roles = "Trainer")]
         [HttpPut("markNotificationsAsRead")]
         public async Task<ActionResult<ApiResponseDto<string>>> ChangeNotificationStatusesToReadAsync([FromBody] NotificationReadStatusDto notifications)
         {
@@ -128,7 +101,7 @@ namespace ClientDashboard_API.Controllers
             return Ok(new ApiResponseDto<string> { Data = null, Message = NotificationMessages.AllMarkedRead, Success = true });
         }
 
-        [Authorize(Roles = "Trainer,Client")]
+        [Authorize(Roles = "Trainer")]
         [HttpGet("gatherLatestUserNotifications")]
         public async Task<ActionResult<ApiResponseDto<List<NotificationResponseDto>>>> GatherLatestUserNotificationsAsync()
         {
@@ -144,7 +117,7 @@ namespace ClientDashboard_API.Controllers
             return Ok(new ApiResponseDto<List<NotificationResponseDto>> { Data = latestNotifications, Message = NotificationMessages.NotificationsLoaded, Success = true });
         }
 
-        [Authorize(Roles = "Trainer,Client")]
+        [Authorize(Roles = "Trainer")]
         [HttpGet("gatherAllUserNotifications")]
         public async Task<ActionResult<ApiResponseDto<List<NotificationResponseDto>>>> GatherAllUserNotificationsAsync()
         {
@@ -161,7 +134,7 @@ namespace ClientDashboard_API.Controllers
         }
 
         // return set number of new notifications
-        [Authorize(Roles = "Trainer,Client")]
+        [Authorize(Roles = "Trainer")]
         [HttpGet("gatherUnreadUserNotificationCount")]
         public async Task<ActionResult<ApiResponseDto<int?>>> GatherUnreadUserNotificationCountAsync()
         {

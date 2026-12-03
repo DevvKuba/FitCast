@@ -28,9 +28,7 @@ namespace ClientDashboard_API.Data
 
         public IQueryable<NotificationResponseDto> BuildUserNotificationQuery(UserBase user)
         {
-            var query = user.Role == UserRole.Trainer
-                ? context.Notification.Where(n => n.TrainerId == user.Id && n.Audience == NotificationAudience.Trainer)
-                : context.Notification.Where(n => n.ClientId == user.Id && n.Audience == NotificationAudience.Client);
+            var query = context.Notification.Where(n => n.TrainerId == user.Id && n.Audience == NotificationAudience.Trainer);
 
             return query.OrderByDescending(n => n.SentAt).Select(n =>
                 new NotificationResponseDto
