@@ -21,6 +21,16 @@ Architecture changes come later, and only when I ask for input on them.
 - Don't change tests alongside feature work unless I ask. Point out which tests will break instead.
 - I make all git commits myself. Don't commit, push or open PRs, and don't offer to.
 
+## Decisions and reference docs
+
+The Obsidian vault at `E:\Obsidian Vault\FitCast\` is the detailed reference; this file only points to it.
+
+- Scope and agent rules: `Overview/Project Statement.md` and `Overview/Agent Context.md`.
+- Architectural decisions and grill outcomes: `Documentation/`, one note per feature or area.
+  Before working in an area, read its note instead of relying on session history.
+- After a grill or a design decision, write the outcome into the matching `Documentation/` note
+  (create one if none fits) and keep only a one-line pointer in memory.
+
 ## Explanations
 
 When explaining code, bugs, or technical decisions, format for fast scanning, not dense prose:
