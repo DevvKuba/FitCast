@@ -16,8 +16,6 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         Task<Client?> GetClientByIdWithTrainerAsync(int id);
 
-        Task<Client?> GetClientByEmailAsync(string email);
-
         void UpdateClientDetailsAsync(Client client, ClientUpdateDto updatedClient);
 
         bool UpdateClientNotes(Client client, string? notes);

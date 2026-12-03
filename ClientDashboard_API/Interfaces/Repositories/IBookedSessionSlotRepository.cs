@@ -21,7 +21,7 @@ namespace ClientDashboard_API.Interfaces.Repositories
         Task UpdateFutureScheduledSlotsToTimeZoneAsync(int trainerId, TimeZoneInfo oldZone, TimeZoneInfo newZone, DateTime fromUtc);
 
         Task RemoveBookedSessionSlotsAtCutOffDateAsync(int seriesId, DateTime dateCutOff);
-        Task RemoveAllBookedSessionSlotsForUserAsync(UserBase user);
+        Task RemoveAllBookedSessionSlotsForTrainerAsync(Trainer trainer);
 
         void RemoveBookedSessionSlot(BookedSessionSlot sessionSlot);
     }

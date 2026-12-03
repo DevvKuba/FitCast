@@ -21,6 +21,8 @@ namespace ClientDashboard_API.Interfaces.Repositories
 
         Task<BookingSeries> CreateBookingSeriesUnderTrainerAsync(Trainer trainer, BookingSeriesCreateDto bookingSeriesDetails);
 
-        Task RemoveAllBookingSeriesForUserAsync(UserBase user);
+        Task RemoveAllBookingSeriesForTrainerAsync(Trainer trainer);
+
+        Task RemoveAllBookingSeriesForClientAsync(Client client);
     }
 }

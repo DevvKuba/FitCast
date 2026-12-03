@@ -21,7 +21,7 @@ namespace ClientDashboard_API.Jobs
 
             foreach (Client client in clientsToDelete)
             {
-                await unitOfWork.BookingSeriesRepository.RemoveAllBookingSeriesForUserAsync(client);
+                await unitOfWork.BookingSeriesRepository.RemoveAllBookingSeriesForClientAsync(client);
 
                 unitOfWork.ClientRepository.RemoveClient(client);
             }

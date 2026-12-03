@@ -3,13 +3,12 @@ using ClientDashboard_API.Dto_s;
 using ClientDashboard_API.DTOs;
 using ClientDashboard_API.Entities;
 using ClientDashboard_API.Interfaces.Repositories;
-using ClientDashboard_API.Interfaces.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 
 namespace ClientDashboard_API.Data
 {
-    public class ClientRepository(DataContext context, IPasswordHasher passwordHasher, IMapper mapper) : IClientRepository
+    public class ClientRepository(DataContext context, IMapper mapper) : IClientRepository
     {
         public async Task<List<ClientResponseDto>> GetTrainerClientDtosAsync(int trainerId)
         {
@@ -102,12 +101,6 @@ namespace ClientDashboard_API.Data
             return client;
         }
 
-        public async Task<Client?> GetClientByEmailAsync(string email)
-        {
-           var client = await context.Client.Where(c => c.Email == email).FirstOrDefaultAsync();
-            return client;
-        }
-
 
         // TODO eventually when pipeline is no longer needed, maybe trainerId a non-nullable type
         public async Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId)
@@ -116,7 +109,6 @@ namespace ClientDashboard_API.Data
             var newClient = new Client
             {
                 FirstName = clientName.ToLower(),
-                Role = Enums.UserRole.Client,
                 IsActive = true,
                 CurrentBlockSession = 0,
                 TotalBlockSessions = blockSessions,

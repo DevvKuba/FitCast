@@ -118,11 +118,9 @@ namespace ClientDashboard_API.Data
             }
         }
 
-        public async Task RemoveAllBookedSessionSlotsForUserAsync(UserBase user)
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync(Trainer trainer)
         {
-            var slotsToRemove = user.Role == Enums.UserRole.Trainer ?
-                await context.BookedSessionsSlot.Where(s => s.TrainerId == user.Id).ToListAsync() :
-                await context.BookedSessionsSlot.Where(s => s.ClientId == user.Id).ToListAsync();
+            var slotsToRemove = await context.BookedSessionsSlot.Where(s => s.TrainerId == trainer.Id).ToListAsync();
 
             var slotIds = slotsToRemove.Select(s => s.Id).ToList();
             var linkedWorkouts = await context.Workouts

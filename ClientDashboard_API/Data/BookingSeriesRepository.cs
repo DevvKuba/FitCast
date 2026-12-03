@@ -62,11 +62,16 @@ namespace ClientDashboard_API.Data
             return bookingSeries;
         }
 
-        public async Task RemoveAllBookingSeriesForUserAsync(UserBase user)
+        public async Task RemoveAllBookingSeriesForTrainerAsync(Trainer trainer)
         {
-            var seriesToRemove = user.Role == UserRole.Trainer
-                ? await context.BookingSeries.Where(b => b.TrainerId == user.Id).ToListAsync()
-                : await context.BookingSeries.Where(b => b.ClientId == user.Id).ToListAsync();
+            var seriesToRemove = await context.BookingSeries.Where(b => b.TrainerId == trainer.Id).ToListAsync();
+
+            context.BookingSeries.RemoveRange(seriesToRemove);
+        }
+
+        public async Task RemoveAllBookingSeriesForClientAsync(Client client)
+        {
+            var seriesToRemove = await context.BookingSeries.Where(b => b.ClientId == client.Id).ToListAsync();
 
             context.BookingSeries.RemoveRange(seriesToRemove);
         }

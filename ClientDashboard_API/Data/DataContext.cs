@@ -48,6 +48,11 @@ namespace ClientDashboard_API.Data
                 entity.HasQueryFilter(u => !u.IsDeleted);
             });
 
+            builder.Entity<Client>(entity =>
+            {
+                entity.HasQueryFilter(c => !c.IsDeleted);
+            });
+
             builder.Entity<Payment>(entity =>
             {
                 entity.HasQueryFilter(p => p.IsVisible);
@@ -76,6 +81,16 @@ namespace ClientDashboard_API.Data
 
             builder.Entity<UserBase>()
                 .Property(u => u.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()")
+                .ValueGeneratedOnAdd();
+
+            builder.Entity<Client>()
+                .Property(c => c.Id)
+                .ValueGeneratedOnAdd()
+                .UseIdentityColumn(1, 1);
+
+            builder.Entity<Client>()
+                .Property(c => c.CreatedAt)
                 .HasDefaultValueSql("GETUTCDATE()")
                 .ValueGeneratedOnAdd();
 

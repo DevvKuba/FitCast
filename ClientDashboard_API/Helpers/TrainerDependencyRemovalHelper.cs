@@ -15,9 +15,9 @@ namespace ClientDashboard_API.Helpers
 
             var trainerPayments = await unitOfWork.PaymentRepository.GetAllTrainerPaymentsIncludingInvisibleStatusAsync(trainer);
 
-            await unitOfWork.BookingSeriesRepository.RemoveAllBookingSeriesForUserAsync(trainer);
+            await unitOfWork.BookingSeriesRepository.RemoveAllBookingSeriesForTrainerAsync(trainer);
 
-            await unitOfWork.BookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await unitOfWork.BookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
 
             unitOfWork.ClientRepository.RemoveClients(trainerClients);
             unitOfWork.NotificationRepository.DeleteNotifications(trainerNotifications);
