@@ -80,47 +80,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
         }
 
         [Fact]
-        public async Task TestCreateAndSendPasswordResetEmailCreatesTokenSuccessfullyForClientAsync()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "smith",
-                Email = "trainer@example.com",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Email = "alice@example.com",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                PasswordHash = _passwordHasher.Hash("ClientPassword123!")
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var beforeCreation = DateTime.UtcNow.AddSeconds(-1);
-
-            // Act
-            await _passwordResetService.CreateAndSendPasswordResetEmailAsync(client);
-
-            // Assert
-            var tokens = await _context.PasswordResetToken.ToListAsync();
-            Assert.Single(tokens);
-
-            var token = tokens[0];
-            Assert.Equal(client.Id, token.UserId);
-            Assert.True(token.CreatedOnUtc >= beforeCreation);
-            Assert.True(token.CreatedOnUtc <= DateTime.UtcNow.AddSeconds(1));
-            Assert.Equal(token.CreatedOnUtc.AddDays(1), token.ExpiresOnUtc);
-        }
-
-        [Fact]
         public async Task TestCreateAndSendPasswordResetEmailSendsEmailToCorrectAddressAsync()
         {
             // Arrange
@@ -396,53 +355,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var token = tokensFromDb[0];
             Assert.True(token.Id > 0); // Should have auto-generated ID
             Assert.Equal(trainer.Id, token.UserId);
-        }
-
-        [Fact]
-        public async Task TestCreateAndSendPasswordResetEmailWorksForBothTrainerAndClientAsync()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "user",
-                Email = "trainer.user@example.com",
-                PhoneNumber = "+9999999999",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "client",
-                Email = "client.user@example.com",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            // Act
-            await _passwordResetService.CreateAndSendPasswordResetEmailAsync(trainer);
-            await _passwordResetService.CreateAndSendPasswordResetEmailAsync(client);
-
-            // Assert
-            var tokens = await _context.PasswordResetToken.ToListAsync();
-            Assert.Equal(2, tokens.Count);
-
-            // Verify both users have tokens
-            var trainerToken = tokens.FirstOrDefault(t => t.UserId == trainer.Id);
-            var clientToken = tokens.FirstOrDefault(t => t.UserId == client.Id);
-
-            Assert.NotNull(trainerToken);
-            Assert.NotNull(clientToken);
-            Assert.NotEqual(trainerToken.Id, clientToken.Id);
-
-            // Verify both received emails
-            Assert.Equal(2, _fluentEmail.SentToEmails.Count);
-            Assert.Contains(trainer.Email, _fluentEmail.SentToEmails);
-            Assert.Contains(client.Email, _fluentEmail.SentToEmails);
         }
 
         [Fact]

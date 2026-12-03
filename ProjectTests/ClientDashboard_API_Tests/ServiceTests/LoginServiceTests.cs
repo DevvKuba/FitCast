@@ -64,8 +64,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var loginDto = new LoginDto
             {
                 Email = "john.doe@example.com",
-                Password = password,
-                Role = UserRole.Trainer
+                Password = password
             };
 
             // Act
@@ -83,63 +82,13 @@ namespace ClientDashboard_API_Tests.ServiceTests
         }
 
         [Fact]
-        public async Task TestLoginServiceHandleSuccessfulClientLoginAsync()
-        {
-            // Arrange
-            var password = "ClientPassword456!";
-            var hashedPassword = _passwordHasher.Hash(password);
-
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "smith",
-                Email = "trainer@example.com",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Email = "alice@example.com",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                PasswordHash = hashedPassword
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var loginDto = new LoginDto
-            {
-                Email = "alice@example.com",
-                Password = password,
-                Role = UserRole.Client
-            };
-
-            // Act
-            var result = await _loginService.Handle(loginDto);
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-            Assert.Equal(AccountMessages.LoggedIn, result.Message);
-            Assert.NotNull(result.Data);
-            Assert.Equal(client.FirstName, result.Data.FirstName);
-            Assert.Equal(client.Id, result.Data.Id);
-            Assert.Equal(UserRole.Client, result.Data.Role);
-            Assert.Equal($"fake_token_for_{client.Email}", result.Data.Token);
-        }
-
-        [Fact]
         public async Task TestLoginServiceHandleReturnsErrorWhenUserNotFoundAsync()
         {
             // Arrange
             var loginDto = new LoginDto
             {
                 Email = "nonexistent@example.com",
-                Password = "Password123!",
-                Role = UserRole.Trainer
+                Password = "Password123!"
             };
 
             // Act
@@ -175,8 +124,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var loginDto = new LoginDto
             {
                 Email = "jane.smith@example.com",
-                Password = "WrongPassword123!",
-                Role = UserRole.Trainer
+                Password = "WrongPassword123!"
             };
 
             // Act
@@ -212,8 +160,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var loginDto = new LoginDto
             {
                 Email = "bob.jones@example.com",
-                Password = password,
-                Role = UserRole.Trainer
+                Password = password
             };
 
             // Act
@@ -224,52 +171,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             Assert.False(result.Success);
             Assert.Equal(AccountMessages.EmailNotVerified, result.Message);
             Assert.Null(result.Data);
-        }
-
-        [Fact]
-        public async Task TestLoginServiceHandleAllowsClientLoginWithoutEmailVerificationAsync()
-        {
-            // Arrange
-            var password = "ClientPassword789!";
-            var hashedPassword = _passwordHasher.Hash(password);
-
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "brown",
-                Email = "trainer2@example.com",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "charlie",
-                Email = "charlie@example.com",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                PasswordHash = hashedPassword
-                // No email verification required for clients
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var loginDto = new LoginDto
-            {
-                Email = "charlie@example.com",
-                Password = password,
-                Role = UserRole.Client
-            };
-
-            // Act
-            var result = await _loginService.Handle(loginDto);
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-            Assert.Equal(AccountMessages.LoggedIn, result.Message);
-            Assert.NotNull(result.Data);
         }
 
         [Fact]
@@ -305,14 +206,12 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var loginDto1 = new LoginDto
             {
                 Email = "user1@example.com",
-                Password = password,
-                Role = UserRole.Trainer
+                Password = password
             };
             var loginDto2 = new LoginDto
             {
                 Email = "user2@example.com",
-                Password = password,
-                Role = UserRole.Trainer
+                Password = password
             };
 
             // Act

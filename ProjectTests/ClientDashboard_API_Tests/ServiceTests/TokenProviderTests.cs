@@ -172,28 +172,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
         }
 
         [Fact]
-        public void TestCreateTokenForClientRole()
-        {
-            // Arrange
-            var user = new Client
-            {
-                Id = 1,
-                FirstName = "Eve",
-                Email = "eve@example.com",
-                Role = UserRole.Client
-            };
-
-            // Act
-            var token = _tokenProvider.Create(user);
-            var claims = GetClaimsFromToken(token);
-
-            // Assert
-            var roleClaim = claims.FirstOrDefault(c => c.Type == "role");
-            Assert.NotNull(roleClaim);
-            Assert.Equal("Client", roleClaim.Value);
-        }
-
-        [Fact]
         public void TestCreateTokenHasCorrectIssuer()
         {
             // Arrange
@@ -320,12 +298,12 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 Role = UserRole.Trainer
             };
 
-            var user2 = new Client
+            var user2 = new Trainer
             {
                 Id = 2,
                 FirstName = "Leo",
                 Email = "leo@example.com",
-                Role = UserRole.Client
+                Role = UserRole.Trainer
             };
 
             // Act
@@ -342,10 +320,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var id1 = claims1.First(c => c.Type == JwtRegisteredClaimNames.Sub).Value;
             var id2 = claims2.First(c => c.Type == JwtRegisteredClaimNames.Sub).Value;
             Assert.NotEqual(id1, id2);
-
-            var role1 = claims1.First(c => c.Type == "role").Value;
-            var role2 = claims2.First(c => c.Type == "role").Value;
-            Assert.NotEqual(role1, role2);
         }
 
         [Fact]

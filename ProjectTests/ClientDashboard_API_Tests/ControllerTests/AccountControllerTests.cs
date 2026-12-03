@@ -19,12 +19,10 @@ namespace ClientDashboard_API_Tests.ControllerTests
     public class FakeRegisterService : IRegisterService
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IPasswordHasher _passwordHasher;
 
-        public FakeRegisterService(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
+        public FakeRegisterService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
-            _passwordHasher = passwordHasher;
         }
 
         public async Task<ApiResponseDto<string>> Handle(RegisterDto registerDto)
@@ -38,32 +36,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             // Simulate successful registration
             return new ApiResponseDto<string> { Data = registerDto.FirstName, Message = "Registration successful", Success = true };
-        }
-
-        public async Task<bool> MapClientDataUponRegistrationAsync(RegisterDto registerDto)
-        {
-            // Simulate mapping client data to trainer
-            if (registerDto.ClientId == null || registerDto.ClientsTrainerId == null)
-            {
-                return false;
-            }
-
-            var trainer = await _unitOfWork.TrainerRepository.GetTrainerByIdAsync(registerDto.ClientsTrainerId.Value);
-            var client = await _unitOfWork.ClientRepository.GetClientByIdAsync(registerDto.ClientId.Value);
-
-            if (trainer == null || client == null)
-            {
-                return false;
-            }
-
-            // Simulate updating client details with registration data
-            client.Email = registerDto.Email;
-            client.PhoneNumber = registerDto.PhoneNumber;
-            client.PasswordHash = _passwordHasher.Hash(registerDto.Password);
-            client.TrainerId = trainer.Id;
-
-            await _unitOfWork.Complete();
-            return true;
         }
     }
 
@@ -183,7 +155,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             _unitOfWork = testUnitOfWork.unitOfWork;
 
             _fakeTokenProvider = new FakeTokenProvider();
-            _fakeRegisterService = new FakeRegisterService(_unitOfWork, _passwordHasher);
+            _fakeRegisterService = new FakeRegisterService(_unitOfWork);
             _fakeLoginService = new FakeLoginService(_unitOfWork, _fakeTokenProvider);
             _fakeEmailVerificationService = new FakeEmailVerificationService();
             _fakePasswordResetService = new FakePasswordResetService();
@@ -202,7 +174,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 PhoneNumber = "1234567890",
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -237,7 +208,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 PhoneNumber = "0987654321",
                 Password = "Password456!",
                 ConfirmPassword = "Password456!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -267,8 +237,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var loginDto = new LoginDto
             {
                 Email = "john@example.com",
-                Password = "correctPassword",
-                Role = UserRole.Trainer
+                Password = "correctPassword"
             };
 
             var result = await _accountController.Login(loginDto);
@@ -288,8 +257,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var loginDto = new LoginDto
             {
                 Email = "nonexistent@example.com",
-                Password = "Password123!",
-                Role = UserRole.Trainer
+                Password = "Password123!"
             };
 
             var result = await _accountController.Login(loginDto);
@@ -317,8 +285,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             var loginDto = new LoginDto
             {
                 Email = "john@example.com",
-                Password = "wrongPassword",
-                Role = UserRole.Trainer
+                Password = "wrongPassword"
             };
 
             var result = await _accountController.Login(loginDto);
@@ -414,73 +381,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
 
         [Fact]
-        public async Task TestVerifyClientsTrainerStatusReturnsClientInfoSuccessfullyAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                PhoneNumber = "1234567890",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                CurrentBlockSession = 1,
-                TotalBlockSessions = 8
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var result = await _accountController.VerfiyClientsTrainerStatusAsync("1234567890", "alice");
-            var okResult = result.Result as OkObjectResult;
-            var response = okResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal(client.Id, response.Data!.ClientId);
-            Assert.Equal(trainer.Id, response.Data.TrainerId);
-        }
-
-        [Fact]
-        public async Task TestVerifyClientsTrainerStatusReturnsNotFoundForNonExistentTrainerAsync()
-        {
-            var result = await _accountController.VerfiyClientsTrainerStatusAsync("9999999999", "alice");
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-        [Fact]
-        public async Task TestVerifyClientsTrainerStatusReturnsNotFoundForNonExistentClientAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                PhoneNumber = "1234567890",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var result = await _accountController.VerfiyClientsTrainerStatusAsync("1234567890", "nonexistent");
-            var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-        }
-
-
-        [Fact]
         public async Task TestResendEmailVerificationSendsEmailSuccessfullyAsync()
         {
             var trainer = new Trainer
@@ -508,7 +408,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         {
             var result = await _accountController.ResendEmailVerificationForTrainerAsync("nonexistent@example.com");
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
+            var response = notFoundResult!.Value as ApiResponseDto<string>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -530,7 +430,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var result = await _accountController.ResendEmailVerificationForTrainerAsync("john@example.com");
             var badRequestResult = result.Result as BadRequestObjectResult;
-            var response = badRequestResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
+            var response = badRequestResult!.Value as ApiResponseDto<string>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);
@@ -564,7 +464,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
         {
             var result = await _accountController.SendPasswordResetEmailForUserAsync("nonexistent@example.com");
             var notFoundResult = result.Result as NotFoundObjectResult;
-            var response = notFoundResult!.Value as ApiResponseDto<ClientVerificationInfoDto>;
+            var response = notFoundResult!.Value as ApiResponseDto<string>;
 
             Assert.NotNull(response);
             Assert.False(response.Success);

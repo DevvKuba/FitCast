@@ -47,31 +47,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetUserByEmailForClientAsync()
-        {
-            var client = new Client
-            {
-                FirstName = "rob",
-                Surname = "smith",
-                Email = "rob@example.com",
-                Role = UserRole.Client,
-                CurrentBlockSession = 1,
-                TotalBlockSessions = 4,
-                Workouts = []
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var user = await _userRepository.GetUserByEmailAsync("rob@example.com");
-
-            Assert.NotNull(user);
-            Assert.Equal("rob@example.com", user.Email);
-            Assert.Equal("rob", user.FirstName);
-            Assert.Equal(UserRole.Client, user.Role);
-            Assert.IsType<Client>(user);
-        }
-
-        [Fact]
         public async Task TestGetUserByEmailReturnsNullForNonExistentEmailAsync()
         {
             var user = await _userRepository.GetUserByEmailAsync("nonexistent@example.com");
@@ -89,29 +64,25 @@ namespace ClientDashboard_API_Tests.RepositoryTests
                 Email = "john@example.com",
                 Role = UserRole.Trainer
             };
-            var client = new Client
+            var otherTrainer = new Trainer
             {
                 FirstName = "rob",
                 Surname = "smith",
                 Email = "rob@example.com",
-                Role = UserRole.Client,
-                CurrentBlockSession = 1,
-                TotalBlockSessions = 4,
-                Workouts = []
+                Role = UserRole.Trainer
             };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
             var trainerUser = await _userRepository.GetUserByEmailAsync("john@example.com");
-            var clientUser = await _userRepository.GetUserByEmailAsync("rob@example.com");
+            var otherTrainerUser = await _userRepository.GetUserByEmailAsync("rob@example.com");
 
             Assert.NotNull(trainerUser);
-            Assert.NotNull(clientUser);
-            Assert.Equal(UserRole.Trainer, trainerUser.Role);
-            Assert.Equal(UserRole.Client, clientUser.Role);
+            Assert.NotNull(otherTrainerUser);
+            Assert.Equal(trainer.Id, trainerUser.Id);
+            Assert.Equal(otherTrainer.Id, otherTrainerUser.Id);
             Assert.IsType<Trainer>(trainerUser);
-            Assert.IsType<Client>(clientUser);
+            Assert.IsType<Trainer>(otherTrainerUser);
         }
     }
 }

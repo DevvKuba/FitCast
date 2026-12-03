@@ -69,7 +69,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+1234567890",
                 Password = "SecurePassword123!",
                 ConfirmPassword = "SecurePassword123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -107,7 +106,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+1 234 567 8900", // With spaces
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -146,7 +144,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+2222222222",
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -184,7 +181,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+1234567890", // Duplicate phone number
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -199,214 +195,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
         }
 
         [Fact]
-        public async Task TestRegisterServiceHandleSuccessfulClientRegistrationAsync()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "smith",
-                Email = "trainer@example.com",
-                PhoneNumber = "+9999999999",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var registerDto = new RegisterDto
-            {
-                FirstName = "alice",
-                Surname = "johnson",
-                Email = "alice@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "ClientPassword123!",
-                ConfirmPassword = "ClientPassword123!",
-                Role = UserRole.Client,
-                ClientId = client.Id,
-                ClientsTrainerId = trainer.Id
-            };
-
-            // Act
-            var result = await _registerService.Handle(registerDto);
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-            Assert.Equal(AccountMessages.RegisteredAsClient, result.Message);
-            Assert.Equal("Success", result.Data);
-
-            var updatedClient = await _unitOfWork.ClientRepository.GetClientByIdAsync(client.Id);
-            Assert.NotNull(updatedClient);
-            // Verify client details were updated (actual update logic depends on UpdateClientDetailsUponRegisterationAsync)
-        }
-
-        [Fact]
-        public async Task TestRegisterServiceHandleReturnsErrorWhenClientIdIsNullAsync()
-        {
-            // Arrange
-            var registerDto = new RegisterDto
-            {
-                FirstName = "bob",
-                Surname = "jones",
-                Email = "bob@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "Password123!",
-                ConfirmPassword = "Password123!",
-                Role = UserRole.Client,
-                ClientId = null, // Missing ClientId
-                ClientsTrainerId = 1
-            };
-
-            // Act
-            var result = await _registerService.Handle(registerDto);
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.False(result.Success);
-            Assert.Equal(AccountMessages.ClientLinkDetailsMissing, result.Message);
-            Assert.Equal("Error", result.Data);
-        }
-
-        [Fact]
-        public async Task TestRegisterServiceHandleReturnsErrorWhenClientsTrainerIdIsNullAsync()
-        {
-            // Arrange
-            var registerDto = new RegisterDto
-            {
-                FirstName = "charlie",
-                Surname = "brown",
-                Email = "charlie@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "Password123!",
-                ConfirmPassword = "Password123!",
-                Role = UserRole.Client,
-                ClientId = 1,
-                ClientsTrainerId = null // Missing ClientsTrainerId
-            };
-
-            // Act
-            var result = await _registerService.Handle(registerDto);
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.False(result.Success);
-            Assert.Equal(AccountMessages.ClientLinkDetailsMissing, result.Message);
-            Assert.Equal("Error", result.Data);
-        }
-
-        [Fact]
-        public async Task TestMapClientDataUponRegistrationReturnsFalseWhenTrainerNotFoundAsync()
-        {
-            // Arrange
-            var registerDto = new RegisterDto
-            {
-                FirstName = "david",
-                Surname = "miller",
-                Email = "david@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "Password123!",
-                ConfirmPassword = "Password123!",
-                Role = UserRole.Client,
-                ClientId = 1,
-                ClientsTrainerId = 999 // Non-existent trainer
-            };
-
-            // Act
-            var result = await _registerService.MapClientDataUponRegistrationAsync(registerDto);
-
-            // Assert
-            Assert.False(result);
-        }
-
-        [Fact]
-        public async Task TestMapClientDataUponRegistrationReturnsFalseWhenClientNotFoundAsync()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "davis",
-                Email = "trainer3@example.com",
-                PhoneNumber = "+8888888888",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var registerDto = new RegisterDto
-            {
-                FirstName = "eve",
-                Surname = "wilson",
-                Email = "eve@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "Password123!",
-                ConfirmPassword = "Password123!",
-                Role = UserRole.Client,
-                ClientId = 999, // Non-existent client
-                ClientsTrainerId = trainer.Id
-            };
-
-            // Act
-            var result = await _registerService.MapClientDataUponRegistrationAsync(registerDto);
-
-            // Assert
-            Assert.False(result);
-        }
-
-        [Fact]
-        public async Task TestMapClientDataUponRegistrationReturnsTrueWhenBothExistAsync()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "trainer",
-                Surname = "garcia",
-                Email = "trainer4@example.com",
-                PhoneNumber = "+7777777777",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "frank",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var registerDto = new RegisterDto
-            {
-                FirstName = "frank",
-                Surname = "martinez",
-                Email = "frank@example.com",
-                PhoneNumber = "+1234567890",
-                Password = "Password123!",
-                ConfirmPassword = "Password123!",
-                Role = UserRole.Client,
-                ClientId = client.Id,
-                ClientsTrainerId = trainer.Id
-            };
-
-            // Act
-            var result = await _registerService.MapClientDataUponRegistrationAsync(registerDto);
-
-            // Assert
-            Assert.True(result);
-        }
-
-        [Fact]
         public async Task TestRegisterServiceHashesPasswordCorrectlyAsync()
         {
             // Arrange
@@ -418,7 +206,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+5555555555",
                 Password = "MySecurePassword456!",
                 ConfirmPassword = "MySecurePassword456!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -447,7 +234,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+4444444444",
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.London
             };
 
@@ -474,7 +260,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+3333333333",
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = SupportedTimeZones.Warsaw
             };
 
@@ -505,7 +290,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 PhoneNumber = "+2222222222",
                 Password = "Password123!",
                 ConfirmPassword = "Password123!",
-                Role = UserRole.Trainer,
                 TimeZoneId = timeZoneId
             };
 
