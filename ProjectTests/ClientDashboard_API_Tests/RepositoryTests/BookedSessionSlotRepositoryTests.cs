@@ -39,7 +39,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
 
         private async Task<Client> SeedClientAsync(Trainer trainer, string firstName)
         {
-            var client = new Client { FirstName = firstName, Role = UserRole.Client, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
+            var client = new Client { FirstName = firstName, TrainerId = trainer.Id, CurrentBlockSession = 1, TotalBlockSessions = 4 };
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
             return client;
@@ -333,7 +333,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_ForTrainer_RemovesSeriesAndStandaloneSlots()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_RemovesSeriesAndStandaloneSlots()
         {
             var trainer = await SeedTrainerAsync();
             var alice = await SeedClientAsync(trainer, "alice");
@@ -343,31 +343,14 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await SeedSlotAsync(trainer, alice);
             await SeedSlotAsync(trainer, bob);
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
             await _unitOfWork.Complete();
 
             Assert.False(await _context.BookedSessionsSlot.AnyAsync(s => s.TrainerId == trainer.Id));
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_ForClient_RemovesOnlyThatClientsSlots()
-        {
-            var trainer = await SeedTrainerAsync();
-            var alice = await SeedClientAsync(trainer, "alice");
-            var bob = await SeedClientAsync(trainer, "bob");
-            await SeedSlotAsync(trainer, alice);
-            await SeedSlotAsync(trainer, alice, await SeedSeriesAsync(trainer, alice));
-            await SeedSlotAsync(trainer, bob);
-
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(alice);
-            await _unitOfWork.Complete();
-
-            Assert.False(await _context.BookedSessionsSlot.AnyAsync(s => s.ClientId == alice.Id));
-            Assert.Equal(1, await _context.BookedSessionsSlot.CountAsync(s => s.ClientId == bob.Id));
-        }
-
-        [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_DoesNotRemoveTheParentSeries()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_DoesNotRemoveTheParentSeries()
         {
             // Slots are the child side - clearing them must leave their BookingSeries in place.
             var trainer = await SeedTrainerAsync();
@@ -375,50 +358,50 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var series = await SeedSeriesAsync(trainer, alice);
             await SeedSlotAsync(trainer, alice, series);
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
             await _unitOfWork.Complete();
 
             Assert.True(await _context.BookingSeries.AnyAsync(b => b.Id == series.Id));
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_ForTrainer_LeavesOtherTrainersSlotsUntouched()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_LeavesOtherTrainersSlotsUntouched()
         {
             var trainer = await SeedTrainerAsync("john");
             var otherTrainer = await SeedTrainerAsync("jane");
             await SeedSlotAsync(trainer, await SeedClientAsync(trainer, "alice"));
             await SeedSlotAsync(otherTrainer, await SeedClientAsync(otherTrainer, "bob"));
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
             await _unitOfWork.Complete();
 
             Assert.Equal(1, await _context.BookedSessionsSlot.CountAsync(s => s.TrainerId == otherTrainer.Id));
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_StagesNothingWhenUserHasNoSlots()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_StagesNothingWhenTrainerHasNoSlots()
         {
             var trainer = await SeedTrainerAsync();
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
 
             Assert.False(_unitOfWork.HasChanges());
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_OnlyStagesRemovalUntilComplete()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_OnlyStagesRemovalUntilComplete()
         {
             var trainer = await SeedTrainerAsync();
             await SeedSlotAsync(trainer, await SeedClientAsync(trainer, "alice"));
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
 
             Assert.True(_unitOfWork.HasChanges());
             Assert.Equal(1, await _context.BookedSessionsSlot.CountAsync(s => s.TrainerId == trainer.Id));
         }
 
         [Fact]
-        public async Task RemoveAllBookedSessionSlotsForUserAsync_KeepsSyncedWorkoutsAndClearsTheirLink()
+        public async Task RemoveAllBookedSessionSlotsForTrainerAsync_KeepsSyncedWorkoutsAndClearsTheirLink()
         {
             var trainer = await SeedTrainerAsync();
             var client = await SeedClientAsync(trainer, "alice");
@@ -426,7 +409,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _context.Workouts.AddAsync(new Workout { ClientId = client.Id, ClientName = "alice", WorkoutTitle = "session", Duration = 60, BookedSessionSlotId = slot.Id });
             await _unitOfWork.Complete();
 
-            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForUserAsync(trainer);
+            await _bookedSessionSlotRepository.RemoveAllBookedSessionSlotsForTrainerAsync(trainer);
             await _unitOfWork.Complete();
 
             Assert.False(await _context.BookedSessionsSlot.AnyAsync());
