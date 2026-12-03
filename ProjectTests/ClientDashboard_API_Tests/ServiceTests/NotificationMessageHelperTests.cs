@@ -37,9 +37,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
             var client = new Client
             {
-                FirstName = "alice",
-                Email = "alice@example.com",
-                Role = UserRole.Client
+                FirstName = "alice"
             };
 
             // Act
@@ -53,39 +51,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             Assert.NotNull(message);
             Assert.Contains("alice's monthly sessions have come to an end", message);
             Assert.Contains("remember to message them in regards of a new monthly payment", message);
-        }
-
-        [Fact]
-        public void TestGetMessageReturnsClientBlockCompletionReminderCorrectly()
-        {
-            // Arrange
-            var trainer = new Trainer
-            {
-                FirstName = "jane",
-                Surname = "smith",
-                Email = "jane.smith@example.com",
-                Role = UserRole.Trainer
-            };
-
-            var client = new Client
-            {
-                FirstName = "bob",
-                Email = "bob@example.com",
-                Role = UserRole.Client
-            };
-
-            // Act
-            var message = NotificationMessageHelper.GetMessage(
-                NotificationType.ClientBlockCompletionReminder,
-                trainer,
-                client
-            );
-
-            // Assert
-            Assert.NotNull(message);
-            Assert.Contains("Hey bob!", message);
-            Assert.Contains("our monthly sessions have come to an end", message);
-            Assert.Contains("Please place a block payment before our next session.", message);
         }
 
         [Fact]
@@ -103,8 +68,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "david",
-                Email = "david@example.com",
-                Role = UserRole.Client,
                 TotalBlockSessions = 8
             };
 
@@ -136,8 +99,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "Maximilian",
-                Email = "max@example.com",
-                Role = UserRole.Client,
                 TotalBlockSessions = 10
             };
 
@@ -147,8 +108,8 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 trainer,
                 client
             );
-            var clientMessage = NotificationMessageHelper.GetMessage(
-                NotificationType.ClientBlockCompletionReminder,
+            var quickAddMessage = NotificationMessageHelper.GetMessage(
+                NotificationType.QuickAddWorkoutReminder,
                 trainer,
                 client
             );
@@ -160,7 +121,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
             // Assert
             Assert.Contains("Maximilian", trainerMessage);
-            Assert.Contains("Maximilian", clientMessage);
+            Assert.Contains("Maximilian", quickAddMessage);
             Assert.Contains("Maximilian", paymentMessage);
         }
 
@@ -178,9 +139,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
             var client = new Client
             {
-                FirstName = "grace",
-                Email = "grace@example.com",
-                Role = UserRole.Client
+                FirstName = "grace"
             };
 
             // Act & Assert
@@ -210,16 +169,12 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client1 = new Client
             {
                 FirstName = "iris",
-                Email = "iris@example.com",
-                Role = UserRole.Client,
                 TotalBlockSessions = 5
             };
 
             var client2 = new Client
             {
                 FirstName = "jack",
-                Email = "jack@example.com",
-                Role = UserRole.Client,
                 TotalBlockSessions = 20
             };
 
@@ -346,8 +301,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "leo",
-                Email = "leo@example.com",
-                Role = UserRole.Client,
                 TotalBlockSessions = null // Null sessions
             };
 
@@ -377,13 +330,13 @@ namespace ClientDashboard_API_Tests.ServiceTests
                 Role = UserRole.Trainer
             };
 
-            var client1 = new Client { FirstName = "O'Brien", Email = "obrien@example.com", Role = UserRole.Client };
-            var client2 = new Client { FirstName = "José", Email = "jose@example.com", Role = UserRole.Client };
-            var client3 = new Client { FirstName = "Anne-Marie", Email = "anne@example.com", Role = UserRole.Client };
+            var client1 = new Client { FirstName = "O'Brien" };
+            var client2 = new Client { FirstName = "José" };
+            var client3 = new Client { FirstName = "Anne-Marie" };
 
             // Act
             var message1 = NotificationMessageHelper.GetMessage(NotificationType.TrainerBlockCompletionReminder, trainer, client1);
-            var message2 = NotificationMessageHelper.GetMessage(NotificationType.ClientBlockCompletionReminder, trainer, client2);
+            var message2 = NotificationMessageHelper.GetMessage(NotificationType.QuickAddWorkoutReminder, trainer, client2);
             var message3 = NotificationMessageHelper.GetMessage(NotificationType.TrainerBlockCompletionReminder, trainer, client3);
 
             // Assert

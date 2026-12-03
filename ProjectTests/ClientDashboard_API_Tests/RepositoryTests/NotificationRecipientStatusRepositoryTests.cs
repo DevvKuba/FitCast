@@ -30,87 +30,54 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestGetUnreadUserNotificationCountAsyncForTrainerFiltersByAudience()
+        public async Task TestGetUnreadUserNotificationCountAsyncCountsOnlyThatTrainersUnreadStatuses()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            await _context.Trainer.AddAsync(trainer);
+            var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            var trainerAudienceNotification = new Notification
+            var unreadNotification = new Notification
             {
                 TrainerId = trainer.Id,
-                Message = "trainer audience",
+                Message = "unread",
                 ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
                 Audience = NotificationAudience.Trainer,
                 SentAt = DateTime.UtcNow
             };
 
-            var clientAudienceNotification = new Notification
+            var readNotification = new Notification
             {
                 TrainerId = trainer.Id,
-                Message = "client audience",
-                ReminderType = NotificationType.ClientBlockCompletionReminder,
+                Message = "read",
+                ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
-                Audience = NotificationAudience.Client,
+                Audience = NotificationAudience.Trainer,
                 SentAt = DateTime.UtcNow
             };
 
-            await _context.Notification.AddRangeAsync(trainerAudienceNotification, clientAudienceNotification);
+            var otherTrainerNotification = new Notification
+            {
+                TrainerId = otherTrainer.Id,
+                Message = "other trainer's",
+                ReminderType = NotificationType.TrainerBlockCompletionReminder,
+                SentThrough = CommunicationType.Email,
+                Audience = NotificationAudience.Trainer,
+                SentAt = DateTime.UtcNow
+            };
+
+            await _context.Notification.AddRangeAsync(unreadNotification, readNotification, otherTrainerNotification);
             await _unitOfWork.Complete();
 
             await _context.NotificationRecipientStatuses.AddRangeAsync(
-                new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = trainerAudienceNotification.Id, IsRead = false },
-                new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = clientAudienceNotification.Id, IsRead = false }
+                new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = unreadNotification.Id, IsRead = false },
+                new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = readNotification.Id, IsRead = true, ReadAt = DateTime.UtcNow },
+                new NotificationRecipientStatus { UserId = otherTrainer.Id, NotificationId = otherTrainerNotification.Id, IsRead = false }
             );
             await _unitOfWork.Complete();
 
             var unreadCount = await _notificationRecipientStatusRepository.GetUnreadUserNotificationCountAsync(trainer);
-
-            Assert.Equal(1, unreadCount);
-        }
-
-        [Fact]
-        public async Task TestGetUnreadUserNotificationCountAsyncForClientFiltersByAudience()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var clientAudienceNotification = new Notification
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Message = "client audience",
-                ReminderType = NotificationType.ClientBlockCompletionReminder,
-                SentThrough = CommunicationType.Email,
-                Audience = NotificationAudience.Client,
-                SentAt = DateTime.UtcNow
-            };
-
-            var trainerAudienceNotification = new Notification
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Message = "trainer audience",
-                ReminderType = NotificationType.TrainerBlockCompletionReminder,
-                SentThrough = CommunicationType.Email,
-                Audience = NotificationAudience.Trainer,
-                SentAt = DateTime.UtcNow
-            };
-
-            await _context.Notification.AddRangeAsync(clientAudienceNotification, trainerAudienceNotification);
-            await _unitOfWork.Complete();
-
-            await _context.NotificationRecipientStatuses.AddRangeAsync(
-                new NotificationRecipientStatus { UserId = client.Id, NotificationId = clientAudienceNotification.Id, IsRead = false },
-                new NotificationRecipientStatus { UserId = client.Id, NotificationId = trainerAudienceNotification.Id, IsRead = false }
-            );
-            await _unitOfWork.Complete();
-
-            var unreadCount = await _notificationRecipientStatusRepository.GetUnreadUserNotificationCountAsync(client);
 
             Assert.Equal(1, unreadCount);
         }
@@ -166,15 +133,13 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         public async Task TestMarkUserNotificationsAsReadAsync_DoesNotAffectAnotherUsersStatusForTheSameNotification()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
+            var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
             var notification = new Notification
             {
                 TrainerId = trainer.Id,
-                ClientId = client.Id,
                 Message = "shared",
                 ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
@@ -185,33 +150,31 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _unitOfWork.Complete();
 
             var trainerStatus = new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = notification.Id, IsRead = false };
-            var clientStatus = new NotificationRecipientStatus { UserId = client.Id, NotificationId = notification.Id, IsRead = false };
-            await _context.NotificationRecipientStatuses.AddRangeAsync(trainerStatus, clientStatus);
+            var otherStatus = new NotificationRecipientStatus { UserId = otherTrainer.Id, NotificationId = notification.Id, IsRead = false };
+            await _context.NotificationRecipientStatuses.AddRangeAsync(trainerStatus, otherStatus);
             await _unitOfWork.Complete();
 
             await _notificationRecipientStatusRepository.MarkUserNotificationsAsReadAsync(trainer.Id, [notification.Id]);
             await _unitOfWork.Complete();
 
             var updatedTrainerStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == trainerStatus.Id);
-            var updatedClientStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == clientStatus.Id);
+            var updatedOtherStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == otherStatus.Id);
 
             Assert.True(updatedTrainerStatus.IsRead);
-            Assert.False(updatedClientStatus.IsRead);
+            Assert.False(updatedOtherStatus.IsRead);
         }
 
         [Fact]
         public async Task TestMarkNotificationsAsReadAsync_MarksEveryRecipientOfTheGivenNotifications()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
+            var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
             var expiredNotification = new Notification
             {
                 TrainerId = trainer.Id,
-                ClientId = client.Id,
                 Message = "expired",
                 ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
@@ -233,24 +196,24 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             await _unitOfWork.Complete();
 
             // The system-wide overload has no user context, so it must flip every recipient's row
-            // for the given notification ids - both the trainer's and the client's.
+            // for the given notification ids - both trainers'.
             var expiredTrainerStatus = new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = expiredNotification.Id, IsRead = false };
-            var expiredClientStatus = new NotificationRecipientStatus { UserId = client.Id, NotificationId = expiredNotification.Id, IsRead = false };
+            var expiredOtherStatus = new NotificationRecipientStatus { UserId = otherTrainer.Id, NotificationId = expiredNotification.Id, IsRead = false };
             var untouchedStatus = new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = otherNotification.Id, IsRead = false };
-            await _context.NotificationRecipientStatuses.AddRangeAsync(expiredTrainerStatus, expiredClientStatus, untouchedStatus);
+            await _context.NotificationRecipientStatuses.AddRangeAsync(expiredTrainerStatus, expiredOtherStatus, untouchedStatus);
             await _unitOfWork.Complete();
 
             await _notificationRecipientStatusRepository.MarkNotificationsAsReadAsync([expiredNotification.Id]);
             await _unitOfWork.Complete();
 
             var updatedTrainerStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == expiredTrainerStatus.Id);
-            var updatedClientStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == expiredClientStatus.Id);
+            var updatedOtherStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == expiredOtherStatus.Id);
             var updatedUntouchedStatus = await _context.NotificationRecipientStatuses.FirstAsync(x => x.Id == untouchedStatus.Id);
 
             Assert.True(updatedTrainerStatus.IsRead);
             Assert.NotNull(updatedTrainerStatus.ReadAt);
-            Assert.True(updatedClientStatus.IsRead);
-            Assert.NotNull(updatedClientStatus.ReadAt);
+            Assert.True(updatedOtherStatus.IsRead);
+            Assert.NotNull(updatedOtherStatus.ReadAt);
             Assert.False(updatedUntouchedStatus.IsRead);
             Assert.Null(updatedUntouchedStatus.ReadAt);
         }
@@ -343,19 +306,17 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         [Fact]
         public async Task TestGetExpiredUnreadNotificationIdsAsync_ReturnsOneEntryPerUnreadExpiredRecipient()
         {
-            // A notification with two recipients (trainer + client) who are both still unread past
+            // A notification with two recipients (two account holders) who are both still unread past
             // the window shows up twice - once per expired NotificationRecipientStatus row, since
             // the query operates at the recipient-status level, not the notification level.
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
+            var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
             var sharedNotification = new Notification
             {
                 TrainerId = trainer.Id,
-                ClientId = client.Id,
                 Message = "shared expired",
                 ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
@@ -367,7 +328,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
 
             await _context.NotificationRecipientStatuses.AddRangeAsync(
                 new NotificationRecipientStatus { UserId = trainer.Id, NotificationId = sharedNotification.Id, IsRead = false },
-                new NotificationRecipientStatus { UserId = client.Id, NotificationId = sharedNotification.Id, IsRead = false }
+                new NotificationRecipientStatus { UserId = otherTrainer.Id, NotificationId = sharedNotification.Id, IsRead = false }
             );
             await _unitOfWork.Complete();
 

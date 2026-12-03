@@ -13,7 +13,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests.Infrastructure
         {
         }
 
-        public void SendSMSMessage(Trainer? trainer, Client? client, string senderPhoneNumber, string notificationMessage)
+        public void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string notificationMessage)
         {
         }
     }

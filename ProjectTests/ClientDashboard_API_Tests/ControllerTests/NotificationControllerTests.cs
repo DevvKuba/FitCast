@@ -40,11 +40,9 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 Console.WriteLine($"Reminder sent to client: {clientName}");
             }
 
-            public void SendSMSMessage(Trainer? trainer, Client? client, string senderPhoneNumber, string notificationMessage)
+            public void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string notificationMessage)
             {
-                string trainerName = trainer == null ? "unidentified" : trainer.FirstName;
-                string clientName = client == null ? "unidentified" : client.FirstName;
-                Console.WriteLine($"SMS message sent to trainer: {trainerName} about client: {clientName} with message: {notificationMessage} ");
+                Console.WriteLine($"SMS message sent to trainer: {trainer.FirstName} with message: {notificationMessage} ");
             }
         }
 
@@ -67,7 +65,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         private void AuthenticateAsTrainer(int trainerId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Trainer", trainerId);
-        private void AuthenticateAsClient(int clientId) => TestAuthHelpers.SetCurrentUser(_httpContextAccessor, "Client", clientId);
 
         [Fact]
         public async Task TestSuccessfullySendingTrainerBlockCompletionReminderAsync()
@@ -86,10 +83,8 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var client = new Client
             {
-                Role = UserRole.Client,
                 FirstName = "Jane",
                 Surname = "Smith",
-                PhoneNumber = "+0987654321",
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
             };
@@ -156,10 +151,8 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var client = new Client
             {
-                Role = UserRole.Client,
                 FirstName = "Jane",
                 Surname = "Smith",
-                PhoneNumber = "+0987654321",
                 TrainerId = owningTrainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -169,115 +162,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             AuthenticateAsTrainer(otherTrainer.Id);
             var actionResult = await _notificationController.TrainerBlockCompletionReminderAsync(client.Id);
-            var forbiddenResult = actionResult.Result as ObjectResult;
-            var response = forbiddenResult?.Value as ApiResponseDto<string>;
-
-            Assert.Equal(StatusCodes.Status403Forbidden, forbiddenResult!.StatusCode);
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-            Assert.False(await _context.Notification.AnyAsync());
-        }
-
-        [Fact]
-        public async Task TestSuccessfullySendingClientBlockCompletionReminderAsync()
-        {
-            var trainer = new Trainer
-            {
-                Role = UserRole.Trainer,
-                FirstName = "John",
-                Surname = "Doe",
-                Email = "john@example.com",
-                PhoneNumber = "+1234567890",
-                PasswordHash = "hash123"
-            };
-
-            var client = new Client
-            {
-                Role = UserRole.Client,
-                FirstName = "Jane",
-                Surname = "Smith",
-                PhoneNumber = "+0987654321",
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                NotificationsEnabled = true
-            };
-
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            client.TrainerId = trainer.Id;
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            var actionResult = await _notificationController.ClientBlockCompletionReminderAsync(client.Id);
-            var okResult = actionResult.Result as ObjectResult;
-            var response = okResult?.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal(NotificationMessages.ReminderSaved, response.Message);
-
-            // Verify notification was saved
-            var notification = await _context.Notification.FirstOrDefaultAsync();
-            Assert.NotNull(notification);
-            Assert.Equal(trainer.Id, notification.TrainerId);
-            Assert.Equal(client.Id, notification.ClientId);
-            Assert.Equal(NotificationType.ClientBlockCompletionReminder, notification.ReminderType);
-            Assert.Equal(CommunicationType.Sms, notification.SentThrough);
-        }
-
-        [Fact]
-        public async Task TestClientBlockCompletionReminderReturnsNotFoundForInvalidClientIdAsync()
-        {
-            var trainer = new Trainer
-            {
-                Role = UserRole.Trainer,
-                FirstName = "John",
-                Surname = "Doe",
-                Email = "john@example.com",
-                PhoneNumber = "+1234567890",
-                PasswordHash = "hash123"
-            };
-
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var invalidClientId = 999;
-
-            AuthenticateAsTrainer(trainer.Id);
-            var actionResult = await _notificationController.ClientBlockCompletionReminderAsync(invalidClientId);
-            var notFoundResult = actionResult.Result as NotFoundObjectResult;
-            var response = notFoundResult?.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.False(response.Success);
-            Assert.Null(response.Data);
-        }
-
-        [Fact]
-        public async Task TestClientBlockCompletionReminderReturnsForbiddenForNonOwningTrainerAsync()
-        {
-            var owningTrainer = new Trainer { Role = UserRole.Trainer, FirstName = "John", Surname = "Doe", Email = "john@example.com", PhoneNumber = "+1234567890", PasswordHash = "hash123" };
-            var otherTrainer = new Trainer { Role = UserRole.Trainer, FirstName = "Jane", Surname = "Smith", Email = "jane@example.com", PhoneNumber = "+1234567891", PasswordHash = "hash456" };
-            await _context.Trainer.AddRangeAsync(owningTrainer, otherTrainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                Role = UserRole.Client,
-                FirstName = "Jane",
-                Surname = "Smith",
-                PhoneNumber = "+0987654321",
-                TrainerId = owningTrainer.Id,
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(otherTrainer.Id);
-            var actionResult = await _notificationController.ClientBlockCompletionReminderAsync(client.Id);
             var forbiddenResult = actionResult.Result as ObjectResult;
             var response = forbiddenResult?.Value as ApiResponseDto<string>;
 
@@ -302,10 +186,8 @@ namespace ClientDashboard_API_Tests.ControllerTests
 
             var client = new Client
             {
-                Role = UserRole.Client,
                 FirstName = "Jane",
                 Surname = "Smith",
-                PhoneNumber = "+0987654321",
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
             };
@@ -327,48 +209,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
             Assert.NotNull(notification);
             Assert.Contains(client.FirstName, notification.Message);
             Assert.Contains("monthly sessions have come to an end", notification.Message);
-        }
-
-        [Fact]
-        public async Task TestNotificationIsStoredInDatabaseAfterClientReminderAsync()
-        {
-            var trainer = new Trainer
-            {
-                Role = UserRole.Trainer,
-                FirstName = "John",
-                Surname = "Doe",
-                Email = "john@example.com",
-                PhoneNumber = "+1234567890",
-                PasswordHash = "hash123"
-            };
-
-            var client = new Client
-            {
-                Role = UserRole.Client,
-                FirstName = "Jane",
-                Surname = "Smith",
-                PhoneNumber = "+0987654321",
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8
-            };
-
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            client.TrainerId = trainer.Id;
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            await _notificationController.ClientBlockCompletionReminderAsync(client.Id);
-
-            var notificationCount = await _context.Notification.CountAsync();
-            Assert.Equal(1, notificationCount);
-
-            var notification = await _context.Notification.FirstOrDefaultAsync();
-            Assert.NotNull(notification);
-            Assert.Contains(client.FirstName, notification.Message);
-            Assert.Contains("monthly sessions", notification.Message);
         }
 
         [Fact]
@@ -515,23 +355,23 @@ namespace ClientDashboard_API_Tests.ControllerTests
         }
 
         [Fact]
-        public async Task TestGatherAllUserNotificationsAsync_ReturnsAllOfCurrentClientsNotifications()
+        public async Task TestGatherAllUserNotificationsAsync_ReturnsAllOfCurrentTrainersNotifications()
         {
             var trainer = new Trainer { Role = UserRole.Trainer, FirstName = "John", Surname = "Doe", Email = "john@example.com", PhoneNumber = "+1234567890", PasswordHash = "hash123" };
-            var client = new Client { Role = UserRole.Client, FirstName = "Jane", Surname = "Smith", PhoneNumber = "+0987654321", CurrentBlockSession = 8, TotalBlockSessions = 8 };
+            var client = new Client { FirstName = "Jane", Surname = "Smith", CurrentBlockSession = 8, TotalBlockSessions = 8 };
             await _context.Trainer.AddAsync(trainer);
             await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
             for (int i = 0; i < 11; i++)
             {
-                var notification = new Notification { TrainerId = trainer.Id, ClientId = client.Id, Message = $"Notification {i}", ReminderType = NotificationType.ClientStepsTrackedNotification, SentThrough = CommunicationType.InApp, Audience = NotificationAudience.Client, SentAt = DateTime.UtcNow.AddMinutes(-i) };
-                notification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = client.Id, IsRead = false });
+                var notification = new Notification { TrainerId = trainer.Id, ClientId = client.Id, Message = $"Notification {i}", ReminderType = NotificationType.ClientStepsTrackedNotification, SentThrough = CommunicationType.InApp, Audience = NotificationAudience.Trainer, SentAt = DateTime.UtcNow.AddMinutes(-i) };
+                notification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = trainer.Id, IsRead = false });
                 await _context.Notification.AddAsync(notification);
             }
             await _unitOfWork.Complete();
 
-            AuthenticateAsClient(client.Id);
+            AuthenticateAsTrainer(trainer.Id);
             var actionResult = await _notificationController.GatherAllUserNotificationsAsync();
             var okResult = actionResult.Result as ObjectResult;
             var response = okResult?.Value as ApiResponseDto<List<NotificationResponseDto>>;

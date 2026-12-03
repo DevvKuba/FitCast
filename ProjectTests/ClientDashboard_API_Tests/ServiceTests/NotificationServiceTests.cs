@@ -16,14 +16,10 @@ namespace ClientDashboard_API_Tests.ServiceTests
     public class FakeMessageService : IMessageService
     {
         private readonly List<string> _sentMessages = new();
-        // Records the actual trainer/client arguments passed to SendSMSMessage, so tests can
-        // assert on WHO the call was addressed to, rather than inferring it from a formatted
-        // string (a null trainer with a set client phone number can look identical to the
-        // reverse case if the assertion only checks the recorded phone number).
-        private readonly List<(Trainer? Trainer, Client? Client, string Message)> _smsCalls = new();
+        private readonly List<(Trainer Trainer, string Message)> _smsCalls = new();
 
         public List<string> SentMessages => _sentMessages;
-        public List<(Trainer? Trainer, Client? Client, string Message)> SmsCalls => _smsCalls;
+        public List<(Trainer Trainer, string Message)> SmsCalls => _smsCalls;
 
         public void InitialiseBaseTwillioClient()
         {
@@ -36,11 +32,11 @@ namespace ClientDashboard_API_Tests.ServiceTests
             _sentMessages.Add($"Pipeline reminder for client: {clientName}");
         }
 
-        public void SendSMSMessage(Trainer? trainer, Client? client, string senderPhoneNumber, string message)
+        public void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string message)
         {
             // Simulate sending SMS by storing the message
-            _sentMessages.Add($"SMS to {trainer?.PhoneNumber ?? client?.PhoneNumber}: {message}");
-            _smsCalls.Add((trainer, client, message));
+            _sentMessages.Add($"SMS to {trainer.PhoneNumber}: {message}");
+            _smsCalls.Add((trainer, message));
         }
     }
 
@@ -82,7 +78,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -119,7 +114,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -144,7 +138,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
             };
@@ -177,118 +170,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
 
         #endregion
 
-        #region SendClientBlockReminderAsync Tests
-
-        [Fact]
-        public async Task TestSendClientBlockReminderSendsInAppNotificationSuccessfullyAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                NotificationsEnabled = false
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationService.SendClientBlockReminderAsync(trainer.Id, client.Id);
-
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-
-            var notifications = await _context.Notification.ToListAsync();
-            Assert.Single(notifications);
-            Assert.Equal(CommunicationType.InApp, notifications[0].SentThrough);
-            Assert.Equal(NotificationType.ClientBlockCompletionReminder, notifications[0].ReminderType);
-        }
-
-        [Fact]
-        public async Task TestSendClientBlockReminderSendsSMSWhenEnabledAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                PhoneNumber = "+0987654321",
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                NotificationsEnabled = true
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationService.SendClientBlockReminderAsync(trainer.Id, client.Id);
-
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-            Assert.Single(_fakeMessageService.SentMessages);
-
-            var notifications = await _context.Notification.ToListAsync();
-            Assert.Single(notifications);
-            Assert.Equal(CommunicationType.Sms, notifications[0].SentThrough);
-        }
-
-        [Fact]
-        public async Task TestSendClientBlockReminderReturnsNotFoundForNonExistentTrainerAsync()
-        {
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationService.SendClientBlockReminderAsync(999, client.Id);
-
-            Assert.NotNull(result);
-            Assert.False(result.Success);
-        }
-
-        [Fact]
-        public async Task TestSendClientBlockReminderReturnsNotFoundForNonExistentClientAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationService.SendClientBlockReminderAsync(trainer.Id, 999);
-
-            Assert.NotNull(result);
-            Assert.False(result.Success);
-        }
-
-        #endregion
-
         #region SendTrainerPendingPaymentAlertAsync Tests
 
         [Fact]
@@ -307,7 +188,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -343,7 +223,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -368,7 +247,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
             };
@@ -498,7 +376,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
@@ -507,37 +384,6 @@ namespace ClientDashboard_API_Tests.ServiceTests
             await _unitOfWork.Complete();
 
             await _notificationService.SendTrainerBlockReminderAsync(trainer.Id, client.Id);
-
-            var notification = await _context.Notification.FirstOrDefaultAsync();
-            Assert.NotNull(notification);
-            Assert.Contains("alice", notification.Message.ToLower());
-        }
-
-        [Fact]
-        public async Task TestClientBlockReminderMessageContainsClientNameAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                Role = UserRole.Trainer
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                NotificationsEnabled = false
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            await _notificationService.SendClientBlockReminderAsync(trainer.Id, client.Id);
 
             var notification = await _context.Notification.FirstOrDefaultAsync();
             Assert.NotNull(notification);
@@ -570,44 +416,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
         #region SMS Recipient Tests
 
         [Fact]
-        public async Task TestSendClientBlockReminderSendsSMSToClientNotTrainerAsync()
-        {
-            var trainer = new Trainer
-            {
-                FirstName = "john",
-                Surname = "doe",
-                Role = UserRole.Trainer,
-                PhoneNumber = "+1111111111"
-            };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            var client = new Client
-            {
-                FirstName = "alice",
-                Role = UserRole.Client,
-                TrainerId = trainer.Id,
-                PhoneNumber = "+2222222222",
-                CurrentBlockSession = 8,
-                TotalBlockSessions = 8,
-                NotificationsEnabled = true
-            };
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationService.SendClientBlockReminderAsync(trainer.Id, client.Id);
-
-            Assert.True(result.Success);
-            Assert.Single(_fakeMessageService.SmsCalls);
-
-            var call = _fakeMessageService.SmsCalls[0];
-            Assert.Null(call.Trainer);
-            Assert.NotNull(call.Client);
-            Assert.Equal(client.Id, call.Client!.Id);
-        }
-
-        [Fact]
-        public async Task TestSendTrainerBlockReminderSendsSMSToTrainerNotClientAsync()
+        public async Task TestSendTrainerBlockReminderSendsSMSToTrainerAsync()
         {
             var trainer = new Trainer
             {
@@ -623,9 +432,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             var client = new Client
             {
                 FirstName = "alice",
-                Role = UserRole.Client,
                 TrainerId = trainer.Id,
-                PhoneNumber = "+2222222222",
                 CurrentBlockSession = 8,
                 TotalBlockSessions = 8
             };
@@ -638,9 +445,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             Assert.Single(_fakeMessageService.SmsCalls);
 
             var call = _fakeMessageService.SmsCalls[0];
-            Assert.NotNull(call.Trainer);
-            Assert.Null(call.Client);
-            Assert.Equal(trainer.Id, call.Trainer!.Id);
+            Assert.Equal(trainer.Id, call.Trainer.Id);
         }
 
         #endregion

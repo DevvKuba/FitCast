@@ -40,7 +40,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             var client = new Client
             {
                 FirstName = "rob",
-                Role = UserRole.Client,
                 CurrentBlockSession = 1,
                 TotalBlockSessions = 4,
                 Workouts = []
@@ -59,11 +58,12 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             );
             await _unitOfWork.Complete();
 
-            var savedNotification = await _context.Notification.FirstOrDefaultAsync();
+            var savedNotification = await _context.Notification.Include(n => n.RecipientStatuses).FirstOrDefaultAsync();
 
             Assert.NotNull(savedNotification);
             Assert.Equal(trainer.Id, savedNotification.TrainerId);
             Assert.Equal(client.Id, savedNotification.ClientId);
+            Assert.Equal(trainer.Id, Assert.Single(savedNotification.RecipientStatuses).UserId);
             Assert.Equal("Test notification message", savedNotification.Message);
             Assert.Equal(NotificationType.TrainerBlockCompletionReminder, savedNotification.ReminderType);
             Assert.Equal(CommunicationType.Email, savedNotification.SentThrough);
@@ -122,7 +122,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
                 TrainerId = trainer.Id,
                 ClientId = null,
                 Message = "Test message",
-                ReminderType = NotificationType.ClientBlockCompletionReminder,
+                ReminderType = NotificationType.TrainerBlockCompletionReminder,
                 SentThrough = CommunicationType.Email,
                 Audience = NotificationAudience.Trainer,
                 SentAt = DateTime.UtcNow
@@ -202,16 +202,14 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestBuildUserNotificationQuery_TrainerOnlySeesOwnTrainerAudienceNotifications()
+        public async Task TestBuildUserNotificationQuery_TrainerOnlySeesOwnNotifications()
         {
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
             var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
             await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
-            await _context.Client.AddAsync(client);
             await _unitOfWork.Complete();
 
-            // Belongs to the trainer and is addressed to them -- should be visible.
+            // Belongs to the trainer -- should be visible.
             var ownNotification = new Notification
             {
                 TrainerId = trainer.Id,
@@ -222,20 +220,6 @@ namespace ClientDashboard_API_Tests.RepositoryTests
                 SentAt = DateTime.UtcNow
             };
             ownNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = trainer.Id, IsRead = false });
-
-            // Belongs to the trainer's own client relationship, but addressed to the client -- should NOT be visible to the trainer.
-            var clientAudienceNotification = new Notification
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Message = "For client",
-                ReminderType = NotificationType.NewClientConfigurationReminder,
-                SentThrough = CommunicationType.InApp,
-                Audience = NotificationAudience.Client,
-                SentAt = DateTime.UtcNow
-            };
-            clientAudienceNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = client.Id, IsRead = false });
-            clientAudienceNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = trainer.Id, IsRead = false });
 
             // Belongs to a different trainer entirely -- should NOT be visible.
             var otherTrainerNotification = new Notification
@@ -249,7 +233,7 @@ namespace ClientDashboard_API_Tests.RepositoryTests
             };
             otherTrainerNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = otherTrainer.Id, IsRead = false });
 
-            await _context.Notification.AddRangeAsync(ownNotification, clientAudienceNotification, otherTrainerNotification);
+            await _context.Notification.AddRangeAsync(ownNotification, otherTrainerNotification);
             await _unitOfWork.Complete();
 
             var result = await _notificationRepository.ReturnAllUserNotificationDtosAsync(trainer);
@@ -259,83 +243,45 @@ namespace ClientDashboard_API_Tests.RepositoryTests
         }
 
         [Fact]
-        public async Task TestBuildUserNotificationQuery_ClientOnlySeesOwnClientAudienceNotifications()
-        {
-            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
-            await _unitOfWork.Complete();
-
-            var clientNotification = new Notification
-            {
-                TrainerId = trainer.Id,
-                ClientId = client.Id,
-                Message = "For client",
-                ReminderType = NotificationType.ClientStepsTrackedNotification,
-                SentThrough = CommunicationType.InApp,
-                Audience = NotificationAudience.Client,
-                SentAt = DateTime.UtcNow
-            };
-            clientNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = client.Id, IsRead = false });
-
-            var trainerNotification = new Notification
-            {
-                TrainerId = trainer.Id,
-                Message = "For trainer",
-                ReminderType = NotificationType.NewClientConfigurationReminder,
-                SentThrough = CommunicationType.InApp,
-                Audience = NotificationAudience.Trainer,
-                SentAt = DateTime.UtcNow
-            };
-            trainerNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = trainer.Id, IsRead = false });
-
-            await _context.Notification.AddRangeAsync(clientNotification, trainerNotification);
-            await _unitOfWork.Complete();
-
-            var result = await _notificationRepository.ReturnAllUserNotificationDtosAsync(client);
-
-            Assert.Single(result);
-            Assert.Equal("For client", result.Single().Message);
-        }
-
-        [Fact]
         public async Task TestBuildUserNotificationQuery_IsReadReflectsRequestingUsersOwnStatus()
         {
             // Regression test: BuildUserNotificationQuery used to resolve IsRead via
             // RecipientStatuses.First(s => s.NotificationId == n.Id), which had no UserId filter and
             // could non-deterministically surface the OTHER recipient's read state on a shared notification.
             var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
-            var client = new Client { FirstName = "rob", Role = UserRole.Client, CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] };
-            await _context.Trainer.AddAsync(trainer);
-            await _context.Client.AddAsync(client);
+            var otherTrainer = new Trainer { FirstName = "jane", Surname = "smith", Role = UserRole.Trainer };
+            await _context.Trainer.AddRangeAsync(trainer, otherTrainer);
             await _unitOfWork.Complete();
 
-            await _notificationRepository.AddNotificationAsync(
-                trainer.Id,
-                client.Id,
-                "Shared notification",
-                NotificationType.TrainerBlockCompletionReminder,
-                CommunicationType.Sms,
-                NotificationAudience.Trainer
-            );
+            var sharedNotification = new Notification
+            {
+                TrainerId = trainer.Id,
+                Message = "Shared notification",
+                ReminderType = NotificationType.TrainerBlockCompletionReminder,
+                SentThrough = CommunicationType.Sms,
+                Audience = NotificationAudience.Trainer,
+                SentAt = DateTime.UtcNow
+            };
+            sharedNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = otherTrainer.Id, IsRead = false });
+            sharedNotification.RecipientStatuses.Add(new NotificationRecipientStatus { UserId = trainer.Id, IsRead = false });
+            await _context.Notification.AddAsync(sharedNotification);
             await _unitOfWork.Complete();
 
             var notification = await _context.Notification.Include(n => n.RecipientStatuses).SingleAsync();
             var trainerStatus = notification.RecipientStatuses.Single(s => s.UserId == trainer.Id);
-            var clientStatus = notification.RecipientStatuses.Single(s => s.UserId == client.Id);
+            var otherStatus = notification.RecipientStatuses.Single(s => s.UserId == otherTrainer.Id);
 
-            // Client has read it, trainer has not -- the trainer's own view must still show unread.
-            clientStatus.IsRead = true;
+            // The other recipient has read it, trainer has not -- the trainer's own view must still show unread.
+            otherStatus.IsRead = true;
             trainerStatus.IsRead = false;
             await _unitOfWork.Complete();
 
             var beforeTrainerReads = await _notificationRepository.ReturnLatestUserNotificationDtosAsync(trainer);
             Assert.False(beforeTrainerReads.Single().IsRead);
 
-            // Flip: trainer has now read it, client has not.
+            // Flip: trainer has now read it, the other recipient has not.
             trainerStatus.IsRead = true;
-            clientStatus.IsRead = false;
+            otherStatus.IsRead = false;
             await _unitOfWork.Complete();
 
             var afterTrainerReads = await _notificationRepository.ReturnLatestUserNotificationDtosAsync(trainer);

@@ -21,7 +21,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests
         }
 
         [Fact]
-        public async Task ClientReminderFlow_ShouldCreateNotification_AndSupportReadLifecycle()
+        public async Task TrainerReminderFlow_ShouldCreateNotification_AndSupportReadLifecycle()
         {
             await _factory.ResetDatabaseAsync();
 
@@ -42,98 +42,8 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var client = new Client
                 {
                     FirstName = "notify-client",
-                    Role = UserRole.Client,
                     Trainer = trainer,
                     CurrentBlockSession = 4,
-                    TotalBlockSessions = 4,
-                    IsActive = true,
-                    NotificationsEnabled = false
-                };
-
-                dbContext.Trainer.Add(trainer);
-                dbContext.Client.Add(client);
-                await dbContext.SaveChangesAsync();
-
-                trainerId = trainer.Id;
-                clientId = client.Id;
-            }
-
-            var trainerHttp = CreateAuthorizedClient("Trainer", trainerId);
-
-            var sendResponse = await trainerHttp.PostAsync($"/api/Notification/SendClientBlockCompletionReminder?clientId={clientId}", null);
-            sendResponse.EnsureSuccessStatusCode();
-
-            using (var scope = _factory.Services.CreateScope())
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
-
-                var clientNotification = await dbContext.Notification
-                    .OrderByDescending(n => n.SentAt)
-                    .FirstOrDefaultAsync();
-
-                clientNotification.Should().NotBeNull();
-                clientNotification!.Audience.Should().Be(NotificationAudience.Client);
-                clientNotification.ReminderType.Should().Be(NotificationType.ClientBlockCompletionReminder);
-            }
-
-            var clientHttp = CreateAuthorizedClient("Client", clientId);
-
-            var unreadBefore = await clientHttp.GetFromJsonAsync<ApiResponseDto<int?>>($"/api/Notification/gatherUnreadUserNotificationCount?userId={clientId}");
-            unreadBefore.Should().NotBeNull();
-            unreadBefore!.Success.Should().BeTrue();
-            unreadBefore.Data.Should().Be(1);
-
-            int notificationId;
-            using (var scope = _factory.Services.CreateScope())
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
-                notificationId = await dbContext.Notification.Select(n => n.Id).SingleAsync();
-            }
-
-            var markReadBody = new NotificationReadStatusDto
-            {
-                UserId = clientId,
-                NotificationIds = [notificationId]
-            };
-
-            var markReadResponse = await clientHttp.PutAsJsonAsync("/api/Notification/markNotificationsAsRead", markReadBody);
-            markReadResponse.EnsureSuccessStatusCode();
-
-            var unreadAfter = await clientHttp.GetFromJsonAsync<ApiResponseDto<int?>>($"/api/Notification/gatherUnreadUserNotificationCount?userId={clientId}");
-            unreadAfter.Should().NotBeNull();
-            unreadAfter!.Data.Should().Be(0);
-
-            using (var scope = _factory.Services.CreateScope())
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
-
-                var clientStatus = await dbContext.NotificationRecipientStatuses
-                    .SingleAsync(s => s.UserId == clientId && s.NotificationId == notificationId);
-
-                clientStatus.IsRead.Should().BeTrue();
-                clientStatus.ReadAt.Should().NotBeNull();
-            }
-        }
-
-        [Fact]
-        public async Task GatherLatestNotifications_ShouldReturnAudienceScopedResultsPerUser()
-        {
-            await _factory.ResetDatabaseAsync();
-
-            int trainerId;
-            int clientId;
-
-            using (var scope = _factory.Services.CreateScope())
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
-
-                var trainer = new Trainer { FirstName = "aud-trainer", Role = UserRole.Trainer };
-                var client = new Client
-                {
-                    FirstName = "aud-client",
-                    Role = UserRole.Client,
-                    Trainer = trainer,
-                    CurrentBlockSession = 2,
                     TotalBlockSessions = 4,
                     IsActive = true
                 };
@@ -147,25 +57,121 @@ namespace ClientDashboard_API_Tests.IntegrationTests
             }
 
             var trainerHttp = CreateAuthorizedClient("Trainer", trainerId);
+
+            var sendResponse = await trainerHttp.PostAsync($"/api/Notification/SendTrainerBlockCompletionReminder?clientId={clientId}", null);
+            sendResponse.EnsureSuccessStatusCode();
+
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+
+                var savedNotification = await dbContext.Notification
+                    .OrderByDescending(n => n.SentAt)
+                    .FirstOrDefaultAsync();
+
+                savedNotification.Should().NotBeNull();
+                savedNotification!.Audience.Should().Be(NotificationAudience.Trainer);
+                savedNotification.ReminderType.Should().Be(NotificationType.TrainerBlockCompletionReminder);
+            }
+
+            var unreadBefore = await trainerHttp.GetFromJsonAsync<ApiResponseDto<int?>>($"/api/Notification/gatherUnreadUserNotificationCount?userId={trainerId}");
+            unreadBefore.Should().NotBeNull();
+            unreadBefore!.Success.Should().BeTrue();
+            unreadBefore.Data.Should().Be(1);
+
+            int notificationId;
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+                notificationId = await dbContext.Notification.Select(n => n.Id).SingleAsync();
+            }
+
+            var markReadBody = new NotificationReadStatusDto
+            {
+                UserId = trainerId,
+                NotificationIds = [notificationId]
+            };
+
+            var markReadResponse = await trainerHttp.PutAsJsonAsync("/api/Notification/markNotificationsAsRead", markReadBody);
+            markReadResponse.EnsureSuccessStatusCode();
+
+            var unreadAfter = await trainerHttp.GetFromJsonAsync<ApiResponseDto<int?>>($"/api/Notification/gatherUnreadUserNotificationCount?userId={trainerId}");
+            unreadAfter.Should().NotBeNull();
+            unreadAfter!.Data.Should().Be(0);
+
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+
+                var trainerStatus = await dbContext.NotificationRecipientStatuses
+                    .SingleAsync(s => s.UserId == trainerId && s.NotificationId == notificationId);
+
+                trainerStatus.IsRead.Should().BeTrue();
+                trainerStatus.ReadAt.Should().NotBeNull();
+            }
+        }
+
+        [Fact]
+        public async Task GatherLatestNotifications_ShouldReturnOnlyEachTrainersOwnNotifications()
+        {
+            await _factory.ResetDatabaseAsync();
+
+            int trainerId;
+            int otherTrainerId;
+            int clientId;
+            int otherClientId;
+
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+
+                var trainer = new Trainer { FirstName = "first-trainer", Role = UserRole.Trainer };
+                var otherTrainer = new Trainer { FirstName = "second-trainer", Role = UserRole.Trainer };
+                var client = new Client
+                {
+                    FirstName = "first-client",
+                    Trainer = trainer,
+                    CurrentBlockSession = 2,
+                    TotalBlockSessions = 4,
+                    IsActive = true
+                };
+                var otherClient = new Client
+                {
+                    FirstName = "second-client",
+                    Trainer = otherTrainer,
+                    CurrentBlockSession = 2,
+                    TotalBlockSessions = 4,
+                    IsActive = true
+                };
+
+                dbContext.Trainer.AddRange(trainer, otherTrainer);
+                dbContext.Client.AddRange(client, otherClient);
+                await dbContext.SaveChangesAsync();
+
+                trainerId = trainer.Id;
+                otherTrainerId = otherTrainer.Id;
+                clientId = client.Id;
+                otherClientId = otherClient.Id;
+            }
+
+            var trainerHttp = CreateAuthorizedClient("Trainer", trainerId);
+            var otherTrainerHttp = CreateAuthorizedClient("Trainer", otherTrainerId);
             (await trainerHttp.PostAsync($"/api/Notification/SendTrainerBlockCompletionReminder?clientId={clientId}", null)).EnsureSuccessStatusCode();
-            (await trainerHttp.PostAsync($"/api/Notification/SendClientBlockCompletionReminder?clientId={clientId}", null)).EnsureSuccessStatusCode();
+            (await otherTrainerHttp.PostAsync($"/api/Notification/SendTrainerBlockCompletionReminder?clientId={otherClientId}", null)).EnsureSuccessStatusCode();
 
             var trainerLatest = await trainerHttp.GetFromJsonAsync<ApiResponseDto<List<Notification>>>($"/api/Notification/gatherLatestUserNotifications?userId={trainerId}");
             trainerLatest.Should().NotBeNull();
             trainerLatest!.Success.Should().BeTrue();
-            trainerLatest.Data.Should().NotBeNull();
-            trainerLatest.Data!.Should().OnlyContain(n => n.Audience == NotificationAudience.Trainer);
+            trainerLatest.Data.Should().ContainSingle(n => n.TrainerId == trainerId);
 
-            var clientHttp = CreateAuthorizedClient("Client", clientId);
-            var clientLatest = await clientHttp.GetFromJsonAsync<ApiResponseDto<List<Notification>>>($"/api/Notification/gatherLatestUserNotifications?userId={clientId}");
-            clientLatest.Should().NotBeNull();
-            clientLatest!.Success.Should().BeTrue();
-            clientLatest.Data.Should().NotBeNull();
-            clientLatest.Data!.Should().OnlyContain(n => n.Audience == NotificationAudience.Client);
+            var otherTrainerLatest = await otherTrainerHttp.GetFromJsonAsync<ApiResponseDto<List<Notification>>>($"/api/Notification/gatherLatestUserNotifications?userId={otherTrainerId}");
+            otherTrainerLatest.Should().NotBeNull();
+            otherTrainerLatest!.Success.Should().BeTrue();
+            otherTrainerLatest.Data.Should().ContainSingle(n => n.TrainerId == otherTrainerId);
         }
 
         [Fact]
-        public async Task ClientReminderFlow_ShouldReturnForbidden_WhenClientBelongsToAnotherTrainer()
+        public async Task TrainerReminderFlow_ShouldReturnForbidden_WhenClientBelongsToAnotherTrainer()
         {
             await _factory.ResetDatabaseAsync();
 
@@ -182,7 +188,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var client = new Client
                 {
                     FirstName = "not-yours-client",
-                    Role = UserRole.Client,
                     Trainer = owningTrainer,
                     CurrentBlockSession = 4,
                     TotalBlockSessions = 4,
@@ -199,7 +204,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests
 
             var otherTrainerHttp = CreateAuthorizedClient("Trainer", otherTrainerId);
 
-            var sendResponse = await otherTrainerHttp.PostAsync($"/api/Notification/SendClientBlockCompletionReminder?clientId={clientId}", null);
+            var sendResponse = await otherTrainerHttp.PostAsync($"/api/Notification/SendTrainerBlockCompletionReminder?clientId={clientId}", null);
 
             sendResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
