@@ -61,11 +61,6 @@ namespace ClientDashboard_API.Data
 
             newNotification.RecipientStatuses.Add(new NotificationRecipientStatus {UserId = trainerId, IsRead = false, ReadAt = null});
 
-            if (clientId.HasValue)
-            {
-                newNotification.RecipientStatuses.Add(new NotificationRecipientStatus{UserId = clientId.Value, IsRead = false, ReadAt = null});
-            }
-
             await context.Notification.AddAsync(newNotification);
         }
 
