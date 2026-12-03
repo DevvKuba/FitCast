@@ -18,10 +18,6 @@ export class WorkoutService {
     return this.http.get<ApiResponse<WorkoutResponseDto[]>>(this.baseUrl + `workout/GetTrainerWorkouts`);
   }
 
-  retrieveClientSpecificWorkouts(clientId: number): Observable<ApiResponse<WorkoutResponseDto[]>>{
-    return this.http.get<ApiResponse<WorkoutResponseDto[]>>(this.baseUrl + `workout/GetClientSpecificWorkouts?clientId=${clientId}`);
-  }
-
   addWorkout(newWorkout : WorkoutAddDto) : Observable<ApiResponse<string>>{
     return this.http.post<ApiResponse<string>>(this.baseUrl + 'workout/Manual/NewWorkout', newWorkout);
   }

@@ -110,33 +110,6 @@ export class UserNavbar{
             },
         ]
         }
-        else if (role == UserRole.Client) {
-            this.sidebarItems = [
-            {
-                label: 'Workouts',
-                routerLink: '/client-personal-workouts',
-                icon: 'pi pi-table'
-            },
-            {
-                label: 'Payments',
-                routerLink: '/client-personal-payments',
-                icon: 'pi pi-credit-card'
-            }
-
-        ];
-        this.accountMenuItems = [
-            {
-                label: 'Home',
-                routerLink: '/',
-                icon: 'pi pi-home'
-            },
-            {
-                label: 'Logout',
-                icon: 'pi pi-sign-out',
-                command: () => this.loginComponent.userLogout(this.loginComponent.storageItem)
-            },
-        ]
-        }
         else {
             this.sidebarItems = [];
             this.accountMenuItems = [

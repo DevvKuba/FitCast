@@ -15,10 +15,6 @@ export class TrainerService {
   http = inject(HttpClient);
   baseUrl = environment.apiUrl;
 
-  assignClient(clientId : number) : Observable<any>{
-  return this.http.put(this.baseUrl + `trainer/assignClient?clientId=${clientId}`, null);
-  }
-
   retrieveTrainerById() : Observable<ApiResponse<TrainerProfileDto>>{
     return this.http.get<ApiResponse<TrainerProfileDto>>(this.baseUrl + `trainer/retrieveTrainerById`);
   }

@@ -18,10 +18,6 @@ export class PaymentService {
     return this.http.get<ApiResponse<PaymentResponseDto[]>>(this.baseUrl + `payment/getAllTrainerPayments`);
   }
 
-  getClientSpecificPayments(clientId: number) : Observable<ApiResponse<PaymentResponseDto[]>>{
-    return this.http.get<ApiResponse<PaymentResponseDto[]>>(this.baseUrl + `payment/getClientSpecificPayments?clientId=${clientId}`);
-  }
-
   updatePaymentInfo(paymentInfo: PaymentRequestUpdateDto) : Observable<any> {
     return this.http.put(this.baseUrl + 'payment/updateExistingPayment', paymentInfo);
   }
