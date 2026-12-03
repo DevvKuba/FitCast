@@ -69,7 +69,7 @@ describe('AccountService', () => {
       const expiredToken = createJwt({
         sub: 5,
         given_name: 'Chris',
-        role: 'Client',
+        role: 'Trainer',
         exp: Math.floor(Date.now() / 1000) - 60
       });
       spyOn(localStorage, 'getItem').and.returnValue(expiredToken);
@@ -100,7 +100,7 @@ describe('AccountService', () => {
       service.currentUser.set({
         id: 8,
         firstName: 'Taylor',
-        role: UserRole.Client,
+        role: UserRole.Trainer,
         token: 'abc'
       });
       const removeItemSpy = spyOn(localStorage, 'removeItem');
@@ -117,7 +117,7 @@ describe('AccountService', () => {
       const token = createJwt({
         sub: 99,
         given_name: 'Casey',
-        role: 'Client',
+        role: 'Trainer',
         exp: Math.floor(Date.now() / 1000) + 120
       });
       spyOn(localStorage, 'getItem').and.returnValue(token);

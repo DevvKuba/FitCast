@@ -68,32 +68,22 @@ describe('LoginComponent', () => {
 
   describe('validation behavior', () => {
     it('shows validation error and stops login when email is missing', () => {
-      component.userLogin('', 'secret', 'trainer');
+      component.userLogin('', 'secret');
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your email.');
       expect(accountServiceMock.login).not.toHaveBeenCalled();
     });
 
     it('shows validation error and stops login when password is missing', () => {
-      component.userLogin('trainer@fitcast.com', '', 'trainer');
+      component.userLogin('trainer@fitcast.com', '');
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your password.');
       expect(accountServiceMock.login).not.toHaveBeenCalled();
     });
-
-    it('shows validation error and stops login when user type is missing', () => {
-      component.userLogin('trainer@fitcast.com', 'secret', '');
-
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith(
-        'Check your details',
-        "Select whether you're a trainer or a client."
-      );
-      expect(accountServiceMock.login).not.toHaveBeenCalled();
-    });
   });
 
-  describe('role mapping and navigation behavior', () => {
-    it('maps trainer selection to trainer role and redirects to client-info on success', () => {
+  describe('login and navigation behavior', () => {
+    it('logs in and redirects to client-info on success', () => {
       const trainerUser = {
         id: 1,
         firstName: 'Alex',
@@ -103,51 +93,16 @@ describe('LoginComponent', () => {
       accountServiceMock.login.and.returnValue(of({ success: true, message: 'ok', data: trainerUser }));
       const localStorageSpy = spyOn(localStorage, 'setItem');
 
-      component.userLogin('trainer@fitcast.com', 'secret', 'trainer');
+      component.userLogin('trainer@fitcast.com', 'secret');
 
       expect(accountServiceMock.login).toHaveBeenCalledWith({
         email: 'trainer@fitcast.com',
-        password: 'secret',
-        role: UserRole.Trainer
+        password: 'secret'
       });
       expect(localStorageSpy).toHaveBeenCalledWith('token', 'trainer-token');
       expect(accountServiceMock.currentUser.set).toHaveBeenCalledWith(trainerUser);
       expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('Welcome back', 'Taking you to your clients.');
       expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('client-info');
-    });
-
-    it('maps client selection to client role and redirects to personal workouts on success', () => {
-      const clientUser = {
-        id: 5,
-        firstName: 'Sam',
-        role: UserRole.Client,
-        token: 'client-token'
-      };
-      accountServiceMock.login.and.returnValue(of({ success: true, message: 'ok', data: clientUser }));
-
-      component.userLogin('client@fitcast.com', 'secret', 'client');
-
-      expect(accountServiceMock.login).toHaveBeenCalledWith({
-        email: 'client@fitcast.com',
-        password: 'secret',
-        role: UserRole.Client
-      });
-      expect(accountServiceMock.currentUser.set).toHaveBeenCalledWith(clientUser);
-      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(
-        'Welcome back',
-        'Taking you to your workouts.'
-      );
-      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('client-personal-workouts');
-    });
-
-    it('shows an explicit error when provided user type is not trainer or client', () => {
-      component.userLogin('user@fitcast.com', 'secret', 'admin');
-
-      expect(accountServiceMock.login).not.toHaveBeenCalled();
-      expect(toastServiceSpy.showError).toHaveBeenCalledWith(
-        'Check your details',
-        "Select whether you're a trainer or a client."
-      );
     });
   });
 
@@ -157,7 +112,7 @@ describe('LoginComponent', () => {
         throwError(() => ({ error: { message: 'Invalid credentials' } }))
       );
 
-      component.userLogin('trainer@fitcast.com', 'wrong-password', 'trainer');
+      component.userLogin('trainer@fitcast.com', 'wrong-password');
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't log in", 'Invalid credentials');
       expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
@@ -170,13 +125,13 @@ describe('LoginComponent', () => {
         of({
           success: true,
           message: 'ok',
-          data: { id: 9, firstName: 'Casey', role: UserRole.Client, token: 't' }
+          data: { id: 9, firstName: 'Casey', role: UserRole.Trainer, token: 't' }
         })
       );
 
-      component.userLogin('client@fitcast.com', 'secret', 'client');
+      component.userLogin('trainer@fitcast.com', 'secret');
 
-      // The component logic decides which toast + route to use based on selected role.
+      // The component logic decides which toast to show after the service responds.
       expect(accountServiceMock.login).toHaveBeenCalled();
       expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
     });

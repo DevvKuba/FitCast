@@ -41,18 +41,6 @@ describe('WorkoutService', () => {
       expect(req.request.method).toBe('GET');
       req.flush({ success: true, message: 'ok', data: [] });
     });
-
-    it('retrieveClientSpecificWorkouts sends GET with clientId query parameter', () => {
-      const clientId = 7;
-
-      service.retrieveClientSpecificWorkouts(clientId).subscribe();
-
-      const req = httpMock.expectOne(
-        `${baseUrl}workout/GetClientSpecificWorkouts?clientId=${clientId}`
-      );
-      expect(req.request.method).toBe('GET');
-      req.flush({ success: true, message: 'ok', data: [] });
-    });
   });
 
   describe('write request contracts', () => {

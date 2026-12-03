@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { UserRole } from '../enums/user-role';
 import { AccountService } from '../services/account.service';
 import { ToastService } from '../services/toast.service';
 
@@ -15,7 +14,7 @@ describe('RegisterComponent', () => {
   let routerSpy: jasmine.SpyObj<Router>;
 
   beforeEach(async () => {
-    accountServiceSpy = jasmine.createSpyObj<AccountService>('AccountService', ['register', 'clientVerifyUnderTrainer']);
+    accountServiceSpy = jasmine.createSpyObj<AccountService>('AccountService', ['register']);
     toastServiceSpy = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showError']);
     // RouterLink (used by the "To Login" link in the template) subscribes to router.events
     // and calls createUrlTree/serializeUrl internally, same as the login page's mock.
@@ -45,7 +44,7 @@ describe('RegisterComponent', () => {
 
   describe('validation behavior', () => {
     it('shows a validation error and does not register when required fields are missing', () => {
-      component.userRegister('', '', '', '', '', null, null, '', '');
+      component.userRegister('', '', '', '', '', '');
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', 'Enter your first name.');
       expect(accountServiceSpy.register).not.toHaveBeenCalled();
@@ -53,7 +52,7 @@ describe('RegisterComponent', () => {
 
     it('shows a validation error when passwords do not match', () => {
       component.userRegister(
-        'jane@fitcast.com', 'Jane', 'Doe', '+44 7700 900000', 'trainer', null, null, 'secret1', 'secret2'
+        'jane@fitcast.com', 'Jane', 'Doe', '+44 7700 900000', 'secret1', 'secret2'
       );
 
       expect(toastServiceSpy.showError).toHaveBeenCalledWith('Check your details', "The passwords don't match.");
@@ -66,7 +65,7 @@ describe('RegisterComponent', () => {
       accountServiceSpy.register.and.returnValue(of({ success: true, message: 'registered' }));
 
       component.userRegister(
-        'jane@fitcast.com', 'Jane', 'Doe', '+44 7700 900000', 'trainer', null, null, 'secret1', 'secret1'
+        'jane@fitcast.com', 'Jane', 'Doe', '+44 7700 900000', 'secret1', 'secret1'
       );
 
       expect(accountServiceSpy.register).toHaveBeenCalledWith({
@@ -74,38 +73,11 @@ describe('RegisterComponent', () => {
         surname: 'Doe',
         email: 'jane@fitcast.com',
         phoneNumber: '+44 7700 900000',
-        role: UserRole.Trainer,
-        clientId: null,
-        clientsTrainerId: null,
         password: 'secret1',
         confirmPassword: 'secret1',
         timeZoneId: component.timeZoneId
       });
       expect(component.verifyEmailDialogVisible).toBeTrue();
-    });
-
-    it('registers a client without opening the verify-email dialog', () => {
-      accountServiceSpy.register.and.returnValue(of({ success: true, message: 'registered' }));
-
-      component.userRegister(
-        'sam@fitcast.com', 'Sam', 'Lee', '+44 7700 900001', 'client', 4, 9, 'secret1', 'secret1'
-      );
-
-      expect(component.verifyEmailDialogVisible).toBeFalse();
-    });
-  });
-
-  describe('client verification behavior', () => {
-    it('verifies a client under a trainer by phone number', () => {
-      accountServiceSpy.clientVerifyUnderTrainer.and.returnValue(
-        of({ success: true, message: 'verified', data: { clientId: 4, trainerId: 9 } })
-      );
-
-      component.verifyClientUnderTrainer('+44 7700 900000', 'Sam');
-
-      expect(component.trainerNumberVerified).toBeTrue();
-      expect(component.verifiedClientId).toBe(4);
-      expect(component.verifiedTrainerId).toBe(9);
     });
   });
 });
