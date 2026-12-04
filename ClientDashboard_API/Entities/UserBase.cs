@@ -20,8 +20,6 @@ namespace ClientDashboard_API.Entities
 
         public string? PasswordHash { get; set; }
 
-        public bool NotificationsEnabled { get; set; } = false;
-
         public bool IsDeleted { get; set; } = false;
 
         public DateTime? DeletedAt { get; set; }

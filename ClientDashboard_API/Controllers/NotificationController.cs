@@ -46,41 +46,6 @@ namespace ClientDashboard_API.Controllers
         }
 
         [Authorize(Roles = "Trainer")]
-        [HttpGet("getNotificationStatus")]
-        public async Task<ActionResult<ApiResponseDto<bool>>> GetUserNotificationStatusAsync()
-        {
-            var user = await unitOfWork.UserRepository.GetUserByIdAsync(currentUserAccessor.GetUserId());
-
-            if (user is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
-            }
-            return Ok(new ApiResponseDto<bool> { Data = user.NotificationsEnabled, Message = NotificationMessages.NotificationSettingLoaded, Success = true });
-        }
-
-        [Authorize(Roles = "Trainer")]
-        [HttpPut("changeNotificationStatus")]
-        public async Task<ActionResult<ApiResponseDto<string>>> ChangeUserNotificationStatusAsync([FromBody] NotificationSmsStatusDto userInfo)
-        {
-            var user = await unitOfWork.UserRepository.GetUserByIdAsync(currentUserAccessor.GetUserId());
-
-            if (user is null)
-            {
-                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.UserNotFound, Success = false });
-            }
-
-            unitOfWork.UserRepository.ChangeUserNotificationStatus(user, userInfo.NotificationStatus);
-
-            if (!await unitOfWork.Complete())
-            {
-                return BadRequest(new ApiResponseDto<string> { Data = null, Message = NotificationMessages.NotificationSettingUpdateFailed, Success = false });
-            }
-            var statusMessage = user.NotificationsEnabled ? NotificationMessages.NotificationsEnabled : NotificationMessages.NotificationsDisabled;
-
-            return Ok(new ApiResponseDto<string> { Data = null, Message = statusMessage, Success = true });
-        }
-
-        [Authorize(Roles = "Trainer")]
         [HttpPut("markNotificationsAsRead")]
         public async Task<ActionResult<ApiResponseDto<string>>> ChangeNotificationStatusesToReadAsync([FromBody] NotificationReadStatusDto notifications)
         {

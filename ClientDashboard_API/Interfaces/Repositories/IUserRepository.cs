@@ -12,7 +12,5 @@ namespace ClientDashboard_API.Interfaces.Repositories
         Task<UserBase?> GetUserByPasswordResetTokenAsync(int tokenId);
 
         void ChangeUserPassword(UserBase user, string newPassword);
-
-        void ChangeUserNotificationStatus(UserBase user, bool status);
     }
 }
