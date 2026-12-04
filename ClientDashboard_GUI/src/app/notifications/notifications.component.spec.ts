@@ -3,7 +3,6 @@ import { of } from 'rxjs';
 import { NotificationService } from '../services/notification.service';
 import { ClientService } from '../services/client.service';
 import { AccountService } from '../services/account.service';
-import { ToastService } from '../services/toast.service';
 import { NotificationResponseDto } from '../models/dtos/notification-response-dto';
 import { NotificationType } from '../enums/notification-type';
 import { CommunicationType } from '../enums/communication-type';
@@ -16,7 +15,6 @@ describe('NotificationsComponent', () => {
   let component: NotificationsComponent;
   let notificationServiceSpy: jasmine.SpyObj<NotificationService>;
   let clientServiceSpy: jasmine.SpyObj<ClientService>;
-  let toastServiceSpy: jasmine.SpyObj<ToastService>;
 
   const makeNotification = (overrides: Partial<NotificationResponseDto>): NotificationResponseDto => ({
     id: 1,
@@ -33,8 +31,6 @@ describe('NotificationsComponent', () => {
 
   beforeEach(() => {
     notificationServiceSpy = jasmine.createSpyObj<NotificationService>('NotificationService', [
-      'gatherUserNotificationStatus',
-      'toggleUserSMSNotificationStatus',
       'gatherLatestUserNotifications',
       'gatherAllUserNotifications',
       'markUserNotificationsAsRead',
@@ -42,19 +38,16 @@ describe('NotificationsComponent', () => {
       'refreshUnreadCount'
     ]);
     notificationServiceSpy.gatherAllUserNotifications.and.returnValue(of({ success: true, message: 'ok', data: [] }));
-    notificationServiceSpy.gatherUserNotificationStatus.and.returnValue(of({ success: true, message: 'ok', data: true }));
 
     clientServiceSpy = jasmine.createSpyObj<ClientService>('ClientService', ['gatherClientNames']);
     clientServiceSpy.gatherClientNames.and.returnValue(of([{ id: 7, name: 'alex' }]));
 
-    toastServiceSpy = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showError', 'showNeutral']);
 
     TestBed.configureTestingModule({
       providers: [
         { provide: NotificationService, useValue: notificationServiceSpy },
         { provide: ClientService, useValue: clientServiceSpy },
-        { provide: AccountService, useValue: { currentUser: jasmine.createSpy('currentUser').and.returnValue({ id: 3, role: UserRole.Trainer }) } },
-        { provide: ToastService, useValue: toastServiceSpy }
+        { provide: AccountService, useValue: { currentUser: jasmine.createSpy('currentUser').and.returnValue({ id: 3, role: UserRole.Trainer }) } }
       ]
     });
 
@@ -65,12 +58,10 @@ describe('NotificationsComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('loads all notifications and the SMS status on init', () => {
+  it('loads all notifications on init', () => {
     component.ngOnInit();
 
     expect(notificationServiceSpy.gatherAllUserNotifications).toHaveBeenCalled();
-    expect(notificationServiceSpy.gatherUserNotificationStatus).toHaveBeenCalled();
-    expect(component.smsNotificationsToggled).toBeTrue();
   });
 
   describe('Today/Past-Week split', () => {

@@ -13,8 +13,6 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     const notificationServiceSpy = jasmine.createSpyObj<NotificationService>('NotificationService', [
-      'gatherUserNotificationStatus',
-      'toggleUserSMSNotificationStatus',
       'gatherLatestUserNotifications',
       'gatherAllUserNotifications',
       'gatherUnreadUserNotificationCount',
