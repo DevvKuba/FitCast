@@ -1,5 +1,4 @@
 using ClientDashboard_API.Data;
-using ClientDashboard_API.Interfaces.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,9 +47,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests.Infrastructure
                     options.UseInMemoryDatabase(_databaseName);
                     options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
                 });
-
-                services.RemoveAll<IMessageService>();
-                services.AddScoped<IMessageService, NoOpMessageService>();
 
                 services.AddAuthentication(options =>
                 {

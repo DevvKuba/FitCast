@@ -22,29 +22,9 @@ namespace ClientDashboard_API_Tests.ControllerTests
     {
         private readonly DataContext _context;
         private readonly UnitOfWork _unitOfWork;
-        private readonly TestTwillioMessageService _messageService;
         private readonly NotificationService _notificationService;
         private readonly NotificationController _notificationController;
         private readonly FakeHttpContextAccessor _httpContextAccessor;
-
-        public class TestTwillioMessageService : IMessageService
-        {
-            // implement test simulations
-            public void InitialiseBaseTwillioClient()
-            {
-                Console.WriteLine("Initialised client");
-            }
-
-            public void PipelineClientBlockCompletionReminder(string clientName)
-            {
-                Console.WriteLine($"Reminder sent to client: {clientName}");
-            }
-
-            public void SendSMSMessage(Trainer trainer, string senderPhoneNumber, string notificationMessage)
-            {
-                Console.WriteLine($"SMS message sent to trainer: {trainer.FirstName} with message: {notificationMessage} ");
-            }
-        }
 
         public NotificationControllerTests()
         {
@@ -52,9 +32,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             _context = testUnitOfWork.context;
             _unitOfWork = testUnitOfWork.unitOfWork;
 
-
-            _messageService = new TestTwillioMessageService();
-            _notificationService = new NotificationService(_unitOfWork, _messageService);
+            _notificationService = new NotificationService(_unitOfWork);
 
             var (authorizationService, currentUserAccessor, httpContextAccessor) =
                 TestAuthHelpers.CreateAuthInfrastructure(new ClientOwnershipHandler());
@@ -110,7 +88,7 @@ namespace ClientDashboard_API_Tests.ControllerTests
             Assert.Equal(trainer.Id, notification.TrainerId);
             Assert.Equal(client.Id, notification.ClientId);
             Assert.Equal(NotificationType.TrainerBlockCompletionReminder, notification.ReminderType);
-            Assert.Equal(CommunicationType.Sms, notification.SentThrough);
+            Assert.Equal(CommunicationType.InApp, notification.SentThrough);
         }
 
         [Fact]
