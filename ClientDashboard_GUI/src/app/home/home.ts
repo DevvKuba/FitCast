@@ -56,7 +56,7 @@ export class Home implements OnInit {
     { icon: 'pi-chart-line', title: 'Workout Tracking', description: 'Log workout sessions for each client' },
     { icon: 'pi-pound', title: 'Payment Processing', description: 'Monitor revenue & payments' },
     { icon: 'pi-bell', title: 'In-App Notifications', description: 'Alerts for sessions, step tracking & more' },
-    { icon: 'pi-send', title: 'SMS Reminders', description: 'Automated client & trainer text alerts and reminders' }
+    { icon: 'pi-calendar', title: 'Session Scheduling', description: 'Book sessions & keep session counts in sync' }
   ];
 
   sampleClients: SampleClient[] = [];
