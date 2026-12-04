@@ -80,7 +80,6 @@ namespace ClientDashboard_API.Extensions
             services.AddScoped<IVerifyEmail, VerifyEmail>();
             services.AddScoped<ISessionSyncService, SessionSyncService>();
             services.AddScoped<INotificationService, NotificationService>();
-            services.AddScoped<IMessageService, TwillioMessageService>();
             services.AddScoped<IRegisterService, RegisterService>();
             services.AddScoped<ILoginService, LoginService>();
             services.AddScoped<IAutoPaymentCreationService, AutoPaymentCreationService>();

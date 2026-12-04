@@ -7,12 +7,10 @@ using ClientDashboard_API.Interfaces.Services;
 
 namespace ClientDashboard_API.Services
 {
-    public class NotificationService(IUnitOfWork unitOfWork, IMessageService messageService) : INotificationService
+    public class NotificationService(IUnitOfWork unitOfWork) : INotificationService
     {
         public async Task<ApiResponseDto<string>> SendTrainerBlockReminderAsync(int trainerId, int clientId)
         {
-            var SENDER_PHONE_NUMBER = Environment.GetEnvironmentVariable("SENDER_PHONE_NUMBER");
-
             Trainer? trainer = await unitOfWork.TrainerRepository.GetTrainerWithClientsByIdAsync(trainerId);
 
             if (trainer == null)
@@ -28,21 +26,9 @@ namespace ClientDashboard_API.Services
             }
 
             var reminderType = Enums.NotificationType.TrainerBlockCompletionReminder;
-            Enums.CommunicationType communicationType;
-
             var notificationMessage = NotificationMessageHelper.GetMessage(reminderType, trainer, client);
 
-            if (trainer.NotificationsEnabled && trainer.PhoneNumber is not null)
-            {
-                messageService.SendSMSMessage(trainer, SENDER_PHONE_NUMBER!, notificationMessage);
-                communicationType = Enums.CommunicationType.Sms;
-            }
-            else
-            {
-                communicationType = Enums.CommunicationType.InApp;
-            }
-
-            await unitOfWork.NotificationRepository.AddNotificationAsync(trainerId, clientId, notificationMessage, reminderType, communicationType, Enums.NotificationAudience.Trainer);
+            await unitOfWork.NotificationRepository.AddNotificationAsync(trainerId, clientId, notificationMessage, reminderType, Enums.CommunicationType.InApp, Enums.NotificationAudience.Trainer);
 
             if (!await unitOfWork.Complete())
             {
@@ -53,8 +39,6 @@ namespace ClientDashboard_API.Services
 
         public async Task<ApiResponseDto<string>> SendTrainerPendingPaymentAlertAsync(int trainerId, int clientId)
         {
-            var SENDER_PHONE_NUMBER = Environment.GetEnvironmentVariable("SENDER_PHONE_NUMBER");
-
             Trainer? trainer = await unitOfWork.TrainerRepository.GetTrainerWithClientsByIdAsync(trainerId);
 
             if (trainer == null)
@@ -71,20 +55,9 @@ namespace ClientDashboard_API.Services
 
             var reminderType = Enums.NotificationType.PendingPaymentCreatedAlert;
 
-            Enums.CommunicationType communicationType;
-
             var notificationMessage = NotificationMessageHelper.GetMessage(reminderType, trainer, client);
 
-            if (trainer.NotificationsEnabled && trainer.PhoneNumber is not null)
-            {
-                communicationType = Enums.CommunicationType.Sms;
-                messageService.SendSMSMessage(trainer, SENDER_PHONE_NUMBER!, notificationMessage);
-            }
-            else
-            {
-                communicationType = Enums.CommunicationType.InApp;
-            }
-            await unitOfWork.NotificationRepository.AddNotificationAsync(trainerId, clientId, notificationMessage, reminderType, communicationType, Enums.NotificationAudience.Trainer);
+            await unitOfWork.NotificationRepository.AddNotificationAsync(trainerId, clientId, notificationMessage, reminderType, Enums.CommunicationType.InApp, Enums.NotificationAudience.Trainer);
 
             if (!await unitOfWork.Complete())
             {
@@ -95,24 +68,11 @@ namespace ClientDashboard_API.Services
 
         public async Task<ApiResponseDto<string>> SendTrainerDailySessionSyncNoticeAsync(Trainer trainer, int syncedCount, DateTime date)
         {
-            var SENDER_PHONE_NUMBER = Environment.GetEnvironmentVariable("SENDER_PHONE_NUMBER");
-
             var reminderType = Enums.NotificationType.DailySessionSyncNotification;
-
-            Enums.CommunicationType communicationType;
 
             var notificationMessage = NotificationMessageHelper.GetDailySessionSyncMessage(syncedCount, date);
 
-            if (trainer.NotificationsEnabled && trainer.PhoneNumber is not null)
-            {
-                communicationType = Enums.CommunicationType.Sms;
-                messageService.SendSMSMessage(trainer, SENDER_PHONE_NUMBER!, notificationMessage);
-            }
-            else
-            {
-                communicationType = Enums.CommunicationType.InApp;
-            }
-            await unitOfWork.NotificationRepository.AddNotificationAsync(trainer.Id, null, notificationMessage, reminderType, communicationType, Enums.NotificationAudience.Trainer);
+            await unitOfWork.NotificationRepository.AddNotificationAsync(trainer.Id, null, notificationMessage, reminderType, Enums.CommunicationType.InApp, Enums.NotificationAudience.Trainer);
 
             if (!await unitOfWork.Complete())
             {
@@ -124,24 +84,11 @@ namespace ClientDashboard_API.Services
 
         public async Task<ApiResponseDto<string>> SendQuickAddTrainerReminderAsync(Trainer trainer, Client client, DateTime date)
         {
-            var SENDER_PHONE_NUMBER = Environment.GetEnvironmentVariable("SENDER_PHONE_NUMBER");
-
             var reminderType = Enums.NotificationType.QuickAddWorkoutReminder;
-
-            Enums.CommunicationType communicationType;
 
             var notificationMessage = NotificationMessageHelper.GetMessage(reminderType, trainer, client);
 
-            if (trainer.NotificationsEnabled && trainer.PhoneNumber is not null)
-            {
-                communicationType = Enums.CommunicationType.Sms;
-                messageService.SendSMSMessage(trainer, SENDER_PHONE_NUMBER!, notificationMessage);
-            }
-            else
-            {
-                communicationType = Enums.CommunicationType.InApp;
-            }
-            await unitOfWork.NotificationRepository.AddNotificationAsync(trainer.Id, null, notificationMessage, reminderType, communicationType, Enums.NotificationAudience.Trainer);
+            await unitOfWork.NotificationRepository.AddNotificationAsync(trainer.Id, null, notificationMessage, reminderType, Enums.CommunicationType.InApp, Enums.NotificationAudience.Trainer);
 
             if (!await unitOfWork.Complete())
             {
