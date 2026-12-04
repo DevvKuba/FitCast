@@ -1,8 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ToggleSwitch } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -13,7 +11,6 @@ import { ToggleButtonModule } from 'primeng/togglebutton';
 import { NotificationService } from '../services/notification.service';
 import { ClientService } from '../services/client.service';
 import { AccountService } from '../services/account.service';
-import { ToastService } from '../services/toast.service';
 import { NotificationResponseDto } from '../models/dtos/notification-response-dto';
 import { NotificationReadStatusDto } from '../models/dtos/notification-read-status-dto';
 import { NotificationType } from '../enums/notification-type';
@@ -21,7 +18,7 @@ import { UserRole } from '../enums/user-role';
 
 @Component({
   selector: 'app-notifications',
-  imports: [CommonModule, FormsModule, ToggleSwitch, TooltipModule, AutoCompleteModule, IconFieldModule, InputIconModule, InputTextModule, ButtonModule, TableModule, ToggleButtonModule],
+  imports: [CommonModule, FormsModule, AutoCompleteModule, IconFieldModule, InputIconModule, InputTextModule, ButtonModule, TableModule, ToggleButtonModule],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css'
 })
@@ -29,18 +26,15 @@ export class NotificationsComponent implements OnInit {
   notificationService = inject(NotificationService);
   clientService = inject(ClientService);
   accountService = inject(AccountService);
-  toastService = inject(ToastService);
 
   allNotifications: NotificationResponseDto[] = [];
   clients: { id: number, name: string }[] = [];
   selectedClient: { id: number, name: string } = { id: 0, name: '' };
   searchText: string = '';
-  smsNotificationsToggled: boolean | undefined;
   showAllNotifications: boolean = false;
 
   ngOnInit(): void {
     this.gatherAllUserNotifications();
-    this.gatherNotificationStatus();
   }
 
   isTrainer(): boolean {
@@ -97,14 +91,6 @@ export class NotificationsComponent implements OnInit {
     });
   }
 
-  gatherNotificationStatus() {
-    this.notificationService.gatherUserNotificationStatus().subscribe({
-      next: (response) => {
-        this.smsNotificationsToggled = response.data ?? false;
-      }
-    });
-  }
-
   gatherClientNames() {
     const trainerId = this.accountService.currentUser()?.id;
     if (!trainerId) return;
@@ -112,22 +98,6 @@ export class NotificationsComponent implements OnInit {
     this.clientService.gatherClientNames().subscribe({
       next: (response) => {
         this.clients = response;
-      }
-    });
-  }
-
-  onNotificationToggle(event: { checked: boolean }) {
-    this.smsNotificationsToggled = event.checked;
-    const statusInfo = {
-      notificationStatus: this.smsNotificationsToggled
-    }
-
-    this.notificationService.toggleUserSMSNotificationStatus(statusInfo).subscribe({
-      next: (response) => {
-        this.toastService.showSuccess('Notification setting updated', response.message);
-      },
-      error: (response) => {
-        this.toastService.showError("Couldn't update notification setting", response.error.message);
       }
     });
   }

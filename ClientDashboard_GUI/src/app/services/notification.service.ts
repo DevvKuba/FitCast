@@ -4,7 +4,6 @@ import { UserDto } from '../models/dtos/user-dto';
 import { environment } from '../environments/environment';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/api-response';
-import { NotificationSmsStatusDto } from '../models/dtos/notification-sms-status-dto';
 import { NotificationResponseDto } from '../models/dtos/notification-response-dto';
 import { NotificationReadStatusDto } from '../models/dtos/notification-read-status-dto';
 
@@ -24,16 +23,8 @@ export class NotificationService {
     })
   }
 
-  toggleUserSMSNotificationStatus(statusInfo: NotificationSmsStatusDto): Observable<any>{
-    return this.http.put(this.baseUrl + 'notification/changeNotificationStatus', statusInfo);
-  }
-
   markUserNotificationsAsRead(notifications: NotificationReadStatusDto) : Observable<any>{
     return this.http.put(this.baseUrl + 'notification/markNotificationsAsRead', notifications);
-  }
-
-  gatherUserNotificationStatus() : Observable<ApiResponse<boolean>> {
-    return this.http.get<ApiResponse<boolean>>(this.baseUrl + `notification/getNotificationStatus`);
   }
 
   gatherLatestUserNotifications() : Observable<ApiResponse<NotificationResponseDto[]>>{

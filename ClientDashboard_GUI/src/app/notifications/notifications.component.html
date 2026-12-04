@@ -10,17 +10,6 @@
 
     <!-- Controls -->
     <div class="bg-white border border-border-subtle rounded-lg p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <label for="sms-toggle" class="text-body-sm font-semibold text-on-surface">SMS Notifications</label>
-                <p-toggleswitch inputId="sms-toggle" [(ngModel)]="smsNotificationsToggled" (onChange)="onNotificationToggle($event)" />
-            </div>
-            <div class="flex items-center gap-3">
-                <label for="email-toggle" class="text-body-sm font-semibold text-on-surface-variant">Email Alerts</label>
-                <p-toggleswitch inputId="email-toggle" [disabled]="true" pTooltip="Coming soon" tooltipPosition="top" />
-            </div>
-        </div>
-
         <div class="flex flex-col sm:flex-row sm:items-center gap-3">
             @if(isTrainer()){
                 <p-autocomplete
