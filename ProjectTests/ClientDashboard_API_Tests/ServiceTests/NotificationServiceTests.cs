@@ -36,8 +36,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
@@ -111,8 +110,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
@@ -185,8 +183,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
@@ -211,8 +208,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
@@ -238,8 +234,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();
@@ -268,8 +263,7 @@ namespace ClientDashboard_API_Tests.ServiceTests
             {
                 FirstName = "john",
                 Surname = "doe",
-                Role = UserRole.Trainer,
-                NotificationsEnabled = false
+                Role = UserRole.Trainer
             };
             await _context.Trainer.AddAsync(trainer);
             await _unitOfWork.Complete();

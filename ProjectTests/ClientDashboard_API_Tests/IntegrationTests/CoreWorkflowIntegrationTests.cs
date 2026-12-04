@@ -35,7 +35,6 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 {
                     FirstName = "trainer-one",
                     Role = UserRole.Trainer,
-                    NotificationsEnabled = false,
                     DefaultCurrency = "£"
                 };
 

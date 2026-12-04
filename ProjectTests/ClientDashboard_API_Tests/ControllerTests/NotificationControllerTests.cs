@@ -55,7 +55,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
                 Email = "john@example.com",
                 PhoneNumber = "+1234567890",
                 PasswordHash = "hash123",
-                NotificationsEnabled = true,
 
             };
 
@@ -187,63 +186,6 @@ namespace ClientDashboard_API_Tests.ControllerTests
             Assert.NotNull(notification);
             Assert.Contains(client.FirstName, notification.Message);
             Assert.Contains("monthly sessions have come to an end", notification.Message);
-        }
-
-        [Fact]
-        public async Task TestGetUserNotificationStatusAsync_ReturnsCurrentUsersStatus()
-        {
-            var trainer = new Trainer { Role = UserRole.Trainer, FirstName = "John", Surname = "Doe", Email = "john@example.com", PhoneNumber = "+1234567890", PasswordHash = "hash123", NotificationsEnabled = true };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            var actionResult = await _notificationController.GetUserNotificationStatusAsync();
-            var okResult = actionResult.Result as ObjectResult;
-            var response = okResult?.Value as ApiResponseDto<bool>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.True(response.Data);
-        }
-
-        [Fact]
-        public async Task TestGetUserNotificationStatusAsync_ReturnsNotFoundForUnknownUser()
-        {
-            AuthenticateAsTrainer(999);
-            var actionResult = await _notificationController.GetUserNotificationStatusAsync();
-            var notFoundResult = actionResult.Result as NotFoundObjectResult;
-
-            Assert.NotNull(notFoundResult);
-        }
-
-        [Fact]
-        public async Task TestChangeUserNotificationStatusAsync_TogglesStatusForCurrentUserOnly()
-        {
-            var trainer = new Trainer { Role = UserRole.Trainer, FirstName = "John", Surname = "Doe", Email = "john@example.com", PhoneNumber = "+1234567890", PasswordHash = "hash123", NotificationsEnabled = false };
-            await _context.Trainer.AddAsync(trainer);
-            await _unitOfWork.Complete();
-
-            AuthenticateAsTrainer(trainer.Id);
-            var actionResult = await _notificationController.ChangeUserNotificationStatusAsync(new NotificationSmsStatusDto { NotificationStatus = true });
-            var okResult = actionResult.Result as ObjectResult;
-            var response = okResult?.Value as ApiResponseDto<string>;
-
-            Assert.NotNull(response);
-            Assert.True(response.Success);
-            Assert.Equal(NotificationMessages.NotificationsEnabled, response.Message);
-
-            var updatedTrainer = await _context.Trainer.FindAsync(trainer.Id);
-            Assert.True(updatedTrainer!.NotificationsEnabled);
-        }
-
-        [Fact]
-        public async Task TestChangeUserNotificationStatusAsync_ReturnsNotFoundForUnknownUser()
-        {
-            AuthenticateAsTrainer(999);
-            var actionResult = await _notificationController.ChangeUserNotificationStatusAsync(new NotificationSmsStatusDto { NotificationStatus = true });
-            var notFoundResult = actionResult.Result as NotFoundObjectResult;
-
-            Assert.NotNull(notFoundResult);
         }
 
         [Fact]

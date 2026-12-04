@@ -35,8 +35,7 @@ namespace ClientDashboard_API_Tests.IntegrationTests
                 var trainer = new Trainer
                 {
                     FirstName = "notify-trainer",
-                    Role = UserRole.Trainer,
-                    NotificationsEnabled = false
+                    Role = UserRole.Trainer
                 };
 
                 var client = new Client
