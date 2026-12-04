@@ -5,7 +5,6 @@ using ClientDashboard_API.Records;
 using ClientDashboard_API.Interfaces.Repositories;
 using FluentEmail.Core;
 using Microsoft.EntityFrameworkCore;
-using Twilio.Rest.Trunking.V1;
 
 namespace ClientDashboard_API.Data
 {

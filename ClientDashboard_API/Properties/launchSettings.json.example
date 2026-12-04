@@ -14,10 +14,7 @@
       "commandName": "Project",
       "launchUrl": "swagger",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "AUTH_TOKEN": "your-twilio-auth-token",
-        "ACCOUNT_SID": "your-twilio-account-sid",
-        "SENDER_PHONE_NUMBER": "+1234567890"
+        "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7217;http://localhost:5114"

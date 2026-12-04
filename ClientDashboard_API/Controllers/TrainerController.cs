@@ -12,9 +12,6 @@ using Microsoft.AspNetCore.Mvc;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices.Marshalling;
-using Twilio.Rest.Trunking.V1;
-using Twilio.TwiML.Voice;
-using Twilio.Types;
 
 namespace ClientDashboard_API.Controllers
 {

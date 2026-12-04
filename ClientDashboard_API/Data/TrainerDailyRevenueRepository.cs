@@ -5,8 +5,6 @@ using ClientDashboard_API.Interfaces.Repositories;
 using FluentEmail.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Twilio.Rest.Trunking.V1;
-using Twilio.TwiML.Fax;
 
 namespace ClientDashboard_API.Data
 {

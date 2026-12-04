@@ -1,6 +1,4 @@
-﻿using Twilio.Jwt.AccessToken;
-
-namespace ClientDashboard_API.Helpers
+﻿namespace ClientDashboard_API.Helpers
 {
     public abstract class TokenBase
     {
