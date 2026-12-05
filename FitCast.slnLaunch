@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "API + Angular",
+    "Projects": [
+      {
+        "Path": "FitCast.Api\\FitCast.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "FitCast.Web\\FitCast.Web.esproj",
+        "Action": "Start",
+        "DebugTarget": "ng serve (no browser)"
+      }
+    ]
+  }
+]

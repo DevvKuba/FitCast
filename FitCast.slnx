@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="FitCast.Api/FitCast.Api.csproj" />
+  <Project Path="FitCast.Web/FitCast.Web.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Folder Name="/Tests/">
+    <Project Path="ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj" />
+  </Folder>
+</Solution>
