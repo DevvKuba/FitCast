@@ -1,0 +1,309 @@
+using AutoMapper;
+using FitCast.Api.Data;
+using FitCast.Api.Dto_s;
+using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+using FitCast.Api.Enums;
+using FitCast.Api.Helpers;
+using FitCast.Api.Interfaces.Helpers;
+using Microsoft.EntityFrameworkCore;
+
+namespace FitCast.Api.Tests.RepositoryTests
+{
+    public class ClientRepositoryTests
+    {
+        private readonly DataContext _context;
+        private readonly ClientRepository _clientRepository;
+        private readonly UnitOfWork _unitOfWork;
+
+        public ClientRepositoryTests()
+        {
+            var testUnitOfWork = new TestUnitOfWork();
+            _context = testUnitOfWork.context;
+            _clientRepository = testUnitOfWork.clientRepository;
+            _unitOfWork = testUnitOfWork.unitOfWork;
+
+        }
+
+        [Fact]
+        public async Task TestAddingCorrectClientAsync()
+        {
+            var testClient = new Client { FirstName = "rob", CurrentBlockSession = 0, TotalBlockSessions = 8 };
+
+            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, trainerId: null);
+            await _unitOfWork.Complete();
+            var databaseClient = await _context.Client.FirstOrDefaultAsync();
+
+            Assert.Equal(databaseClient!.FirstName, testClient.FirstName);
+            Assert.Equal(databaseClient.CurrentBlockSession, testClient.CurrentBlockSession);
+            Assert.Equal(databaseClient.TotalBlockSessions, testClient.TotalBlockSessions);
+            Assert.Equal(databaseClient.Workouts.Count, testClient.Workouts.Count);
+        }
+
+        [Fact]
+        public async Task TestRemovingClientCorrectlyAsync()
+        {
+            await _clientRepository.AddNewClientUnderTrainerAsync(clientName: "Rob", blockSessions: 8, trainerId: null);
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            _clientRepository.RemoveClient(client!);
+            await _unitOfWork.Complete();
+
+            Assert.False(_context.Client.Any());
+        }
+
+        [Fact]
+        public async Task TestUpdateAddingClientCurrentSessionAsync()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClientSessions = 3;
+            _clientRepository.UpdateAddingClientCurrentSessionAsync(client!);
+
+            Assert.Equal(client!.CurrentBlockSession, updatedClientSessions);
+        }
+
+        [Fact]
+        public async Task TestUpdateAddingClientCurrentSessionNewBlockAsync()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 4, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClientSessions = 1;
+            _clientRepository.UpdateAddingClientCurrentSessionAsync(client!);
+
+            Assert.Equal(client!.CurrentBlockSession, updatedClientSessions);
+        }
+
+        [Fact]
+        public async Task TestUpdateDeletingClientCurrentSessionAsync()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClientSessions = 1;
+            _clientRepository.UpdateDeletingClientCurrentSession(client!);
+
+            Assert.Equal(client!.CurrentBlockSession, updatedClientSessions);
+        }
+
+        [Fact]
+        public async Task TestUpdateClientDetailsAsync_UpdatesTotalBlockSessions()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClient = new ClientUpdateDto
+            {
+                Id = client!.Id,
+                FirstName = client.FirstName,
+                IsActive = client.IsActive,
+                CurrentBlockSession = client.CurrentBlockSession,
+                TotalBlockSessions = 8
+            };
+
+            _clientRepository.UpdateClientDetailsAsync(client, updatedClient);
+            await _unitOfWork.Complete();
+
+            Assert.Equal(8, client.TotalBlockSessions);
+        }
+
+        [Fact]
+        public async Task TestUpdateClientDetailsAsync_UpdatesCurrentSession()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClient = new ClientUpdateDto
+            {
+                Id = client!.Id,
+                FirstName = client.FirstName,
+                IsActive = client.IsActive,
+                CurrentBlockSession = 4,
+                TotalBlockSessions = client.TotalBlockSessions.GetValueOrDefault()
+            };
+
+            _clientRepository.UpdateClientDetailsAsync(client, updatedClient);
+            await _unitOfWork.Complete();
+
+            Assert.Equal(4, client.CurrentBlockSession);
+        }
+
+        [Fact]
+        public async Task TestUpdateClientDetailsAsync_LowercasesTheSuppliedName()
+        {
+            // Every other write path that stores a client name lowercases it first
+            // (AddNewClientUnderTrainerAsync does clientName.ToLower()), and name-based
+            // lookups assume that invariant (GetClientByNameWithTrainerAsync
+            // both compare against clientName.ToLower()). UpdateClientDetailsAsync now lowercases
+            // the DTO's FirstName before mapping, keeping that invariant intact.
+            await _context.AddAsync(new Client { FirstName = "rob", IsActive = true, CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClient = new ClientUpdateDto
+            {
+                Id = client!.Id,
+                FirstName = "Robert",
+                IsActive = client.IsActive,
+                CurrentBlockSession = client.CurrentBlockSession,
+                TotalBlockSessions = client.TotalBlockSessions.GetValueOrDefault()
+            };
+
+            _clientRepository.UpdateClientDetailsAsync(client, updatedClient);
+            await _unitOfWork.Complete();
+
+            Assert.Equal("robert", client.FirstName);
+        }
+
+        [Fact]
+        public async Task TestGetAllTrainerClientDataAsync()
+        {
+            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
+            await _context.AddAsync(trainer);
+            await _unitOfWork.Complete();
+
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, TrainerId = trainer.Id, Workouts = [] });
+            await _context.AddAsync(new Client { FirstName = "mark", CurrentBlockSession = 1, TotalBlockSessions = 8, IsActive = false, TrainerId = trainer.Id, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var clients = await _clientRepository.GetTrainerClientDtosAsync(trainer.Id);
+
+            Assert.Equal(2, clients.Count);
+            Assert.Contains(clients, c => c.FirstName == "rob");
+            Assert.Contains(clients, c => c.FirstName == "mark");
+            Assert.True(clients[0].IsActive);
+        }
+
+        [Fact]
+        public async Task TestUpdateClientDetailsAsync_UpdatesNameActivityAndSessions()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, IsActive = true, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var updatedClient = new ClientUpdateDto
+            {
+                Id = client!.Id,
+                FirstName = "robert",
+                IsActive = false,
+                CurrentBlockSession = 3,
+                TotalBlockSessions = 6
+            };
+
+            _clientRepository.UpdateClientDetailsAsync(client, updatedClient);
+            await _unitOfWork.Complete();
+
+            Assert.Equal("robert", client.FirstName);
+            Assert.False(client.IsActive);
+            Assert.Equal(3, client.CurrentBlockSession);
+            Assert.Equal(6, client.TotalBlockSessions);
+        }
+
+        [Fact]
+        public void TestUpdateClientNotesTrimsAndReportsAChange()
+        {
+            var client = new Client { FirstName = "rob" };
+
+            var changed = _clientRepository.UpdateClientNotes(client, "  goal: 5k run  ");
+
+            Assert.True(changed);
+            Assert.Equal("goal: 5k run", client.Notes);
+        }
+
+        [Fact]
+        public void TestUpdateClientNotesStoresBlankNotesAsNull()
+        {
+            var client = new Client { FirstName = "rob", Notes = "old note" };
+
+            var changed = _clientRepository.UpdateClientNotes(client, "   ");
+
+            Assert.True(changed);
+            Assert.Null(client.Notes);
+        }
+
+        [Fact]
+        public void TestUpdateClientNotesReportsNoChangeForTheSameNotes()
+        {
+            var client = new Client { FirstName = "rob", Notes = "goal: 5k run" };
+
+            Assert.False(_clientRepository.UpdateClientNotes(client, "goal: 5k run "));
+        }
+
+        [Fact]
+        public async Task TestGetClientByIdAsync()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var expectedClient = await _context.Client.FirstOrDefaultAsync();
+            var client = await _clientRepository.GetClientByIdAsync(expectedClient!.Id);
+
+            Assert.NotNull(client);
+            Assert.Equal(expectedClient.Id, client.Id);
+            Assert.Equal("rob", client.FirstName);
+        }
+
+        [Fact]
+        public async Task TestGetClientByIdWithWorkoutsAsync()
+        {
+            await _context.AddAsync(new Client 
+            { 
+                FirstName = "rob", 
+                CurrentBlockSession = 2, 
+                TotalBlockSessions = 4, 
+                Workouts = [new Workout { ClientName = "rob", WorkoutTitle = "rob's workout"}] 
+            });
+
+            await _unitOfWork.Complete();
+
+            var expectedClient = await _context.Client.FirstOrDefaultAsync();
+            var client = await _clientRepository.GetClientByIdWithWorkoutsAsync(expectedClient!.Id);
+
+            Assert.NotNull(client);
+            Assert.Equal(expectedClient.Id, client.Id);
+            Assert.NotNull(client.Workouts);
+            Assert.Single(client.Workouts);
+        }
+
+        [Fact]
+        public async Task TestGetClientByIdWithTrainerAsync()
+        {
+            var trainer = new Trainer { FirstName = "john", Surname = "doe", Role = UserRole.Trainer };
+            await _context.AddAsync(trainer);
+            await _unitOfWork.Complete();
+
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 2, TotalBlockSessions = 4, TrainerId = trainer.Id, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var expectedClient = await _context.Client.FirstOrDefaultAsync();
+            var client = await _clientRepository.GetClientByIdWithTrainerAsync(expectedClient!.Id);
+
+            Assert.NotNull(client);
+            Assert.Equal(expectedClient.Id, client.Id);
+            Assert.NotNull(client.Trainer);
+            Assert.Equal("john", client.Trainer.FirstName);
+        }
+
+        [Fact]
+        public async Task TestUpdateDeletingClientCurrentSessionAtZeroAsync()
+        {
+            await _context.AddAsync(new Client { FirstName = "rob", CurrentBlockSession = 1, TotalBlockSessions = 4, Workouts = [] });
+            await _unitOfWork.Complete();
+
+            var client = await _context.Client.FirstOrDefaultAsync();
+            var expectedSession = 4;
+            _clientRepository.UpdateDeletingClientCurrentSession(client!);
+
+            Assert.Equal(expectedSession, client!.CurrentBlockSession);
+        }
+    }
+}
+

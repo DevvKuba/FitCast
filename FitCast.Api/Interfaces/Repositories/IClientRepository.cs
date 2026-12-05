@@ -1,0 +1,38 @@
+﻿using FitCast.Api.Dto_s;
+using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+
+namespace FitCast.Api.Interfaces.Repositories
+{
+    public interface IClientRepository
+    {
+        Task<List<ClientResponseDto>> GetTrainerClientDtosAsync(int trainerId);
+
+        Task<List<Client>> GetAllTrainerClientsIncludingSoftDeleteAsync(int trainerId);
+
+        Task<Client?> GetClientByIdAsync(int? id);
+
+        Task<Client?> GetClientByIdWithWorkoutsAsync(int id);
+
+        Task<Client?> GetClientByIdWithTrainerAsync(int id);
+
+        void UpdateClientDetailsAsync(Client client, ClientUpdateDto updatedClient);
+
+        bool UpdateClientNotes(Client client, string? notes);
+
+        void UpdateAddingClientCurrentSessionAsync(Client client);
+
+        void UpdateDeletingClientCurrentSession(Client client);
+
+        Task<Client?> AddNewClientUnderTrainerAsync(string clientName, int? blockSessions, int? trainerId);
+
+        Task<List<Client>> GetSoftDeletedClientsOlderThanAsync(DateTime cutoffDate);
+
+        void RemoveClient(Client client);
+
+        void RemoveClients(List<Client> clients);
+
+        void SoftDeleteClientAsync(Client client);
+
+    }
+}

@@ -1,0 +1,42 @@
+﻿using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+using FitCast.Api.Interfaces.Repositories;
+using FitCast.Api.Interfaces.Services;
+using FitCast.Api.Helpers.Messages;
+using FitCast.Api.Interfaces.Helpers;
+using System.Diagnostics.Contracts;
+
+namespace FitCast.Api.Services
+{
+    public class LoginService(IUnitOfWork unitOfWork, ITokenProvider tokenProvider, IPasswordHasher passwordHasher) : ILoginService
+    {
+        public async Task<ApiResponseDto<UserDto>> Handle(LoginDto loginDto)
+        {
+            var user = await unitOfWork.UserRepository.GetUserByEmailAsync(loginDto.Email);
+
+            if (user is null)
+            {
+                return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.InvalidCredentials, Success = false };
+            }
+
+            if (user is Trainer trainer && !trainer.EmailVerified)
+            {
+                return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.EmailNotVerified, Success = false };
+            }
+
+            bool verified = passwordHasher.Verify(loginDto.Password, user.PasswordHash!);
+
+            if (!verified)
+            {
+                return new ApiResponseDto<UserDto> { Data = null, Message = AccountMessages.InvalidCredentials, Success = false };
+            }
+
+            var token = tokenProvider.Create(user);
+
+            var userDto = new UserDto { FirstName = user.FirstName, Id = user.Id, Token = token, Role = user.Role };
+
+            return new ApiResponseDto<UserDto> { Data = userDto, Message = AccountMessages.LoggedIn, Success = true };
+        }
+
+    }
+}

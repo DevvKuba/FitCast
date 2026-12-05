@@ -4,17 +4,17 @@ on:
   pull_request:
     branches: [ master, develop ]
     paths:
-      - 'ClientDashboard_API/Controllers/**'
-      - 'ClientDashboard_API/Data/**'
-      - 'ClientDashboard_API/Services/**'
-      - 'ClientDashboard_API/Entities/**'
-      - 'ClientDashboard_API/Interfaces/**'
-      - 'ClientDashboard_API/Extensions/**'
-      - 'ClientDashboard_API/Dto_s/**'
+      - 'FitCast.Api/Controllers/**'
+      - 'FitCast.Api/Data/**'
+      - 'FitCast.Api/Services/**'
+      - 'FitCast.Api/Entities/**'
+      - 'FitCast.Api/Interfaces/**'
+      - 'FitCast.Api/Extensions/**'
+      - 'FitCast.Api/Dto_s/**'
       - 'ProjectTests/**'
       - '*.sln'
       - '**/*.csproj'
-      - 'ClientDashboard_API/appsettings*.json'
+      - 'FitCast.Api/appsettings*.json'
       - '.github/workflows/api-ci.yml'
   push:
     branches: [ master ]
@@ -49,14 +49,14 @@ jobs:
 
       - name: Restore dependencies
         run: |
-          dotnet restore ./ClientDashboard_API/ClientDashboard_API.csproj
-          dotnet restore ./ProjectTests/ClientDashboard_API_Tests/ClientDashboard_API_Tests.csproj
+          dotnet restore ./FitCast.Api/FitCast.Api.csproj
+          dotnet restore ./ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj
 
       - name: Build main project
-        run: dotnet build ./ClientDashboard_API/ClientDashboard_API.csproj --configuration Release --no-restore
+        run: dotnet build ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-restore
 
       - name: Run tests
-        run: dotnet test ./ProjectTests/ClientDashboard_API_Tests/ClientDashboard_API_Tests.csproj --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
+        run: dotnet test ./ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
 
       - name: Upload test results
         if: always()

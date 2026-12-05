@@ -1,0 +1,225 @@
+﻿using AutoMapper;
+using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+using FitCast.Api.Helpers;
+using FitCast.Api.Helpers.Messages;
+using FitCast.Api.Interfaces.Helpers;
+using FitCast.Api.Interfaces.Repositories;
+using FitCast.Api.Interfaces.Services;
+using FitCast.Api.ML.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices.Marshalling;
+
+namespace FitCast.Api.Controllers
+{
+    [Authorize(Roles = "Trainer")]
+    public class TrainerController(
+        IUnitOfWork unitOfWork,
+        IMapper mapper,
+        ITrainerFullMonthAnalyticsService fullMonthAnalyticsService,
+        ITrainerCurrentMonthAnalyticsService currentMonthAnalyticsService,
+        ICurrentUserAccessor currentUserAccessor,
+        ITrainerDependencyRemovalHelper trainerDependencyRemovalHelper
+        ) : BaseAPIController
+    {
+        /// <summary>
+        /// Trainer method allowing for the retrieval of a specific Trainer by id
+        /// </summary>
+        [HttpGet("retrieveTrainerById")]
+        public async Task<ActionResult<ApiResponseDto<TrainerProfileDto>>> RetrieveTrainerByIdAsync()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerProfileDtoAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<TrainerProfileDto> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            return Ok(new ApiResponseDto<TrainerProfileDto> { Data = trainer, Message = TrainerMessages.ProfileLoaded, Success = true });
+        }
+
+        /// <summary>
+        /// Trainer method allowing assignment of client under them
+        /// </summary>
+        [HttpPut("updateTrainerProfileDetails")]
+        public async Task<ActionResult<ApiResponseDto<string>>> UpdateTrainerProfileAsync([FromBody] TrainerUpdateDto updatedTrainerProfile)
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            if (!SupportedTimeZones.IsSupported(updatedTrainerProfile.TimeZoneId))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.SupportedTimeZoneRequired, Success = false });
+            }
+
+            // captured before mapping, as the mapper overwrites the trainer's TimeZoneId
+            var previousTimeZoneId = trainer.TimeZoneId;
+
+            unitOfWork.TrainerRepository.UpdateTrainerProfileDetailsAsync(trainer, updatedTrainerProfile);
+
+            if (previousTimeZoneId != updatedTrainerProfile.TimeZoneId)
+            {
+                // series store local clock time so need no change, already booked slots are UTC and are shifted to keep their clock time
+                var oldZone = TimeZoneInfo.FindSystemTimeZoneById(previousTimeZoneId);
+                var newZone = TimeZoneInfo.FindSystemTimeZoneById(updatedTrainerProfile.TimeZoneId);
+
+                await unitOfWork.BookedSessionSlotRepository.UpdateFutureScheduledSlotsToTimeZoneAsync(trainer.Id, oldZone, newZone, DateTime.UtcNow);
+            }
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ProfileUpdateFailed, Success = false });
+            }
+            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.ProfileUpdated, Success = true });
+        }
+
+        /// <summary>
+        /// Trainer method updating a Workout Retrieval Api Key, along with the toggle status of AutoRetrival
+        /// </summary>
+        [HttpPut("updateTrainerPaymentSetting")]
+        public async Task<ActionResult<ApiResponseDto<string>>> UpdateTrainerPaymentSettingAsync([FromQuery] bool enabled)
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            if(trainer.DefaultCurrency == null || trainer.AverageSessionPrice == null)
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentNeedsPricing, Success = false });
+            }
+
+            unitOfWork.TrainerRepository.UpdateTrainerPaymentSettingAsync(trainer, enabled);
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentSettingUpdateFailed, Success = false });
+            }
+            return Ok(new ApiResponseDto<string> { Data = null, Message = TrainerMessages.AutoPaymentSettingUpdated, Success = true });
+
+        }
+
+        //summary>
+        /// Trainer method to retrieve a trainer's Auto Payment Setting status
+        /// </summary>
+        [HttpGet("getAutoPaymentSettingStatus")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> GetAutoPaymentSettingStatusAsync()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            return Ok(new ApiResponseDto<bool> { Data = trainer.AutoPaymentSetting, Message = TrainerMessages.AutoPaymentSettingLoaded, Success = true });
+        }
+
+        [HttpGet("getTrainerCurrentMonthsAnalytics")]
+        public async Task<ActionResult<ApiResponseDto<CurrentMonthTrainerAnalyticsDto>>> GetCurrentMonthAnalytics()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> {Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
+            var firstDayOfMonth = new DateOnly(trainerToday.Year, trainerToday.Month, 1);
+
+            var monthWorkouts = await unitOfWork.WorkoutRepository.GetTrainerWorkoutsBetweenDatesIgnoringQueryFiltersAsync(trainer.Id, firstDayOfMonth, trainerToday);
+            var monthSnapshots = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, trainerToday.Month, trainerToday.Year);
+            var activeClients = await unitOfWork.TrainerRepository.GetTrainerActiveClientsAsync(trainer);
+            var paymentTotals = await unitOfWork.PaymentRepository.GetTrainerPaymentTotalsForMonthAsync(trainer.Id, trainerToday.Month, trainerToday.Year);
+
+            var currentMonthsRevenueRecords = CurrentMonthRecordsHelper.BuildLiveRecords(trainer.Id, firstDayOfMonth, trainerToday, monthWorkouts,
+                monthSnapshots, activeClients.Count, trainer.AverageSessionPrice ?? 0m);
+
+            var currentMonthAnalytics = currentMonthAnalyticsService.GetCurrentMonthsAnalyticMetrics(currentMonthsRevenueRecords);
+            currentMonthAnalytics.CollectedRevenue = paymentTotals.Collected;
+            currentMonthAnalytics.OutstandingRevenue = paymentTotals.Outstanding;
+
+            var lastMonth = trainerToday.AddMonths(-1);
+            var lastMonthRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, lastMonth.Month, lastMonth.Year);
+            currentMonthAnalytics.Comparison = MonthComparisonHelper.CompareMonthToDate(currentMonthsRevenueRecords, lastMonthRecords);
+
+            return Ok(new ApiResponseDto<CurrentMonthTrainerAnalyticsDto> { Data = currentMonthAnalytics, Message = TrainerMessages.AnalyticsLoaded, Success = true });
+        }
+
+        [HttpGet("getTrainerSpecificMonthAnalytics")]
+        public async Task<ActionResult<ApiResponseDto<CompleteMonthTrainerAnalyticsDto>>> GetSpecificMonthsAnalytics(int month, int year)
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer == null) return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+
+            var monthRevenueRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, month, year);
+
+            if (monthRevenueRecords.Count == 0)
+            {
+                return NotFound(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = null, Message = TrainerMessages.NoAnalyticsForMonth, Success = false });
+            }
+
+            var monthAnalytics = fullMonthAnalyticsService.GetAllAnalyticMetrics(monthRevenueRecords);
+
+            var paymentTotals = await unitOfWork.PaymentRepository.GetTrainerPaymentTotalsForMonthAsync(trainer.Id, month, year);
+            monthAnalytics.CollectedRevenue = paymentTotals.Collected;
+            monthAnalytics.OutstandingRevenue = paymentTotals.Outstanding;
+
+            var previousMonth = new DateOnly(year, month, 1).AddMonths(-1);
+            var previousMonthRecords = await unitOfWork.TrainerDailyRevenueRepository.GetSpecificFullMonthRecordsAsync(trainer.Id, previousMonth.Month, previousMonth.Year);
+            monthAnalytics.Comparison = MonthComparisonHelper.CompareWithPreviousMonth(monthRevenueRecords, previousMonthRecords);
+
+            return Ok(new ApiResponseDto<CompleteMonthTrainerAnalyticsDto> { Data = monthAnalytics, Message = TrainerMessages.AnalyticsLoaded, Success = true });
+        }
+
+        /// <summary>
+        /// Trainer method listing the past months that have analytics, for the month picker
+        /// </summary>
+        [HttpGet("getTrainerAnalyticsMonths")]
+        public async Task<ActionResult<ApiResponseDto<List<AnalyticsMonthDto>>>> GetTrainerAnalyticsMonthsAsync()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer == null) return NotFound(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+
+            var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
+            var firstDayOfCurrentMonth = new DateOnly(trainerToday.Year, trainerToday.Month, 1);
+            var recordedMonths = await unitOfWork.TrainerDailyRevenueRepository.GetRecordedMonthsBeforeAsync(trainer.Id, firstDayOfCurrentMonth);
+
+            return Ok(new ApiResponseDto<List<AnalyticsMonthDto>> { Data = recordedMonths, Message = TrainerMessages.AnalyticsMonthsLoaded, Success = true });
+        }
+
+        [HttpDelete("deleteTrainer")]
+        public async Task<ActionResult<ApiResponseDto<bool>>> DeleteTrainerAsync()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<bool> { Data = false, Message = CommonMessages.UserNotFound, Success = false });
+            }
+
+            await trainerDependencyRemovalHelper.RemoveAllTrainerAssociatedDependenciesAsync(trainer);
+
+            unitOfWork.TrainerRepository.DeleteTrainer(trainer);
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<bool> { Data = false, Message = TrainerMessages.AccountDeleteFailed, Success = false });
+            }
+            return Ok(new ApiResponseDto<bool> { Data = true, Message = TrainerMessages.AccountDeleted, Success = true });
+        }
+
+    }
+}

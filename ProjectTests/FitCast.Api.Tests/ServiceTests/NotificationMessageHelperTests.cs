@@ -1,0 +1,366 @@
+using AutoMapper;
+using FitCast.Api.Data;
+using FitCast.Api.Dto_s;
+using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+using FitCast.Api.Enums;
+using FitCast.Api.Helpers;
+using FitCast.Api.Interfaces.Helpers;
+using FitCast.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+
+namespace FitCast.Api.Tests.ServiceTests
+{
+    public class NotificationMessageHelperTests
+    {
+
+        public NotificationMessageHelperTests()
+        {
+            // Set culture to en-GB to match production environment
+            var cultureInfo = new CultureInfo("en-GB");
+            CultureInfo.DefaultThreadCurrentCulture = cultureInfo;
+            CultureInfo.DefaultThreadCurrentUICulture = cultureInfo;
+        }
+
+        [Fact]
+        public void TestGetMessageReturnsTrainerBlockCompletionReminderCorrectly()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "john",
+                Surname = "doe",
+                Email = "john.doe@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client = new Client
+            {
+                FirstName = "alice"
+            };
+
+            // Act
+            var message = NotificationMessageHelper.GetMessage(
+                NotificationType.TrainerBlockCompletionReminder,
+                trainer,
+                client
+            );
+
+            // Assert
+            Assert.NotNull(message);
+            Assert.Contains("alice's monthly sessions have come to an end", message);
+            Assert.Contains("remember to message them in regards of a new monthly payment", message);
+        }
+
+        [Fact]
+        public void TestGetMessageReturnsPendingPaymentCreatedAlertCorrectly()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "charlie",
+                Surname = "brown",
+                Email = "charlie.brown@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client = new Client
+            {
+                FirstName = "david",
+                TotalBlockSessions = 8
+            };
+
+            // Act
+            var message = NotificationMessageHelper.GetMessage(
+                NotificationType.PendingPaymentCreatedAlert,
+                trainer,
+                client
+            );
+
+            // Assert
+            Assert.NotNull(message);
+            Assert.Contains("Pending payment for a block of 8 sessions", message);
+            Assert.Contains("created for david", message);
+        }
+
+        [Fact]
+        public void TestGetMessageUsesClientNameInMessagesCorrectly()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "eve",
+                Surname = "wilson",
+                Email = "eve.wilson@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client = new Client
+            {
+                FirstName = "Maximilian",
+                TotalBlockSessions = 10
+            };
+
+            // Act
+            var trainerMessage = NotificationMessageHelper.GetMessage(
+                NotificationType.TrainerBlockCompletionReminder,
+                trainer,
+                client
+            );
+            var quickAddMessage = NotificationMessageHelper.GetMessage(
+                NotificationType.QuickAddWorkoutReminder,
+                trainer,
+                client
+            );
+            var paymentMessage = NotificationMessageHelper.GetMessage(
+                NotificationType.PendingPaymentCreatedAlert,
+                trainer,
+                client
+            );
+
+            // Assert
+            Assert.Contains("Maximilian", trainerMessage);
+            Assert.Contains("Maximilian", quickAddMessage);
+            Assert.Contains("Maximilian", paymentMessage);
+        }
+
+        [Fact]
+        public void TestGetMessageThrowsArgumentExceptionForInvalidNotificationType()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "frank",
+                Surname = "garcia",
+                Email = "frank.garcia@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client = new Client
+            {
+                FirstName = "grace"
+            };
+
+            // Act & Assert
+            var exception = Assert.Throws<ArgumentException>(() =>
+                NotificationMessageHelper.GetMessage(
+                    (NotificationType)999, // Invalid type
+                    trainer,
+                    client
+                )
+            );
+
+            Assert.Contains("No message template found for notification type", exception.Message);
+        }
+
+        [Fact]
+        public void TestGetMessageIncludesTotalBlockSessionsInPendingPaymentAlert()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "henry",
+                Surname = "davis",
+                Email = "henry.davis@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client1 = new Client
+            {
+                FirstName = "iris",
+                TotalBlockSessions = 5
+            };
+
+            var client2 = new Client
+            {
+                FirstName = "jack",
+                TotalBlockSessions = 20
+            };
+
+            // Act
+            var message1 = NotificationMessageHelper.GetMessage(
+                NotificationType.PendingPaymentCreatedAlert,
+                trainer,
+                client1
+            );
+            var message2 = NotificationMessageHelper.GetMessage(
+                NotificationType.PendingPaymentCreatedAlert,
+                trainer,
+                client2
+            );
+
+            // Assert
+            Assert.Contains("5 sessions", message1);
+            Assert.Contains("20 sessions", message2);
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageReturnsCorrectMessageForOneSession()
+        {
+            // Arrange
+            var date = new DateTime(2025, 3, 10, 9, 15, 0);
+
+            // Act
+            var message = NotificationMessageHelper.GetDailySessionSyncMessage(1, date);
+
+            // Assert
+            Assert.Contains("1 completed session from Sunday the 9th was logged as a workout", message);
+            Assert.Contains("Sunday", message); // March 9, 2025 (date - 1 day)
+            Assert.Contains("9th", message);
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageReturnsCorrectMessageForMultipleSessions()
+        {
+            // Arrange
+            var date = new DateTime(2025, 3, 22, 18, 45, 0);
+
+            // Act
+            var message = NotificationMessageHelper.GetDailySessionSyncMessage(5, date);
+
+            // Assert
+            Assert.Contains("5 completed sessions from Friday the 21st were logged as workouts", message);
+            Assert.Contains("Friday", message); // March 21, 2025 (date - 1 day)
+            Assert.Contains("21st", message);
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageFormatsOrdinalDaysCorrectly()
+        {
+            // Ordinal reflects the PREVIOUS day (date - 1), so each date is the day after the suffix under test
+            var date1 = new DateTime(2025, 1, 2, 12, 0, 0);   // previous day: 1st
+            var date2 = new DateTime(2025, 1, 3, 12, 0, 0);   // previous day: 2nd
+            var date3 = new DateTime(2025, 1, 4, 12, 0, 0);   // previous day: 3rd
+            var date4 = new DateTime(2025, 1, 5, 12, 0, 0);   // previous day: 4th
+            var date21 = new DateTime(2025, 1, 22, 12, 0, 0); // previous day: 21st
+            var date22 = new DateTime(2025, 1, 23, 12, 0, 0); // previous day: 22nd
+            var date23 = new DateTime(2025, 1, 24, 12, 0, 0); // previous day: 23rd
+            var date31 = new DateTime(2025, 4, 1, 12, 0, 0);  // previous day: March 31st (boundary)
+
+            var message1 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date1);
+            var message2 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date2);
+            var message3 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date3);
+            var message4 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date4);
+            var message21 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date21);
+            var message22 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date22);
+            var message23 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date23);
+            var message31 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date31);
+
+            Assert.Contains("1st", message1);
+            Assert.Contains("2nd", message2);
+            Assert.Contains("3rd", message3);
+            Assert.Contains("4th", message4);
+            Assert.Contains("21st", message21);
+            Assert.Contains("22nd", message22);
+            Assert.Contains("23rd", message23);
+            Assert.Contains("31st", message31);
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageHandlesLargeSessionCount()
+        {
+            // Arrange
+            var date = new DateTime(2025, 12, 25, 15, 30, 0);
+
+            // Act
+            var message = NotificationMessageHelper.GetDailySessionSyncMessage(100, date);
+
+            // Assert
+            Assert.Contains("100 completed sessions", message);
+            Assert.Contains("Wednesday", message); // December 24, 2025 (date - 1 day)
+            Assert.Contains("24th", message);       // previous day's ordinal
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageSubtractsOneDayCorrectly()
+        {
+            // Arrange - Test that date.AddDays(-1) is used correctly across a month boundary
+            var date = new DateTime(2025, 4, 1, 10, 0, 0); // April 1st
+
+            // Act
+            var message = NotificationMessageHelper.GetDailySessionSyncMessage(3, date);
+
+            // Assert
+            Assert.Contains("Monday", message); // March 31, 2025 (date - 1 day)
+            Assert.Contains("31st", message);   // previous day's ordinal, not the original date
+        }
+
+        [Fact]
+        public void TestGetMessageHandlesNullTotalBlockSessionsInPendingPaymentAlert()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "kate",
+                Surname = "anderson",
+                Email = "kate.anderson@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client = new Client
+            {
+                FirstName = "leo",
+                TotalBlockSessions = null // Null sessions
+            };
+
+            // Act
+            var message = NotificationMessageHelper.GetMessage(
+                NotificationType.PendingPaymentCreatedAlert,
+                trainer,
+                client
+            );
+
+            // Assert
+            Assert.NotNull(message);
+            Assert.Contains("Pending payment for a block of", message);
+            Assert.Contains("sessions", message);
+            // Should still work even with null (C# will convert null to empty string in interpolation)
+        }
+
+        [Fact]
+        public void TestGetMessageWorksWithDifferentClientNamesIncludingSpecialCharacters()
+        {
+            // Arrange
+            var trainer = new Trainer
+            {
+                FirstName = "mike",
+                Surname = "davis",
+                Email = "mike.davis@example.com",
+                Role = UserRole.Trainer
+            };
+
+            var client1 = new Client { FirstName = "O'Brien" };
+            var client2 = new Client { FirstName = "José" };
+            var client3 = new Client { FirstName = "Anne-Marie" };
+
+            // Act
+            var message1 = NotificationMessageHelper.GetMessage(NotificationType.TrainerBlockCompletionReminder, trainer, client1);
+            var message2 = NotificationMessageHelper.GetMessage(NotificationType.QuickAddWorkoutReminder, trainer, client2);
+            var message3 = NotificationMessageHelper.GetMessage(NotificationType.TrainerBlockCompletionReminder, trainer, client3);
+
+            // Assert
+            Assert.Contains("O'Brien", message1);
+            Assert.Contains("José", message2);
+            Assert.Contains("Anne-Marie", message3);
+        }
+
+        [Fact]
+        public void TestGetDailySessionSyncMessageHandlesEdgeCaseDaysOfMonth()
+        {
+            // Test days 11-19 which all use "th"
+            var date11 = new DateTime(2025, 5, 11, 12, 0, 0);
+            var date12 = new DateTime(2025, 5, 12, 12, 0, 0);
+            var date13 = new DateTime(2025, 5, 13, 12, 0, 0);
+
+            var message11 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date11);
+            var message12 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date12);
+            var message13 = NotificationMessageHelper.GetDailySessionSyncMessage(1, date13);
+
+            Assert.Contains("10th", message11);
+            Assert.Contains("11th", message12);
+            Assert.Contains("12th", message13);
+        }
+    }
+}
+

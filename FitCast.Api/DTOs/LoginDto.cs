@@ -1,0 +1,14 @@
+﻿using FitCast.Api.Enums;
+using System.ComponentModel.DataAnnotations;
+
+namespace FitCast.Api.DTOs
+{
+    public class LoginDto
+    {
+        [Required(ErrorMessage = "Email must be provided")]
+        public required string Email { get; set; }
+
+        [Required(ErrorMessage = "Password must be provided")]
+        public required string Password { get; set; }
+    }
+}

@@ -1,0 +1,278 @@
+﻿using AutoMapper;
+using FitCast.Api.Authorization;
+using FitCast.Api.DTOs;
+using FitCast.Api.Entities;
+using FitCast.Api.Enums;
+using FitCast.Api.Interfaces.Repositories;
+using FitCast.Api.Interfaces.Services;
+using FitCast.Api.Helpers;
+using FitCast.Api.Helpers.Messages;
+using FitCast.Api.Interfaces.Helpers;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+
+namespace FitCast.Api.Controllers
+{
+    [Authorize]
+    public class WorkoutController(
+        IUnitOfWork unitOfWork,
+        INotificationService notificationService,
+        IClientBlockTerminationHelper clientBlockTerminator,
+        IMapper mapper,
+        IAuthorizationService authorizationService,
+        ICurrentUserAccessor currentUserAccessor
+        ) : BaseAPIController
+    {
+        /// <summary>
+        /// Workout request for the retrieval of paginated workoutsb
+        /// </summary>
+        [Authorize(Roles = "Trainer")]
+        [HttpGet("GetTrainerWorkouts")]
+        public async Task<ActionResult<ApiResponseDto<List<WorkoutResponseDto>>>> GetWorkoutsAsync()
+        {
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            var workouts = await unitOfWork.WorkoutRepository.GetTrainerWorkoutDtosAsync(trainer.Id);
+
+            if (!workouts.Any())
+            {
+                return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = [], Message = WorkoutMessages.NoWorkoutsFound, Success = true });
+            }
+
+            return Ok(new ApiResponseDto<List<WorkoutResponseDto>> { Data = workouts, Message = WorkoutMessages.WorkoutsLoaded, Success = true });
+        }
+
+        /// <summary>
+        /// Workout request for manually adding a workout for a specific client
+        /// </summary>
+        [Authorize(Roles = "Trainer")]
+        [HttpPost("Manual/NewWorkout")]
+        public async Task<ActionResult<ApiResponseDto<string>>> AddNewManualClientWorkoutAsync([FromBody] WorkoutAddDto newWorkout)
+        {
+            var client = await unitOfWork.ClientRepository.GetClientByIdWithTrainerAsync(newWorkout.ClientId);
+            if (client is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
+            }
+
+            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
+            if (!authResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToAdd, Success = false });
+            }
+
+            if (client.Trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientsTrainerNotFound(client.FirstName), Success = false });
+            }
+
+            var trainerZone = TimeZoneInfo.FindSystemTimeZoneById(client.Trainer.TimeZoneId);
+            var startUtc = newWorkout.StartDateTime;
+            var sessionDate = WorkoutSessionTimeHelper.GetSessionDate(startUtc, trainerZone);
+
+            if (WorkoutSessionTimeHelper.IsInFuture(startUtc, DateTime.UtcNow))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.FutureSession, Success = false });
+            }
+
+            var trainerToday = TrainerLocalDateHelper.GetToday(client.Trainer.TimeZoneId, DateTime.UtcNow);
+            if (WorkoutEditWindowHelper.IsLocked(sessionDate, trainerToday))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
+            }
+
+            var slot = await unitOfWork.BookedSessionSlotRepository.AddSyncedSlotAsync(client.Trainer.Id, client.Id, newWorkout.WorkoutTitle, startUtc, startUtc.AddMinutes(newWorkout.Duration));
+
+            unitOfWork.ClientRepository.UpdateAddingClientCurrentSessionAsync(client);
+            await unitOfWork.WorkoutRepository.AddSyncedWorkoutAsync(client, slot, sessionDate);
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.AddFailed, Success = false });
+            }
+
+            if (client.CurrentBlockSession == client.TotalBlockSessions)
+            {
+                await clientBlockTerminator.CreateAllAdequateEntityReminderAsync(client);
+            }
+
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Added(client.FirstName), Success = true });
+
+        }
+
+        [Authorize(Roles = "Trainer")]
+        [HttpPost("quickAddWorkout")]
+        public async Task<ActionResult<ApiResponseDto<string?>>> QuickAddClientWorkoutAsync([FromQuery] int clientId)
+        {
+            var client = await unitOfWork.ClientRepository.GetClientByIdWithTrainerAsync(clientId);
+
+            if (client is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
+            }
+
+            var authResult = await authorizationService.AuthorizeAsync(User, client, new ResourceOwnerRequirement());
+            if (!authResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToAdd, Success = false });
+            }
+
+            if(client.Trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientsTrainerNotFound(client.FirstName), Success = false });
+
+            }
+
+            var trainerZone = TimeZoneInfo.FindSystemTimeZoneById(client.Trainer.TimeZoneId);
+            var nowUtc = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(nowUtc, trainerZone));
+
+            var averageWorkoutMinutes = await unitOfWork.WorkoutRepository.GetTrainerAverageWorkoutDurationSinceAsync(client.Trainer.Id, today.AddDays(-QuickAddSessionHelper.AverageLookbackDays));
+            var endUtc = QuickAddSessionHelper.GetSessionEndUtc(nowUtc);
+            var startUtc = endUtc.AddMinutes(-QuickAddSessionHelper.GetSessionMinutes(averageWorkoutMinutes));
+            var sessionDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(startUtc, trainerZone));
+
+            var slot = await unitOfWork.BookedSessionSlotRepository.AddSyncedSlotAsync(client.Trainer.Id, client.Id, QuickAddSessionHelper.SessionTitle, startUtc, endUtc);
+
+            unitOfWork.ClientRepository.UpdateAddingClientCurrentSessionAsync(client);
+            await unitOfWork.WorkoutRepository.AddSyncedWorkoutAsync(client, slot, sessionDate);
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.QuickAddFailed, Success = false });
+            }
+
+            if (client.CurrentBlockSession == client.TotalBlockSessions)
+            {
+                await clientBlockTerminator.CreateAllAdequateEntityReminderAsync(client);
+            }
+
+            await notificationService.SendQuickAddTrainerReminderAsync(client.Trainer!, client, DateTime.UtcNow);
+
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.QuickAdded(client.FirstName), Success = true });
+        }
+
+        /// <summary>
+        /// Workout request for updating an existing workout for a specific client
+        /// </summary>
+        [Authorize(Roles = "Trainer")]
+        [HttpPut("updateWorkout")]
+        public async Task<ActionResult<ApiResponseDto<string>>> UpdateWorkoutDetailsAsync([FromBody] WorkoutUpdateDto newWorkoutInfo)
+        {
+            var workout = await unitOfWork.WorkoutRepository.GetWorkoutByIdWithClientAsync(newWorkoutInfo.Id);
+
+            if (workout is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.WorkoutNotFound, Success = false });
+            }
+
+            var authResult = await authorizationService.AuthorizeAsync(User, workout, new ResourceOwnerRequirement());
+            if (!authResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToUpdate, Success = false });
+            }
+
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            var trainerZone = TimeZoneInfo.FindSystemTimeZoneById(trainer.TimeZoneId);
+            var startUtc = newWorkoutInfo.StartDateTime;
+            var sessionDate = WorkoutSessionTimeHelper.GetSessionDate(startUtc, trainerZone);
+
+            if (WorkoutSessionTimeHelper.IsInFuture(startUtc, DateTime.UtcNow))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.FutureSession, Success = false });
+            }
+
+            var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
+            if (WorkoutEditWindowHelper.IsLocked(workout.SessionDate, trainerToday) || WorkoutEditWindowHelper.IsLocked(sessionDate, trainerToday))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
+            }
+
+            unitOfWork.WorkoutRepository.UpdateWorkout(workout, newWorkoutInfo.WorkoutTitle, sessionDate, newWorkoutInfo.Duration, startUtc);
+
+            if (workout.BookedSessionSlotId.HasValue)
+            {
+                var linkedSlot = await unitOfWork.BookedSessionSlotRepository.GetTrainerBookedSessionSlotByIdAsync(trainer.Id, workout.BookedSessionSlotId.Value);
+                if (linkedSlot is not null)
+                {
+                    unitOfWork.BookedSessionSlotRepository.UpdateSyncedSlotFromWorkout(linkedSlot, newWorkoutInfo.WorkoutTitle, startUtc, startUtc.AddMinutes(newWorkoutInfo.Duration));
+                }
+            }
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.UpdateFailed, Success = false });
+            }
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Updated(workout.WorkoutTitle), Success = true });
+
+
+        }
+
+        /// <summary>
+        /// Workout request for removing a specific workout via client name & date
+        /// </summary>
+        [Authorize(Roles = "Trainer")]
+        [HttpDelete("DeleteWorkout")]
+        public async Task<ActionResult<ApiResponseDto<string>>> DeleteWorkoutAsync([FromQuery] int workoutId)
+        {
+            var workout = await unitOfWork.WorkoutRepository.GetWorkoutByIdWithClientAsync(workoutId);
+
+            if (workout is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.WorkoutNotFound, Success = false });
+            }
+
+            var authResult = await authorizationService.AuthorizeAsync(User, workout, new ResourceOwnerRequirement());
+            if (!authResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.NotAuthorisedToRemove, Success = false });
+            }
+
+            if (workout.Client is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.ClientNotFound, Success = false });
+            }
+
+            var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(currentUserAccessor.GetUserId());
+            if (trainer is null)
+            {
+                return NotFound(new ApiResponseDto<string> { Data = null, Message = CommonMessages.TrainerNotFound, Success = false });
+            }
+
+            var trainerToday = TrainerLocalDateHelper.GetToday(trainer.TimeZoneId, DateTime.UtcNow);
+            if (WorkoutEditWindowHelper.IsLocked(workout.SessionDate, trainerToday))
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.LockedWorkout, Success = false });
+            }
+
+            if (workout.BookedSessionSlotId is not null)
+            {
+                // cancelled rather than reset to scheduled, so the nightly sync never counts it again
+                var syncedSlot = await unitOfWork.BookedSessionSlotRepository.GetTrainerBookedSessionSlotByIdAsync(currentUserAccessor.GetUserId(), workout.BookedSessionSlotId.Value);
+                if (syncedSlot is not null)
+                {
+                    syncedSlot.Status = SessionStatus.Cancelled;
+                }
+            }
+
+            unitOfWork.WorkoutRepository.RemoveWorkout(workout);
+            unitOfWork.ClientRepository.UpdateDeletingClientCurrentSession(workout.Client);
+
+            if (!await unitOfWork.Complete())
+            {
+                return BadRequest(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.RemoveFailed, Success = false });
+            }
+            return Ok(new ApiResponseDto<string> { Data = null, Message = WorkoutMessages.Removed(workout.WorkoutTitle), Success = true });
+        }
+    }
+}
