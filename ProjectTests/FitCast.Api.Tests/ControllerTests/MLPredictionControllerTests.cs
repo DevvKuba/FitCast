@@ -13,7 +13,6 @@ using FitCast.Api.ML.Interfaces;
 using FitCast.Api.ML.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -83,9 +82,7 @@ namespace FitCast.Api.Tests.ControllerTests
             _mlPredictionController = new MLPredictionController(
                 _predictionService,
                 _trainingService,
-                NullLogger<MLPredictionController>.Instance,
                 _unitOfWork,
-                _webHostEnvironment,
                 currentUserAccessor);
             TestAuthHelpers.AttachHttpContext(_mlPredictionController, _httpContextAccessor);
         }
@@ -171,67 +168,6 @@ namespace FitCast.Api.Tests.ControllerTests
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result.Result);
             var response = Assert.IsType<ApiResponseDto<PredictionResultDto>>(badRequestResult.Value);
             Assert.False(response.Success);
-        }
-
-        [Fact]
-        public async Task GenerateDummyDataAsync_ReturnsOk_InDevelopmentEnvironmentAsync()
-        {
-            var trainerId = await AddTrainerAsync();
-
-            var result = await _mlPredictionController.GenerateDummyDataAsync(trainerId, numberOfMonths: 3);
-
-            var okResult = Assert.IsType<OkObjectResult>(result.Result);
-            var response = Assert.IsType<ApiResponseDto<DummyDataSummaryDto>>(okResult.Value);
-            Assert.True(response.Success);
-            Assert.NotNull(response.Data);
-            Assert.True(response.Data.RecordsGenerated > 80); // 3 months ≈ 90 days
-
-            var persistedCount = await _context.TrainerDailyRevenue.CountAsync(r => r.TrainerId == trainerId);
-            Assert.Equal(response.Data.RecordsGenerated, persistedCount);
-        }
-
-        [Fact]
-        public async Task GenerateDummyDataAsync_ReturnsBadRequest_WhenTrainerNotFoundAsync()
-        {
-            var invalidTrainerId = 999;
-
-            var result = await _mlPredictionController.GenerateDummyDataAsync(invalidTrainerId, numberOfMonths: 3);
-
-            var notFoundResult = Assert.IsType<NotFoundObjectResult>(result.Result);
-            var response = Assert.IsType<ApiResponseDto<DummyDataSummaryDto>>(notFoundResult.Value);
-            Assert.False(response.Success);
-            Assert.Contains($"Trainer {invalidTrainerId} not found", response.Message);
-        }
-
-        [Fact]
-        public async Task GenerateDummyDataAsync_GeneratesConsistentRevenuePatternAsync()
-        {
-            var trainerId = await AddTrainerAsync();
-
-            var result = await _mlPredictionController.GenerateDummyDataAsync(trainerId, numberOfMonths: 6);
-
-            var okResult = Assert.IsType<OkObjectResult>(result.Result);
-            var response = Assert.IsType<ApiResponseDto<DummyDataSummaryDto>>(okResult.Value);
-
-            Assert.True(response.Success);
-            Assert.True(response.Data!.TotalRevenue > 0);
-            Assert.True(response.Data.AverageMonthlyRevenue > 0);
-        }
-
-        [Fact]
-        public async Task GenerateDummyDataAsync_ReplacesExistingDataAsync()
-        {
-            var trainerId = await AddTrainerAsync();
-
-            // Generate first batch
-            await _mlPredictionController.GenerateDummyDataAsync(trainerId, numberOfMonths: 2);
-            var countAfterFirst = await _context.TrainerDailyRevenue.CountAsync(r => r.TrainerId == trainerId);
-
-            // Generate second batch (should replace)
-            await _mlPredictionController.GenerateDummyDataAsync(trainerId, numberOfMonths: 4);
-            var countAfterSecond = await _context.TrainerDailyRevenue.CountAsync(r => r.TrainerId == trainerId);
-
-            Assert.True(countAfterSecond > countAfterFirst);
         }
 
         private async Task<int> AddTrainerAsync()
