@@ -9,6 +9,8 @@ namespace FitCast.Api.Helpers.Messages
 
         public const string UserNotFound = "Account not found.";
 
+        public const string TooManyRequests = "Too many attempts. Please wait a few minutes and try again.";
+
         public static string ClientsTrainerNotFound(string clientName)
         {
             return $"{DisplayName(clientName)}'s trainer couldn't be found.";

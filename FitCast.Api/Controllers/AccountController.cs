@@ -8,6 +8,7 @@ using FitCast.Api.Interfaces.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Reflection.Metadata.Ecma335;
 
 namespace FitCast.Api.Controllers
@@ -22,6 +23,7 @@ namespace FitCast.Api.Controllers
         IVerifyEmail verifyEmail) : BaseAPIController
     {
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Email)]
         [HttpPost("register")]
         public async Task<ActionResult<ApiResponseDto<string>>> Register([FromBody] RegisterDto registerInfo)
         {
@@ -35,6 +37,7 @@ namespace FitCast.Api.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         [HttpPost("login")]
         public async Task<ActionResult<ApiResponseDto<UserDto>>> Login([FromBody] LoginDto loginInfo)
         {
@@ -51,6 +54,7 @@ namespace FitCast.Api.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         [HttpGet("verify-email/{rawStringToken}", Name = "VerifyEmail")]
         public async Task<ActionResult<ApiResponseDto<string>>> VerifyEmailVerificationTokenAsync(string rawStringToken)
         {
@@ -73,6 +77,7 @@ namespace FitCast.Api.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Email)]
         [HttpPost("resendVerificationEmail")]
         public async Task<ActionResult<ApiResponseDto<string>>> ResendEmailVerificationForTrainerAsync([FromQuery] string userEmail)
         {
@@ -94,6 +99,7 @@ namespace FitCast.Api.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Email)]
         [HttpPost("sendPasswordResetEmail")]
         public async Task<ActionResult<ApiResponseDto<string>>> SendPasswordResetEmailForUserAsync([FromQuery] string userEmail)
         {
@@ -111,6 +117,7 @@ namespace FitCast.Api.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         [HttpPut("changeUserPassword")]
         public async Task<ActionResult<ApiResponseDto<string>>> ChangeUserPasswordAsync([FromBody] PasswordResetDto passwordResetDetails)
         {

@@ -29,6 +29,8 @@ namespace FitCast.Api
 
             builder.Services.AddApplicationServices(builder.Configuration, builder.Environment);
 
+            builder.Services.AddAccountRateLimiting(builder.Environment);
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowSelectiveOrigins", b =>
@@ -276,6 +278,8 @@ namespace FitCast.Api
             });
             app.UseHttpsRedirection();
             app.UseCors("AllowSelectiveOrigins");
+
+            app.UseRateLimiter();
 
             app.UseExceptionHandler();
 
