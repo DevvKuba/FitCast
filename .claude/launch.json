@@ -4,7 +4,7 @@
     {
       "name": "fitcast-gui",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "ClientDashboard_GUI", "run", "start", "--", "--port", "4300"],
+      "runtimeArgs": ["--prefix", "FitCast.Web", "run", "start", "--", "--port", "4300"],
       "port": 4300
     }
   ]

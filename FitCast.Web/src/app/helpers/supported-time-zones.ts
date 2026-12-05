@@ -1,4 +1,4 @@
-// Mirrors ClientDashboard_API/Helpers/SupportedTimeZones.cs - keep both lists in sync.
+// Mirrors FitCast.Api/Helpers/SupportedTimeZones.cs - keep both lists in sync.
 // The API rejects any time zone that isn't in its list.
 
 export interface TimeZoneOption {

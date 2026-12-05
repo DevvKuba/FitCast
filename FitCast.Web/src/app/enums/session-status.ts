@@ -1,4 +1,4 @@
-// Mirrors ClientDashboard_API/Enums/SessionStatus.cs (sent as numbers)
+// Mirrors FitCast.Api/Enums/SessionStatus.cs (sent as numbers)
 export enum SessionStatus {
   Scheduled = 0,
   Completed = 1,
