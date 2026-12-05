@@ -1,4 +1,4 @@
-# ClientDashboard Application
+# FitCast
 FitCast is a predictive fitness and business intelligence platform that unifies training data, client management, and financial insights for personal trainers while supporting their clients
 The platform was built with .NET 9 and Angular 19.
 
@@ -21,9 +21,9 @@ https://fitcast.uk/
 
 ```powershell
 # Backend configuration
-Copy-Item ClientDashboard_API/appsettings.Development.json.example ClientDashboard_API/appsettings.Development.json
-Copy-Item ClientDashboard_API/Properties/launchSettings.json.example ClientDashboard_API/Properties/launchSettings.json
-Copy-Item ProjectTests/ClientDashboard_API_Tests/Properties/launchSettings.json.example ProjectTests/ClientDashboard_API_Tests/Properties/launchSettings.json
+Copy-Item FitCast.Api/appsettings.Development.json.example FitCast.Api/appsettings.Development.json
+Copy-Item FitCast.Api/Properties/launchSettings.json.example FitCast.Api/Properties/launchSettings.json
+Copy-Item ProjectTests/FitCast.Api.Tests/Properties/launchSettings.json.example ProjectTests/FitCast.Api.Tests/Properties/launchSettings.json
 
 # Docker configuration
 Copy-Item docker-compose.yml.example docker-compose.yml
@@ -77,14 +77,14 @@ Wait ~10 seconds for SQL Server to fully initialize.
 #### 5. Run Database Migrations
 
 ```powershell
-cd ClientDashboard_API
+cd FitCast.Api
 dotnet ef database update
 ```
 
 #### 6. Run the Backend API
 
 ```powershell
-cd ClientDashboard_API
+cd FitCast.Api
 dotnet run
 ```
 
@@ -93,7 +93,7 @@ The API will be available at: `https://localhost:7217`
 #### 7. Run the Frontend (Angular)
 
 ```powershell
-cd ClientDashboard_GUI
+cd FitCast.Web
 npm install
 npm start
 ```
@@ -121,6 +121,6 @@ The frontend will be available at: `http://localhost:4200`
 ## Running Tests
 
 ```powershell
-cd ProjectTests/ClientDashboard_API_Tests
+cd ProjectTests/FitCast.Api.Tests
 dotnet test
 ```
