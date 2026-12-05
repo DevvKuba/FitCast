@@ -1,5 +1,4 @@
 ﻿using FitCast.Api.DTOs;
-using FitCast.Api.Entities.ML.NET_Training_Entities;
 using FitCast.Api.Interfaces.Helpers;
 using FitCast.Api.Interfaces.Repositories;
 using FitCast.Api.ML.Helpers;
@@ -14,9 +13,7 @@ namespace FitCast.Api.Controllers
     public class MLPredictionController(
         IMLPredictionService predictionService,
         IMLModelTrainingService trainingService,
-        ILogger<MLPredictionController> logger,
         IUnitOfWork unitOfWork,
-        IWebHostEnvironment environment,
         ICurrentUserAccessor currentUserAccessor
         ) : BaseAPIController
     {
@@ -99,75 +96,6 @@ namespace FitCast.Api.Controllers
             catch (InvalidOperationException ex)
             {
                 return BadRequest(new ApiResponseDto<ModelMetrics>{ Data = null, Message = ex.Message, Success = false });
-            }
-        }
-
-
-        [HttpPost("generateDummyData")] // Remove / comment out eventually
-        [AllowAnonymous]
-        public async Task<ActionResult<ApiResponseDto<DummyDataSummaryDto>>> GenerateDummyDataAsync([FromQuery] int trainerId,[FromQuery] int numberOfMonths = 12)
-        {
-            if (!environment.IsDevelopment())
-            {
-                return BadRequest(new ApiResponseDto<DummyDataSummaryDto>{ Data = null, Message = "Dummy data generation only allowed in Development environment", Success = false });
-            }
-
-            try
-            {
-                var trainer = await unitOfWork.TrainerRepository.GetTrainerByIdAsync(trainerId);
-                if (trainer == null)
-                {
-                    return NotFound(new ApiResponseDto<DummyDataSummaryDto>{ Data = null, Message = $"Trainer {trainerId} not found", Success = false });
-                }
-
-                // Delete existing dummy data for this trainer (optional - clean slate)
-                var existingRecords = await unitOfWork.TrainerDailyRevenueRepository
-                    .GetAllRevenueRecordsForTrainerAsync(trainerId);
-
-                if (existingRecords.Any())
-                {
-                    logger.LogWarning("Trainer {TrainerId} already has {Count} records. These will be replaced.",
-                        trainerId, existingRecords.Count);
-                    await unitOfWork.TrainerDailyRevenueRepository.ResetTrainerDailyRevenueRecordsAsync(trainerId);
-                    await unitOfWork.Complete();
-                    
-                }
-
-                // Generate data based on scenario
-                List<TrainerDailyRevenue> dummyData = DummyDataGenerator.GenerateRealisticRevenueData(trainerId, numberOfMonths);
-
-                // Inject into database
-                foreach (var record in dummyData)
-                {
-                    await unitOfWork.TrainerDailyRevenueRepository.AddTrainerDailyRevenueRecordAsync(record);
-                }
-
-                if (!await unitOfWork.Complete())
-                {
-                    return BadRequest(new ApiResponseDto<DummyDataSummaryDto>{ Data = null, Message = "Failed to save dummy data", Success = false });
-                }
-
-                // Calculate summary statistics
-                var summary = new DummyDataSummaryDto
-                {
-                    TrainerId = trainerId,
-                    TrainerName = trainer.FirstName,
-                    RecordsGenerated = dummyData.Count,
-                    DateRange = $"{dummyData.First().AsOfDate} to {dummyData.Last().AsOfDate}",
-                    TotalRevenue = dummyData.Sum(r => r.RevenueToday),
-                    AverageMonthlyRevenue = dummyData.GroupBy(r => new { r.AsOfDate.Year, r.AsOfDate.Month })
-                        .Average(g => g.Sum(r => r.RevenueToday)),
-                    StartingActiveClients = dummyData.First().ActiveClients,
-                    EndingActiveClients = dummyData.Last().ActiveClients,
-                    Scenario = "realistic"
-                };
-
-                return Ok(new ApiResponseDto<DummyDataSummaryDto>{ Data = summary, Message = $"Generated {dummyData.Count} days of dummy data for Trainer {trainerId}", Success = true });
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to generate dummy data for Trainer {TrainerId}", trainerId);
-                return BadRequest(new ApiResponseDto<DummyDataSummaryDto>{ Data = null, Message = $"Error: {ex.Message}", Success = false });
             }
         }
     }

@@ -169,11 +169,5 @@ namespace FitCast.Api.Data
             await context.TrainerDailyRevenue.AddAsync(trainerInfo);
         }
 
-        public async Task ResetTrainerDailyRevenueRecordsAsync(int trainerId)
-        {
-            var trainerRevenueRecords = await context.TrainerDailyRevenue.Where(r => r.TrainerId == trainerId).ToListAsync();
-            context.RemoveRange(trainerRevenueRecords);
-        }
-
     }
 }

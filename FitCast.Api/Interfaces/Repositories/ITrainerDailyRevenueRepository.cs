@@ -32,7 +32,5 @@ namespace FitCast.Api.Interfaces.Repositories
         Task AddTrainerDailyRevenueDtoRecordAsync(TrainerDailyRevenueDto trainerInfo);
 
         Task AddTrainerDailyRevenueRecordAsync(TrainerDailyRevenue trainerInfo);
-
-        Task ResetTrainerDailyRevenueRecordsAsync(int trainerId);
     }
 }
