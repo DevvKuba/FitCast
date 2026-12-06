@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeNavbarComponent } from "../home-navbar/home-navbar.component";
-import { CommonModule } from '@angular/common';
 import { ChartModule } from 'primeng/chart';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -44,7 +43,7 @@ interface SamplePayment {
 
 @Component({
   selector: 'app-home',
-  imports: [HomeNavbarComponent, CommonModule, ChartModule, CardModule, TableModule, TagModule, AvatarModule, RouterLink],
+  imports: [HomeNavbarComponent, ChartModule, CardModule, TableModule, TagModule, AvatarModule, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })

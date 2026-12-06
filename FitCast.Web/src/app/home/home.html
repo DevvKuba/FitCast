@@ -10,17 +10,19 @@
 
   <!-- Feature Grid -->
   <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    <p-card *ngFor="let feature of platformFeatures" styleClass="border border-border-subtle shadow-none rounded-xl">
-      <div class="flex items-start gap-4">
-        <div class="p-3 rounded-full bg-surface-container-low text-primary">
-          <i class="pi {{feature.icon}} text-2xl"></i>
+    @for (feature of platformFeatures; track feature) {
+      <p-card styleClass="border border-border-subtle shadow-none rounded-xl">
+        <div class="flex items-start gap-4">
+          <div class="p-3 rounded-full bg-surface-container-low text-primary">
+            <i class="pi {{feature.icon}} text-2xl"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold text-on-surface text-lg">{{feature.title}}</h3>
+            <p class="text-sm text-on-surface-variant mt-1">{{feature.description}}</p>
+          </div>
         </div>
-        <div>
-          <h3 class="font-semibold text-on-surface text-lg">{{feature.title}}</h3>
-          <p class="text-sm text-on-surface-variant mt-1">{{feature.description}}</p>
-        </div>
-      </div>
-    </p-card>
+      </p-card>
+    }
   </section>
 
   <!-- Analytics Overview -->
