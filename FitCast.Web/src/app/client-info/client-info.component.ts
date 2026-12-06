@@ -288,7 +288,7 @@ export class ClientInfoComponent implements OnInit {
     })
   }
 
-  getActivities(isActive : boolean) : string {
+  getActivities(isActive : boolean) : 'success' | 'danger' {
     return isActive ? 'success' : 'danger';
   }
 

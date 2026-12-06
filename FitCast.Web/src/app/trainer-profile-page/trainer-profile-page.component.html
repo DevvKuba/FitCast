@@ -45,7 +45,7 @@
                 
                 <div class="field-group">
                     <label for="defaultCurrency">Default Currency</label>
-                    <p-dropdown 
+                    <p-select 
                         id="defaultCurrency"
                         formControlName="defaultCurrency"
                         name="defaultCurrency"
@@ -54,12 +54,12 @@
                         optionValue="code"
                         placeholder="Select currency"
                         [showClear]="true">
-                    </p-dropdown>
+                    </p-select>
                 </div>
                 
                 <div class="field-group">
                     <label for="timeZoneId">Time Zone</label>
-                    <p-dropdown
+                    <p-select
                         id="timeZoneId"
                         formControlName="timeZoneId"
                         name="timeZoneId"
@@ -69,7 +69,7 @@
                         [filter]="true"
                         filterBy="label"
                         placeholder="Select time zone">
-                    </p-dropdown>
+                    </p-select>
                     <small>Changing this keeps upcoming sessions at the same clock time in your new time zone.</small>
                 </div>
 

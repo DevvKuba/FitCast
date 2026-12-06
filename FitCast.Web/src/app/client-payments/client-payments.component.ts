@@ -273,7 +273,7 @@ export class ClientPaymentsComponent implements OnInit {
     "session block. Further setting to a 'Pending' status for you to adjust, confirm or delete";
   }
 
-   getActivities(isConfirmed : boolean) : string {
+   getActivities(isConfirmed : boolean) : 'success' | 'info' {
     return isConfirmed ? 'success' : 'info';
   }
 

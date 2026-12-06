@@ -5,7 +5,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { FieldsetModule } from 'primeng/fieldset';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { AccountService } from '../services/account.service';
 import { TrainerService } from '../services/trainer.service';
@@ -29,7 +29,7 @@ interface Currency {
     ButtonModule,
     FieldsetModule,
     InputNumberModule,
-    DropdownModule,
+    SelectModule,
     ToggleSwitch,
     ReactiveFormsModule,
     SpinnerComponent

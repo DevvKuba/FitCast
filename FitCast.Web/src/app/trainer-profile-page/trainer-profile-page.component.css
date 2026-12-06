@@ -91,25 +91,25 @@ input[pInputText]:hover {
   border-color: #d1d5db;
 }
 
- /* PrimeNG Dropdown styling */
-::ng-deep .p-dropdown {
+ /* PrimeNG Select styling */
+::ng-deep .p-select {
   width: 100% ;
   border: 2px solid #e5e7eb ;
   border-radius: 8px ;
 } 
 
 
-::ng-deep .p-dropdown:not(.p-disabled).p-focus {
+::ng-deep .p-select:not(.p-disabled).p-focus {
   outline: none ;
   border-color: #94a3b8 ;
   box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.15) ;
 }
 
-::ng-deep .p-dropdown .p-dropdown-trigger {
+::ng-deep .p-select .p-select-dropdown {
   color: #6b7280 ;
 }
 
-::ng-deep .p-dropdown .p-dropdown-label {
+::ng-deep .p-select .p-select-label {
   padding: 0.75rem 1rem ;
   font-size: 1rem ;
 }
