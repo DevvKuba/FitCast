@@ -80,8 +80,26 @@ jobs:
         run: dotnet publish ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-build --output '${{ env.AZURE_WEBAPP_PACKAGE_PATH }}'
 
       - name: Deployment to Azure App Service
+        id: deploy
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
           package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+      - name: Wait for the site to start
+        run: |
+          # The app answers only after startup migrations finish; a 301 is its own redirect to the custom domain
+          url="${{ steps.deploy.outputs.webapp-url }}"
+          sleep 30
+          for attempt in $(seq 1 20); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+            echo "Attempt $attempt: HTTP $status"
+            if [ "$status" = "200" ] || [ "$status" = "301" ]; then
+              echo "Site is up."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Site did not start within about 7 minutes. Check the log stream for a stuck migration."
+          exit 1
