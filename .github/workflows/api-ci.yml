@@ -1,21 +1,6 @@
 name: API CI
 
 on:
-  pull_request:
-    branches: [ master, develop ]
-    paths:
-      - 'FitCast.Api/Controllers/**'
-      - 'FitCast.Api/Data/**'
-      - 'FitCast.Api/Services/**'
-      - 'FitCast.Api/Entities/**'
-      - 'FitCast.Api/Interfaces/**'
-      - 'FitCast.Api/Extensions/**'
-      - 'FitCast.Api/DTOs/**'
-      - 'ProjectTests/**'
-      - '*.slnx'
-      - '**/*.csproj'
-      - 'FitCast.Api/appsettings*.json'
-      - '.github/workflows/api-ci.yml'
   push:
     branches: [ master ]
   workflow_dispatch:
@@ -55,10 +40,16 @@ jobs:
       - name: Build main project
         run: dotnet build ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-restore
 
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.*
+
+      - name: Check for model changes without a migration
+        run: dotnet ef migrations has-pending-model-changes --project ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-build
+
       - name: Run tests
         run: dotnet test ./ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
 
-      - name: Upload test results
+      - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -66,10 +57,3 @@ jobs:
           path: |
             **/TestResults/*.trx
             **/TestResults/*/coverage.cobertura.xml
-
-      - name: Upload coverage reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-reports
-          path: '**/TestResults/*/coverage.cobertura.xml'
