@@ -5,6 +5,10 @@ on:
   #   branches:
   #   - master
 
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 env:
   AZURE_WEBAPP_NAME: fitcast-app
   AZURE_WEBAPP_PACKAGE_PATH: "./publish"
@@ -12,14 +16,43 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Force UK culture for consistent date parsing, matching CI
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: false
+      LC_ALL: en_GB.UTF-8
+      LANG: en_GB.UTF-8
 
     steps:
       - uses: actions/checkout@v4
-  
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore .NET Dependencies
+        run: |
+          dotnet restore ./FitCast.Api/FitCast.Api.csproj
+          dotnet restore ./ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj
+
+      - name: Build .NET API
+        run: dotnet build ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-restore
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.*
+
+      - name: Check for model changes without a migration
+        run: dotnet ef migrations has-pending-model-changes --project ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-build
+
+      - name: Run tests
+        run: dotnet test ./ProjectTests/FitCast.Api.Tests/FitCast.Api.Tests.csproj --configuration Release --no-restore
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: './FitCast.Web/package-lock.json'
 
@@ -30,17 +63,6 @@ jobs:
       - name: Build Angular application for production
         working-directory: ./FitCast.Web
         run: npm run build
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Restore .NET Dependencies
-        run: dotnet restore ./FitCast.Api/FitCast.Api.csproj
-
-      - name: Build .NET API
-        run: dotnet build ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-restore
 
       - name: Copy Angular build to API wwwroot
         run: |
@@ -58,7 +80,7 @@ jobs:
         run: dotnet publish ./FitCast.Api/FitCast.Api.csproj --configuration Release --no-build --output '${{ env.AZURE_WEBAPP_PACKAGE_PATH }}'
 
       - name: Deployment to Azure App Service
-        uses: azure/webapps-deploy@v2
+        uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
