@@ -2,6 +2,8 @@ import { Component, effect, inject } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Avatar } from 'primeng/avatar';
+import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 import { LoginComponent } from '../login/login.component';
 import { AccountService } from '../services/account.service';
 import { DrawerModule } from 'primeng/drawer';
@@ -14,7 +16,7 @@ import { NotificationReadStatusDto } from '../models/dtos/notification-read-stat
 
 @Component({
   selector: 'app-navbar',
-  imports: [Menu, Avatar, DrawerModule, NotificationToggleComponent, OverlayBadgeModule],
+  imports: [Menu, Avatar, ButtonModule, TooltipModule, DrawerModule, NotificationToggleComponent, OverlayBadgeModule],
   providers: [LoginComponent],
   templateUrl: './user-navbar.html',
   styleUrl: './user-navbar.css'
@@ -94,18 +96,22 @@ export class UserNavbar{
         ];
         this.accountMenuItems = [
             {
-                label: 'Home',
+                label: 'Profile',
+                routerLink: '/trainer-profile',
+                icon: 'pi pi-user'
+            },
+            {
+                label: 'Home page',
                 routerLink: '/',
                 icon: 'pi pi-home'
             },
             {
-                label: 'Profile',
-                routerLink: '/trainer-profile',
-                icon: 'pi pi-user-edit'
+                separator: true
             },
             {
-                label: 'Logout',
+                label: 'Sign out',
                 icon: 'pi pi-sign-out',
+                styleClass: 'menu-item-danger',
                 command: () => this.loginComponent.userLogout(this.loginComponent.storageItem)
             },
         ]
@@ -114,13 +120,17 @@ export class UserNavbar{
             this.sidebarItems = [];
             this.accountMenuItems = [
                 {
-                label: 'Home',
+                label: 'Home page',
                 routerLink: '/',
                 icon: 'pi pi-home'
             },
             {
-                label: 'Logout',
+                separator: true
+            },
+            {
+                label: 'Sign out',
                 icon: 'pi pi-sign-out',
+                styleClass: 'menu-item-danger',
                 command: () => this.loginComponent.userLogout(this.loginComponent.storageItem)
             },
             ];

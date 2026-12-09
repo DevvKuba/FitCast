@@ -195,6 +195,21 @@ export const FitCastPreset = definePreset(Aura, {
         }
       }
     },
+    menu: {
+      list: {
+        padding: '0.25rem',
+        gap: '2px'
+      },
+      item: {
+        padding: '0.5rem 0.75rem',
+        borderRadius: '{border.radius.sm}',
+        focusBackground: '{surface.50}',
+        color: '{text.color}',
+        icon: {
+          color: '{text.muted.color}'
+        }
+      }
+    },
     tag: {
       root: {
         fontSize: '0.75rem',

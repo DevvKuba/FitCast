@@ -1,24 +1,24 @@
-:host ::ng-deep .p-menu {
+:host ::ng-deep .sidebar-menu.p-menu {
   background: transparent;
   border: none;
   padding: 0;
 }
 
-:host ::ng-deep .p-menu-list {
+:host ::ng-deep .sidebar-menu .p-menu-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-:host ::ng-deep .p-menu-item-content {
+:host ::ng-deep .sidebar-menu .p-menu-item-content {
   border-radius: var(--radius-lg);
 }
 
-:host ::ng-deep .p-menu-item-link {
+:host ::ng-deep .sidebar-menu .p-menu-item-link {
   padding: 0.75rem 1rem;
   gap: 0.75rem;
 }
 
-:host ::ng-deep .p-menu-item:not(.p-disabled) .p-menu-item-content:hover {
+:host ::ng-deep .sidebar-menu .p-menu-item:not(.p-disabled) .p-menu-item-content:hover {
   background: var(--color-surface-container);
 }

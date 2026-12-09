@@ -156,3 +156,11 @@ body {
   justify-content: center;
   align-items: center;
 }
+
+/* Destructive item in a p-menu, e.g. Sign out: set with styleClass on the MenuItem. */
+.menu-item-danger {
+  --p-menu-item-color: var(--p-status-danger-color);
+  --p-menu-item-focus-color: var(--p-status-danger-color);
+  --p-menu-item-icon-color: var(--p-status-danger-color);
+  --p-menu-item-icon-focus-color: var(--p-status-danger-color);
+}
