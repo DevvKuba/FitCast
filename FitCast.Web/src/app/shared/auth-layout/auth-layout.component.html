@@ -1,10 +1,7 @@
 <div class="min-h-screen flex bg-surface-card text-ink">
 
   <section class="hidden lg:flex w-[560px] shrink-0 flex-col gap-6 bg-nav-bg px-14 py-12 text-white lg:sticky lg:top-0 lg:h-screen">
-    <div class="flex items-center gap-3">
-      <img src="assets/images/fitcast-mark-on-dark.svg" alt="" class="w-[34px] h-[34px]" />
-      <span class="text-[22px] font-bold tracking-[-0.02em]">Fit<span class="text-primary-on-dark">Cast</span></span>
-    </div>
+    <app-logo [markSize]="34" [onDark]="true" />
 
     <div class="mt-auto flex flex-col gap-4">
       <p class="m-0 text-[36px] leading-[1.15] font-bold tracking-[-0.02em]">Run your coaching business from one calm dashboard.</p>
@@ -20,10 +17,7 @@
 
   <section class="flex-1 flex items-center justify-center p-6 sm:p-12">
     <div class="w-full max-w-[400px] flex flex-col gap-5">
-      <div class="lg:hidden flex items-center gap-2.5">
-        <img src="assets/images/fitcast-icon.svg" alt="" class="w-7 h-7" />
-        <span class="text-lg font-bold tracking-[-0.02em]">Fit<span class="text-primary">Cast</span></span>
-      </div>
+      <app-logo class="lg:hidden" [markSize]="28" />
       <ng-content />
     </div>
   </section>
