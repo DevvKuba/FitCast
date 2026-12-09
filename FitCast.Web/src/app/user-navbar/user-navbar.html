@@ -1,6 +1,6 @@
 @if(accountService.currentUser()){
 
-    <p-drawer header="Latest Notifications" [(visible)]="notificationVisibility" position="right" styleClass="!w-full sm:!w-[400px]">
+    <p-drawer header="Latest notifications" [(visible)]="notificationVisibility" position="right" styleClass="!w-full sm:!w-[440px]">
         <app-notification-toggle [latestNotifications]="latestNotifications" (viewAllClicked)="onViewAllNotifications()"></app-notification-toggle>
     </p-drawer>
 

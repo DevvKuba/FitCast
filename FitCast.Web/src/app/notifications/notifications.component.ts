@@ -7,7 +7,9 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { ToggleButtonModule } from 'primeng/togglebutton';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TagModule } from 'primeng/tag';
+import { SelectItem } from 'primeng/api';
 import { NotificationService } from '../services/notification.service';
 import { ClientService } from '../services/client.service';
 import { AccountService } from '../services/account.service';
@@ -15,10 +17,13 @@ import { NotificationResponseDto } from '../models/dtos/notification-response-dt
 import { NotificationReadStatusDto } from '../models/dtos/notification-read-status-dto';
 import { NotificationType } from '../enums/notification-type';
 import { UserRole } from '../enums/user-role';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-notifications',
-  imports: [CommonModule, FormsModule, AutoCompleteModule, IconFieldModule, InputIconModule, InputTextModule, ButtonModule, TableModule, ToggleButtonModule],
+  imports: [CommonModule, FormsModule, AutoCompleteModule, IconFieldModule, InputIconModule, InputTextModule, ButtonModule, TableModule,
+    SelectButtonModule, TagModule, PageHeaderComponent, EmptyStateComponent],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css'
 })
@@ -32,6 +37,11 @@ export class NotificationsComponent implements OnInit {
   selectedClient: { id: number, name: string } = { id: 0, name: '' };
   searchText: string = '';
   showAllNotifications: boolean = false;
+
+  viewOptions: SelectItem[] = [
+    { label: 'Recent', value: false },
+    { label: 'All', value: true }
+  ];
 
   ngOnInit(): void {
     this.gatherAllUserNotifications();

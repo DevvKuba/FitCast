@@ -1,106 +1,99 @@
-<div class="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
+<div class="p-4 sm:p-6 lg:p-7 max-w-[1440px] mx-auto flex flex-col gap-5">
 
-    <!-- Page header -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <span class="text-label-caps font-label-caps text-primary uppercase tracking-widest mb-2 block">Management</span>
-            <h2 class="text-display-lg font-display-lg text-slate-navy">Alerts</h2>
-        </div>
-    </div>
+    <app-page-header title="Notifications" subtitle="Reminders and updates sent to you through FitCast.">
+        <p-selectbutton [options]="viewOptions" [(ngModel)]="showAllNotifications" [allowEmpty]="false"
+            optionLabel="label" optionValue="value" ariaLabel="Notifications shown" />
+    </app-page-header>
 
-    <!-- Controls -->
-    <div class="bg-white border border-border-subtle rounded-lg p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-            @if(isTrainer()){
-                <p-autocomplete
-                    [appendTo]="'body'"
-                    [(ngModel)]="selectedClient"
-                    [dropdown]="true"
-                    [suggestions]="clients"
-                    optionLabel="name"
-                    (onDropdownClick)="gatherClientNames()"
-                    placeholder="Filter by client"
-                    styleClass="w-full sm:w-64" />
-            }
-            <p-iconfield iconPosition="left" styleClass="w-full sm:w-72">
-                <p-inputicon>
-                    <i class="pi pi-search"></i>
-                </p-inputicon>
-                <input class="w-full" pInputText type="text" [(ngModel)]="searchText" placeholder="Search notifications" />
-            </p-iconfield>
-        </div>
+    <!-- Toolbar: the filters apply to both cards -->
+    <div class="flex flex-wrap items-center gap-2.5">
+        <p-iconfield iconPosition="left" styleClass="w-full sm:w-[280px]">
+            <p-inputicon styleClass="pi pi-search" />
+            <input pInputText type="text" class="w-full" [(ngModel)]="searchText"
+                placeholder="Search notifications" aria-label="Search notifications" />
+        </p-iconfield>
+        @if (isTrainer()) {
+            <p-autocomplete
+                [appendTo]="'body'"
+                [(ngModel)]="selectedClient"
+                [dropdown]="true"
+                [suggestions]="clients"
+                optionLabel="name"
+                (onDropdownClick)="gatherClientNames()"
+                placeholder="Filter by client"
+                ariaLabel="Filter by client"
+                styleClass="w-full sm:w-56" />
+        }
     </div>
 
     @if (!showAllNotifications) {
-    <div class="bg-white border border-border-subtle rounded-lg p-4 sm:p-6 space-y-4">
-        @if (todayNotifications(); as todayItems) {
-            <h3 class="text-headline-sm font-headline-sm text-slate-navy">Today</h3>
+        <section class="bg-surface-card border border-border rounded-border overflow-hidden">
+            @if (todayNotifications(); as todayItems) {
+                <header class="flex items-center gap-2 px-5 py-4 border-b border-border">
+                    <h2 class="m-0 text-card-title text-ink">Today</h2>
+                    <span class="text-label font-normal text-ink-muted">{{ todayItems.length }}</span>
+                </header>
 
-            @if (todayItems.length > 0) {
-                <div class="flex flex-col divide-y divide-border-subtle">
-                    @for (notification of todayItems; track notification.id) {
-                        <div class="flex items-start justify-between gap-4 py-4 px-1 transition-colors"
-                            [class.bg-primary-fixed]="!notification.isRead"
-                            [class.rounded-lg]="!notification.isRead"
-                            [class.border-l-4]="!notification.isRead"
-                            [class.border-l-primary]="!notification.isRead">
-                            <div class="flex items-start gap-3">
-                                <i class="pi {{ getNotificationTypeIcon(notification.reminderType) }} text-primary mt-1"></i>
-                                <div class="flex flex-col gap-1">
-                                    <p class="text-body-base font-body-base text-on-surface leading-relaxed">{{ notification.message }}</p>
-                                    <span class="text-label-caps font-label-caps text-on-surface-variant uppercase tracking-wider">{{ getRelativeTime(notification.sentAt) }}</span>
+                @if (todayItems.length > 0) {
+                    <ul class="m-0 p-0 list-none divide-y divide-border">
+                        @for (notification of todayItems; track notification.id) {
+                            <li class="flex items-start gap-3 px-5 py-3.5" [class.bg-primary-soft]="!notification.isRead">
+                                <span class="flex items-center justify-center w-8 h-8 shrink-0 rounded-full text-primary"
+                                    [class.bg-surface-card]="!notification.isRead" [class.bg-primary-soft]="notification.isRead" aria-hidden="true">
+                                    <i class="pi {{ getNotificationTypeIcon(notification.reminderType) }} text-sm"></i>
+                                </span>
+                                <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                                    <p class="m-0 text-body text-ink">{{ notification.message }}</p>
+                                    <span class="text-caption text-ink-muted">{{ getRelativeTime(notification.sentAt) }}</span>
                                 </div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            } @else {
-                <div class="flex flex-col items-center justify-center gap-3 py-12 text-center">
-                    <i class="pi pi-inbox text-4xl text-on-surface-variant"></i>
-                    <p class="text-body-sm text-on-surface-variant">No notifications yet</p>
-                </div>
+                                @if (!notification.isRead) {
+                                    <p-tag value="New" [rounded]="true" />
+                                }
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <app-empty-state icon="pi pi-inbox" title="Nothing today" body="Notifications sent today will show up here." />
+                }
             }
-        }
-    </div>
+        </section>
     }
 
-    <div class="bg-white border border-border-subtle rounded-lg p-4 sm:p-6 space-y-4">
+    <section class="bg-surface-card border border-border rounded-border overflow-hidden">
         @if (tableNotifications(); as tableItems) {
-            <div class="flex items-center justify-between">
-                <h3 class="text-headline-sm font-headline-sm text-slate-navy">{{ showAllNotifications ? 'All Notifications' : 'Past Week' }}</h3>
-                <p-togglebutton [(ngModel)]="showAllNotifications" onLabel="Past Week" offLabel="All Notifications" onIcon="pi pi-calendar" offIcon="pi pi-history" [style]="{ 'font-size': '0.875rem' }" />
-            </div>
+            <header class="flex items-center gap-2 px-5 py-4 border-b border-border">
+                <h2 class="m-0 text-card-title text-ink">{{ showAllNotifications ? 'All notifications' : 'Past 7 days' }}</h2>
+                <span class="text-label font-normal text-ink-muted">{{ tableItems.length }}</span>
+            </header>
 
             @if (tableItems.length > 0) {
-                <p-table
-                    [value]="tableItems"
-                    [paginator]="true"
-                    [rows]="10">
+                <p-table [value]="tableItems" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+                    [tableStyle]="{ 'table-layout': 'fixed' }">
                     <ng-template #header>
-                        <tr>
-                            <th>Notification</th>
-                            <th>Sent</th>
+                        <tr class="h-11">
+                            <th class="text-overline uppercase">Notification</th>
+                            <th class="text-overline uppercase w-[12rem]">Sent</th>
                         </tr>
                     </ng-template>
                     <ng-template #body let-notification>
                         <tr>
                             <td>
                                 <div class="flex items-start gap-3">
-                                    <i class="pi {{ getNotificationTypeIcon(notification.reminderType) }} text-on-surface-variant mt-1"></i>
-                                    <span class="text-body-sm text-on-surface">{{ notification.message }}</span>
+                                    <span class="flex items-center justify-center w-8 h-8 shrink-0 rounded-full bg-surface-sunken text-ink-muted" aria-hidden="true">
+                                        <i class="pi {{ getNotificationTypeIcon(notification.reminderType) }} text-sm"></i>
+                                    </span>
+                                    <span class="pt-1.5 text-body text-ink">{{ notification.message }}</span>
                                 </div>
                             </td>
-                            <td class="text-body-sm text-on-surface-variant whitespace-nowrap">{{ notification.sentAt | date:'dd/MM/yyyy, h:mm a' }}</td>
+                            <td class="text-body text-ink-muted whitespace-nowrap tabular-nums">{{ notification.sentAt | date:'EEE d MMM y, HH:mm' }}</td>
                         </tr>
                     </ng-template>
                 </p-table>
             } @else {
-                <div class="flex flex-col items-center justify-center gap-3 py-12 text-center">
-                    <i class="pi pi-inbox text-4xl text-on-surface-variant"></i>
-                    <p class="text-body-sm text-on-surface-variant">No notifications yet</p>
-                </div>
+                <app-empty-state icon="pi pi-inbox" title="No notifications yet"
+                    [body]="showAllNotifications ? 'Reminders and updates will show up here once they are sent.' : 'Nothing was sent in the past 7 days.'" />
             }
         }
-    </div>
+    </section>
 
 </div>

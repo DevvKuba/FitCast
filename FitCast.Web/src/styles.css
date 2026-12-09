@@ -85,36 +85,6 @@
   --text-overline--font-weight: 600;
 }
 
-/* Temporary aliases for the old Stitch class names still used by pages that are not restyled yet.
-   Remove each one once the last page using it has been redesigned. */
-@theme inline {
-  --color-primary-fixed: var(--color-primary-soft);
-  --color-on-surface: var(--color-ink);
-  --color-on-surface-variant: var(--color-ink-muted);
-  --color-slate-navy: var(--color-ink);
-  --color-border-subtle: var(--color-border);
-
-  --font-display-lg: var(--font-sans);
-  --font-label-caps: var(--font-sans);
-  --font-body-base: var(--font-sans);
-
-  --text-display-lg: 36px;
-  --text-display-lg--line-height: 44px;
-  --text-display-lg--letter-spacing: -0.02em;
-  --text-display-lg--font-weight: 700;
-
-  --text-label-caps: 12px;
-  --text-label-caps--line-height: 16px;
-  --text-label-caps--letter-spacing: 0.05em;
-  --text-label-caps--font-weight: 700;
-
-  --text-body-base: 16px;
-  --text-body-base--line-height: 24px;
-
-  --text-body-sm: 14px;
-  --text-body-sm--line-height: 20px;
-}
-
 body {
   margin: 0;
   padding: 0;

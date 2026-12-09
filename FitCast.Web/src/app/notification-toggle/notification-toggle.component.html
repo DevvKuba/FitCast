@@ -1,38 +1,37 @@
-<div class="flex flex-col divide-y divide-border-subtle -mx-1">
-    @if(latestNotifications && latestNotifications.length > 0) {
-        @for(notification of latestNotifications; track notification.id) {
-            <div class="flex flex-col gap-1 px-1 py-4 transition-colors"
-                [class.bg-primary-fixed]="!notification.isRead"
-                [class.rounded-lg]="!notification.isRead"
-                [class.border-l-4]="!notification.isRead"
-                [class.border-l-primary]="!notification.isRead">
-                <span class="text-label-caps font-label-caps uppercase tracking-wider"
-                    [class.text-primary]="!notification.isRead"
-                    [class.text-on-surface-variant]="notification.isRead">
-                    {{ notification.sentAt | date:'dd/MM/yyyy, h:mm a' }}
-                </span>
-                <p class="text-body-base font-body-base text-on-surface leading-relaxed flex items-start gap-2">
-                    <i class="pi text-on-surface-variant mt-0.5" [ngClass]="getNotificationTypeIcon(notification.reminderType)"></i>
-                    <span>{{ notification.message }}</span>
-                </p>
-                <div class="flex items-center gap-1.5 mt-1 pl-6">
-                    <i class="pi text-label-caps text-on-surface-variant" [ngClass]="{
-                        'pi-mobile': notification.sentThrough === communicationType.Sms,
-                        'pi-envelope': notification.sentThrough === communicationType.Email,
-                        'pi-bell': notification.sentThrough === communicationType.InApp
-                    }"></i>
-                    <span class="text-label-caps font-label-caps text-on-surface-variant uppercase tracking-wider">{{ getCommunicationType(notification.sentThrough) }}</span>
-                </div>
-            </div>
-        }
+<div class="flex flex-col h-full">
+    @if (latestNotifications && latestNotifications.length > 0) {
+        <ul class="m-0 p-0 list-none flex flex-col gap-1">
+            @for (notification of latestNotifications; track notification.id) {
+                <li class="flex items-start gap-3 px-3 py-3 rounded-md" [class.bg-primary-soft]="!notification.isRead">
+                    <span class="flex items-center justify-center w-8 h-8 shrink-0 rounded-full"
+                        [class.bg-surface-card]="!notification.isRead" [class.text-primary]="!notification.isRead"
+                        [class.bg-surface-sunken]="notification.isRead" [class.text-ink-muted]="notification.isRead" aria-hidden="true">
+                        <i class="pi text-sm" [ngClass]="getNotificationTypeIcon(notification.reminderType)"></i>
+                    </span>
+                    <div class="flex flex-col gap-1 min-w-0 flex-1">
+                        <p class="m-0 text-body text-ink">{{ notification.message }}</p>
+                        <span class="flex flex-wrap items-center gap-1.5 text-caption text-ink-muted">
+                            {{ notification.sentAt | date:'EEE d MMM, HH:mm' }}
+                            <span aria-hidden="true">·</span>
+                            <i class="pi text-[11px]" aria-hidden="true" [ngClass]="{
+                                'pi-mobile': notification.sentThrough === communicationType.Sms,
+                                'pi-envelope': notification.sentThrough === communicationType.Email,
+                                'pi-bell': notification.sentThrough === communicationType.InApp
+                            }"></i>
+                            {{ getCommunicationType(notification.sentThrough) }}
+                        </span>
+                    </div>
+                    @if (!notification.isRead) {
+                        <p-tag value="New" [rounded]="true" />
+                    }
+                </li>
+            }
+        </ul>
     } @else {
-        <div class="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <i class="pi pi-inbox text-4xl text-on-surface-variant"></i>
-            <p class="text-body-sm text-on-surface-variant">No notifications yet</p>
-        </div>
+        <app-empty-state icon="pi pi-inbox" title="No notifications yet" body="Reminders and updates will show up here once they are sent." />
     }
-</div>
 
-<div class="pt-3 mt-2 border-t border-border-subtle">
-    <p-button label="View All Notifications" [text]="true" styleClass="w-full" routerLink="/notifications" (click)="viewAllClicked.emit()" />
+    <div class="pt-4 mt-auto">
+        <p-button label="View all notifications" severity="secondary" [outlined]="true" styleClass="w-full" routerLink="/notifications" (click)="viewAllClicked.emit()" />
+    </div>
 </div>

@@ -2,14 +2,16 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
 import { AccountService } from '../services/account.service';
 import { NotificationResponseDto } from '../models/dtos/notification-response-dto';
 import { CommunicationType } from '../enums/communication-type';
 import { NotificationType } from '../enums/notification-type';
+import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-notification-toggle',
-  imports: [CommonModule, ButtonModule, RouterLink],
+  imports: [CommonModule, ButtonModule, TagModule, RouterLink, EmptyStateComponent],
   templateUrl: './notification-toggle.component.html',
   styleUrl: './notification-toggle.component.css'
 })
