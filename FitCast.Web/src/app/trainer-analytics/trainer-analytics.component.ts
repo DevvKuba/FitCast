@@ -1,26 +1,64 @@
 import { Component, inject, LOCALE_ID, OnInit } from '@angular/core';
-import { CommonModule, formatCurrency, getCurrencySymbol } from '@angular/common';
+import { CommonModule, formatCurrency, formatDate, getCurrencySymbol } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { WeeklyActivityPattern } from '../models/dtos/weekly-activity-pattern';
 import { CompleteTrainerAnalyticsDto } from '../models/dtos/complete-trainer-analytics-dto';
+import { WeeklySessionsCount } from '../models/dtos/weekly-sessions-count';
 import { TrainerService } from '../services/trainer.service';
 import { AccountService } from '../services/account.service';
 import { ToastService } from '../services/toast.service';
 import { ChartModule } from 'primeng/chart';
-import { ChartData, ChartOptions } from 'chart.js';
+import { ChartData, ChartOptions, Plugin } from 'chart.js';
 import { WeekDays } from '../enums/weekdays';
 import { SpinnerComponent } from "../spinner/spinner.component";
 import { CurrentMonthTrainerAnalyticsDto } from '../models/dtos/current-month-trainer-analytics-dto';
 import { DatePickerModule } from 'primeng/datepicker';
-import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { TagModule } from 'primeng/tag';
+import { SelectItem } from 'primeng/api';
 import { RouterLink } from '@angular/router';
 import { AnalyticsMonthDto } from '../models/dtos/analytics-month-dto';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { KpiCardComponent, KpiTone } from '../shared/kpi-card/kpi-card.component';
+import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 
 type AnalyticsViewMode = 'current' | 'past';
 
+interface AnalyticsKpi {
+  label: string;
+  value: string | number;
+  suffix: string | null;
+  note: string | null;
+  tone: KpiTone;
+  detail: string | null;
+}
+
+interface ClientMovementRow {
+  label: string;
+  count: number;
+  widthPercent: number;
+  barClass: string;
+}
+
+interface WeeklyRhythmBar {
+  dayLabel: string;
+  sessions: number;
+  multiplier: string;
+  heightPx: number;
+  barClass: string;
+  multiplierClass: string;
+}
+
+interface WeekdayHighlight {
+  dayName: string;
+  sessionsLabel: string;
+}
+
 @Component({
   selector: 'app-trainer-analytics',
-  imports: [CommonModule, FormsModule, ChartModule, SpinnerComponent, DatePickerModule, CardModule, RouterLink],
+  imports: [CommonModule, FormsModule, ChartModule, SpinnerComponent, DatePickerModule, ButtonModule, SelectButtonModule, ProgressBarModule,
+    TagModule, RouterLink, PageHeaderComponent, KpiCardComponent, EmptyStateComponent],
   templateUrl: './trainer-analytics.component.html',
   styleUrl: './trainer-analytics.component.css'
 })
@@ -31,6 +69,11 @@ export class TrainerAnalyticsComponent implements OnInit{
   locale = inject(LOCALE_ID);
 
   viewMode: AnalyticsViewMode = 'current';
+
+  viewModeOptions: SelectItem[] = [
+    { label: 'This month', value: 'current' },
+    { label: 'Past months', value: 'past' }
+  ];
 
   currentMonthAnalyticsData: CurrentMonthTrainerAnalyticsDto | undefined;
   completeMonthAnalyticsData : CompleteTrainerAnalyticsDto | undefined;
@@ -43,6 +86,10 @@ export class TrainerAnalyticsComponent implements OnInit{
 
   currencyCode = 'GBP';
 
+  private chartColours = this.readChartColours();
+
+  private readonly fullWeekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
   ngOnInit(): void {
    this.retrieveCurrentMonthAnalytics();
    this.retrieveTrainerCurrency();
@@ -54,6 +101,13 @@ export class TrainerAnalyticsComponent implements OnInit{
     if (mode === 'past' && !this.analyticsMonthsLoaded) {
       this.retrieveAnalyticsMonths();
     }
+  }
+
+  get pageSubtitle(): string {
+    if (this.viewMode === 'current') {
+      return formatDate(new Date(), 'MMMM yyyy', this.locale) + ' so far · updates as sessions sync overnight';
+    }
+    return 'Closed months, compared with the month before';
   }
 
   get selectedMonth(): AnalyticsMonthDto | null {
@@ -151,94 +205,248 @@ export class TrainerAnalyticsComponent implements OnInit{
       })
   }
 
-  // ---- Current month: weekly activity chart ----
+  // ---- Comparison month names ----
 
-  currentMonthActivityChartOptions: ChartOptions<'bar'> = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { beginAtZero: true, ticks: { precision: 0 } }
+  get currentComparedMonthNotice(): string {
+    const lastMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+    return formatDate(lastMonth, 'MMMM', this.locale) + ' only has partial data, so these changes may be overstated.';
+  }
+
+  get pastComparedMonthNotice(): string {
+    if (!this.selectedMonthDate) return '';
+    return formatDate(this.monthBefore(this.selectedMonthDate), 'MMMM', this.locale) + ' only has partial data, so these changes may be overstated';
+  }
+
+  // ---- This month ----
+
+  get currentEarnedKpi(): AnalyticsKpi | null {
+    const data = this.currentMonthAnalyticsData;
+    if (!data) return null;
+
+    const change = data.comparison?.earnedRevenueChange;
+    return this.buildKpi('Earned', this.formatMoney(data.totalRevenue), null,
+      this.formatCurrentComparison(change, this.formatRevenueChange(change ?? 0)), change, 'value of sessions delivered');
+  }
+
+  get currentActivityKpis(): AnalyticsKpi[] {
+    const data = this.currentMonthAnalyticsData;
+    if (!data) return [];
+
+    const comparison = data.comparison;
+    return [
+      this.buildKpi('Active clients', data.baseClients, null,
+        this.formatCurrentComparison(comparison?.baseClientsChange, this.formatCountChange(comparison?.baseClientsChange ?? 0)),
+        comparison?.baseClientsChange, 'total roster'),
+      this.buildKpi('Sessions', data.monthlyClientSessions, null,
+        this.formatCurrentComparison(comparison?.sessionsChange, this.formatCountChange(comparison?.sessionsChange ?? 0)),
+        comparison?.sessionsChange, 'completed'),
+      this.buildKpi('Worktime', this.formatWorktime(data.totalWorktimeMinutes), null,
+        this.formatCurrentComparison(comparison?.worktimeMinutesChange, this.formatWorktimeChange(comparison?.worktimeMinutesChange ?? 0)),
+        comparison?.worktimeMinutesChange, null),
+      this.buildKpi('Revenue per working day', this.formatMoney(data.revenuePerWorkingDay), null, null, undefined, 'Earned ÷ days worked')
+    ];
+  }
+
+  get currentCollectedAmount(): string {
+    return this.currentMonthAnalyticsData ? this.formatMoney(this.currentMonthAnalyticsData.collectedRevenue) : '';
+  }
+
+  get currentOutstandingAmount(): string {
+    return this.currentMonthAnalyticsData ? this.formatMoney(this.currentMonthAnalyticsData.outstandingRevenue) : '';
+  }
+
+  get currentCollectedPercent(): number {
+    if (!this.currentMonthAnalyticsData) return 0;
+    return this.getCollectedPercent(this.currentMonthAnalyticsData.collectedRevenue, this.currentMonthAnalyticsData.totalRevenue);
+  }
+
+  // ---- This month: sessions by weekday ----
+
+  // The API leaves out weekdays with no sessions, so every day is filled in from Mon to Sun
+  get weekdaySessionCounts(): WeeklySessionsCount[] {
+    const counts = this.currentMonthAnalyticsData?.weeklySessionsCounts ?? [];
+    const allDays: WeeklySessionsCount[] = [];
+
+    for (let day = WeekDays.Mon; day <= WeekDays.Sun; day++) {
+      const recorded = counts.find((count) => count.day === day);
+      allDays.push({ day: day, totalSessions: recorded ? recorded.totalSessions : 0 });
     }
-  };
+    return allDays;
+  }
+
+  get busiestWeekday(): WeekdayHighlight {
+    const days = this.weekdaySessionCounts;
+    let busiest = days[0];
+    for (const day of days) {
+      if (day.totalSessions > busiest.totalSessions) busiest = day;
+    }
+    return this.toWeekdayHighlight(busiest);
+  }
+
+  get quietestWeekday(): WeekdayHighlight {
+    const days = this.weekdaySessionCounts;
+    let quietest = days[0];
+    for (const day of days) {
+      if (day.totalSessions < quietest.totalSessions) quietest = day;
+    }
+    return this.toWeekdayHighlight(quietest);
+  }
+
+  currentMonthActivityChartOptions: ChartOptions<'bar'> = this.buildWeekdayChartOptions();
+
+  weekdayChartPlugins: Plugin<'bar'>[] = [this.buildValueLabelPlugin()];
 
   get currentMonthActivityChartData(): ChartData<'bar'> {
     if (!this.currentMonthAnalyticsData) {
       return { labels: [], datasets: [] };
     }
 
+    const days = this.weekdaySessionCounts;
     return {
-      labels: this.currentMonthAnalyticsData.weeklySessionsCounts.map((day) => WeekDays[day.day]),
+      labels: days.map((day) => WeekDays[day.day]),
       datasets: [
         {
-          data: this.currentMonthAnalyticsData.weeklySessionsCounts.map((day) => day.totalSessions),
-          backgroundColor: '#2563eb',
+          data: days.map((day) => day.totalSessions),
+          backgroundColor: days.map((day) => day.totalSessions === 0 ? this.chartColours.empty : this.chartColours.current),
           borderRadius: 4,
-          borderSkipped: false
+          borderSkipped: 'bottom',
+          minBarLength: 2,
+          maxBarThickness: 56
         }
       ]
     };
   }
 
-  // ---- Past month: client metrics chart (Active / Churned / Acquisitions / Total Sessions) ----
+  // ---- Past months ----
 
-  clientMetricsChartOptions: ChartOptions<'bar'> = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      y: { beginAtZero: true, ticks: { precision: 0 } }
-    }
-  };
+  get pastClientKpis(): AnalyticsKpi[] {
+    const data = this.completeMonthAnalyticsData;
+    if (!data) return [];
 
-  get clientMetricsChartData(): ChartData<'bar'> {
-    if (!this.completeMonthAnalyticsData) {
-      return { labels: [], datasets: [] };
-    }
-
-    return {
-      labels: ['Active Clients', 'Churned', 'Acquisitions', 'Total Sessions'],
-      datasets: [
-        {
-          data: [
-            this.completeMonthAnalyticsData.baseClients,
-            this.completeMonthAnalyticsData.churnedClients,
-            this.completeMonthAnalyticsData.acquiredClients,
-            this.completeMonthAnalyticsData.totalClientSessions
-          ],
-          backgroundColor: ['#0058be', '#6cf8bb', '#4edea3', '#2563eb'],
-          borderRadius: 8,
-          borderSkipped: false
-        }
-      ]
-    };
+    const comparison = data.comparison;
+    return [
+      this.buildKpi('Active clients', data.baseClients,
+        `${this.formatCountChange(data.netGrowth)} net (${this.formatCountChange(data.netGrowthPercentage)}%)`,
+        this.formatPastComparison(comparison?.baseClientsChange, this.formatCountChange(comparison?.baseClientsChange ?? 0)),
+        comparison?.baseClientsChange, null),
+      this.buildKpi('Acquisitions', data.acquiredClients, `${data.acquisitionPercentage}% of roster`,
+        this.formatPastComparison(comparison?.acquiredClientsChange, this.formatCountChange(comparison?.acquiredClientsChange ?? 0)),
+        comparison?.acquiredClientsChange, null),
+      this.buildKpi('Churned', data.churnedClients, `${data.churnPercentage}% churn`,
+        this.formatPastComparison(comparison?.churnedClientsChange, this.formatCountChange(comparison?.churnedClientsChange ?? 0)),
+        comparison?.churnedClientsChange, null, false),
+      this.buildKpi('Sessions', data.totalClientSessions, `${data.averageSessionsPerClient} per client`,
+        this.formatPastComparison(comparison?.sessionsChange, this.formatCountChange(comparison?.sessionsChange ?? 0)),
+        comparison?.sessionsChange, null)
+    ];
   }
 
-  // ---- Past month: activity heatmap rings ----
+  get clientMovementRows(): ClientMovementRow[] {
+    const data = this.completeMonthAnalyticsData;
+    if (!data) return [];
 
-  private readonly ringCircumference = 2 * Math.PI * 28;
-
-  get maxWeekdayMultiplier(): number {
-    if (!this.completeMonthAnalyticsData?.allWeekdays.length) return 1;
-    return Math.max(...this.completeMonthAnalyticsData.allWeekdays.map((weekday) => weekday.multiplier));
+    const largest = Math.max(data.baseClients, data.acquiredClients, data.churnedClients, 1);
+    return [
+      { label: 'Active', count: data.baseClients, widthPercent: this.toPercent(data.baseClients, largest), barClass: 'bg-primary' },
+      { label: 'Joined', count: data.acquiredClients, widthPercent: this.toPercent(data.acquiredClients, largest), barClass: 'bg-success' },
+      { label: 'Left', count: data.churnedClients, widthPercent: this.toPercent(data.churnedClients, largest), barClass: 'bg-warning' }
+    ];
   }
 
-  getWeekdayRingDashOffset(pattern: WeeklyActivityPattern): number {
-    const ratio = this.maxWeekdayMultiplier > 0 ? pattern.multiplier / this.maxWeekdayMultiplier : 0;
-    return this.ringCircumference * (1 - ratio);
+  get netChangeLabel(): string {
+    const data = this.completeMonthAnalyticsData;
+    if (!data) return '';
+
+    const clientWord = Math.abs(data.netGrowth) === 1 ? 'client' : 'clients';
+    return `${this.formatCountChange(data.netGrowth)} ${clientWord} (${this.formatCountChange(data.netGrowthPercentage)}%)`;
   }
 
-  formatWeekdayList(patterns: WeeklyActivityPattern[]): string {
-    return patterns.map((pattern) => WeekDays[pattern.day]).join(', ');
+  get netChangeClass(): string {
+    return this.getToneClass(this.getChangeTone(this.completeMonthAnalyticsData?.netGrowth ?? 0));
   }
 
-  weekdayLabel(day: WeekDays): string {
-    return WeekDays[day];
+  // ---- Past months: weekly rhythm ----
+
+  readonly weeklyRhythmBarAreaPx = 150;
+
+  get weeklyRhythmBars(): WeeklyRhythmBar[] {
+    const data = this.completeMonthAnalyticsData;
+    if (!data) return [];
+
+    const largestMultiplier = this.largestWeekdayMultiplier;
+    const days = [...data.allWeekdays].sort((first, second) => first.day - second.day);
+    return days.map((weekday) => {
+      const isBusiest = data.busiestDays.some((busy) => busy.day === weekday.day);
+      const isLightest = data.lightDays.some((light) => light.day === weekday.day);
+
+      let barClass = 'bg-chart-past';
+      if (isBusiest) barClass = 'bg-primary';
+      else if (isLightest) barClass = 'bg-primary-100';
+
+      return {
+        dayLabel: WeekDays[weekday.day],
+        sessions: weekday.totalSessions,
+        multiplier: weekday.multiplier.toFixed(1),
+        heightPx: Math.max(2, Math.round((weekday.multiplier / largestMultiplier) * this.weeklyRhythmBarAreaPx)),
+        barClass: barClass,
+        multiplierClass: isBusiest ? 'text-primary' : 'text-ink'
+      };
+    });
+  }
+
+  get averageDayLinePx(): number {
+    return Math.round((1 / this.largestWeekdayMultiplier) * this.weeklyRhythmBarAreaPx);
+  }
+
+  get busiestDayNames(): string {
+    return this.formatFullDayNames(this.completeMonthAnalyticsData?.busiestDays.map((pattern) => pattern.day) ?? []);
+  }
+
+  get lightestDayNames(): string {
+    return this.formatFullDayNames(this.completeMonthAnalyticsData?.lightDays.map((pattern) => pattern.day) ?? []);
+  }
+
+  get pastRevenuePerWorkingDay(): string {
+    return this.completeMonthAnalyticsData ? this.formatMoney(this.completeMonthAnalyticsData.revenuePerWorkingDay) : '';
+  }
+
+  get pastWorktime(): string {
+    return this.completeMonthAnalyticsData ? this.formatWorktime(this.completeMonthAnalyticsData.totalWorktimeMinutes) : '';
+  }
+
+  get pastWorktimeComparison(): string | null {
+    const change = this.completeMonthAnalyticsData?.comparison?.worktimeMinutesChange;
+    return this.formatPastComparison(change, this.formatWorktimeChange(change ?? 0));
+  }
+
+  get pastWorktimeComparisonClass(): string {
+    return this.getToneClass(this.getChangeTone(this.completeMonthAnalyticsData?.comparison?.worktimeMinutesChange ?? 0));
+  }
+
+  get pastEarnedComparison(): string | null {
+    const change = this.completeMonthAnalyticsData?.comparison?.earnedRevenueChange;
+    return this.formatPastComparison(change, this.formatRevenueChange(change ?? 0));
+  }
+
+  get pastEarnedComparisonClass(): string {
+    return this.getToneClass(this.getChangeTone(this.completeMonthAnalyticsData?.comparison?.earnedRevenueChange ?? 0));
+  }
+
+  get pastEarnedAmount(): string {
+    return this.completeMonthAnalyticsData ? this.formatMoney(this.completeMonthAnalyticsData.totalRevenue) : '';
+  }
+
+  get pastCollectedAmount(): string {
+    return this.completeMonthAnalyticsData ? this.formatMoney(this.completeMonthAnalyticsData.collectedRevenue) : '';
+  }
+
+  get pastOutstandingAmount(): string {
+    return this.completeMonthAnalyticsData ? this.formatMoney(this.completeMonthAnalyticsData.outstandingRevenue) : '';
+  }
+
+  get pastCollectedPercent(): number {
+    if (!this.completeMonthAnalyticsData) return 0;
+    return this.getCollectedPercent(this.completeMonthAnalyticsData.collectedRevenue, this.completeMonthAnalyticsData.totalRevenue);
   }
 
   // ---- Worktime formatting ----
@@ -256,16 +464,11 @@ export class TrainerAnalyticsComponent implements OnInit{
   // ---- Month-on-month change indicators ----
 
   // Fewer churned clients is the improvement, so churn passes higherIsBetter = false
-  getChangeColourClass(change: number, higherIsBetter: boolean = true): string {
-    if (change === 0) return 'text-on-surface-variant';
+  getChangeTone(change: number, higherIsBetter: boolean = true): KpiTone {
+    if (change === 0) return 'neutral';
 
     const isImprovement = higherIsBetter ? change > 0 : change < 0;
-    return isImprovement ? 'text-success-emerald' : 'text-error-rose';
-  }
-
-  getChangeIcon(change: number): string {
-    if (change === 0) return 'pi pi-minus';
-    return change > 0 ? 'pi pi-arrow-up' : 'pi pi-arrow-down';
+    return isImprovement ? 'positive' : 'warning';
   }
 
   formatCountChange(change: number): string {
@@ -298,5 +501,131 @@ export class TrainerAnalyticsComponent implements OnInit{
   // The API's months are 1-12, JS Date months are 0-11
   private toMonthDate(month: AnalyticsMonthDto): Date {
     return new Date(month.year, month.month - 1, 1);
+  }
+
+  private monthBefore(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth() - 1, 1);
+  }
+
+  private buildKpi(label: string, value: string | number, suffix: string | null, note: string | null,
+    change: number | undefined, detail: string | null, higherIsBetter: boolean = true): AnalyticsKpi {
+    const tone = change === undefined ? 'neutral' : this.getChangeTone(change, higherIsBetter);
+    const capitalisedDetail = detail && !note ? detail.charAt(0).toUpperCase() + detail.slice(1) : detail;
+    return { label, value, suffix, note, tone, detail: capitalisedDetail };
+  }
+
+  private formatCurrentComparison(change: number | undefined, formattedChange: string): string | null {
+    const lastMonth = this.monthBefore(new Date());
+    return this.formatComparison(change, formattedChange, lastMonth);
+  }
+
+  private formatPastComparison(change: number | undefined, formattedChange: string): string | null {
+    if (!this.selectedMonthDate) return null;
+    return this.formatComparison(change, formattedChange, this.monthBefore(this.selectedMonthDate));
+  }
+
+  private formatComparison(change: number | undefined, formattedChange: string, comparedMonth: Date): string | null {
+    if (change === undefined) return null;
+
+    const monthName = formatDate(comparedMonth, 'MMM', this.locale);
+    if (change === 0) return `Same as ${monthName}`;
+    return `${formattedChange} vs ${monthName}`;
+  }
+
+  private getToneClass(tone: KpiTone): string {
+    switch (tone) {
+      case 'positive':
+        return 'text-success';
+      case 'warning':
+        return 'text-warning';
+      default:
+        return 'text-ink-muted';
+    }
+  }
+
+  private formatMoney(amount: number): string {
+    const symbol = getCurrencySymbol(this.currencyCode, 'wide', this.locale);
+    return formatCurrency(amount, this.locale, symbol, this.currencyCode, '1.0-2');
+  }
+
+  private formatWorktime(totalMinutes: number): string {
+    const time = this.convertMinutesToHoursAndMinutes(totalMinutes);
+    return `${time.hours}h ${time.minutes}m`;
+  }
+
+  private getCollectedPercent(collected: number, earned: number): number {
+    if (earned <= 0) return 0;
+    return Math.min(100, Math.round((collected / earned) * 100));
+  }
+
+  private toPercent(count: number, largest: number): number {
+    return Math.round((count / largest) * 100);
+  }
+
+  // At least 1, so the dashed average-day line never sits above the bar area
+  private get largestWeekdayMultiplier(): number {
+    const multipliers = this.completeMonthAnalyticsData?.allWeekdays.map((weekday) => weekday.multiplier) ?? [];
+    return Math.max(1, ...multipliers);
+  }
+
+  private formatFullDayNames(days: WeekDays[]): string {
+    return days.map((day) => this.fullWeekdayNames[day - 1]).join(', ');
+  }
+
+  private toWeekdayHighlight(day: WeeklySessionsCount): WeekdayHighlight {
+    let sessionsLabel = 'No sessions';
+    if (day.totalSessions === 1) sessionsLabel = '1 session';
+    if (day.totalSessions > 1) sessionsLabel = `${day.totalSessions} sessions`;
+
+    return { dayName: this.fullWeekdayNames[day.day - 1], sessionsLabel };
+  }
+
+  private readChartColours(): { current: string; empty: string; ink: string; mutedText: string; grid: string } {
+    const rootStyle = getComputedStyle(document.documentElement);
+    return {
+      current: rootStyle.getPropertyValue('--p-chart-current').trim(),
+      empty: rootStyle.getPropertyValue('--p-content-border-color').trim(),
+      ink: rootStyle.getPropertyValue('--p-text-color').trim(),
+      mutedText: rootStyle.getPropertyValue('--p-text-muted-color').trim(),
+      grid: rootStyle.getPropertyValue('--p-surface-100').trim()
+    };
+  }
+
+  private buildWeekdayChartOptions(): ChartOptions<'bar'> {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { color: this.chartColours.empty }, ticks: { color: this.chartColours.mutedText } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: this.chartColours.grid }, ticks: { display: false, precision: 0 } }
+      }
+    };
+  }
+
+  // Draws each bar's value above it, since the y axis labels are hidden
+  private buildValueLabelPlugin(): Plugin<'bar'> {
+    return {
+      id: 'barValueLabels',
+      afterDatasetsDraw: (chart) => {
+        const context = chart.ctx;
+        const values = chart.data.datasets[0]?.data ?? [];
+        const bars = chart.getDatasetMeta(0).data;
+
+        context.save();
+        context.font = '600 12px "Hanken Grotesk", sans-serif';
+        context.fillStyle = this.chartColours.ink;
+        context.textAlign = 'center';
+        context.textBaseline = 'bottom';
+        bars.forEach((bar, index) => {
+          context.fillText(String(values[index]), bar.x, bar.y - 6);
+        });
+        context.restore();
+      }
+    };
   }
 }

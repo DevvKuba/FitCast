@@ -89,9 +89,6 @@
    Remove each one once the last page using it has been redesigned. */
 @theme inline {
   --color-primary-fixed: var(--color-primary-soft);
-  --color-secondary: var(--color-success);
-  --color-secondary-container: var(--color-success-soft);
-  --color-surface: var(--color-surface-page);
   --color-surface-container: var(--color-surface-sunken);
   --color-surface-container-low: var(--color-surface-sunken);
   --color-on-surface: var(--color-ink);
@@ -104,7 +101,6 @@
 
   --font-display-lg: var(--font-sans);
   --font-headline-md: var(--font-sans);
-  --font-kpi-value: var(--font-sans);
   --font-label-caps: var(--font-sans);
   --font-body-base: var(--font-sans);
 
@@ -132,9 +128,6 @@
 
   --text-body-sm: 14px;
   --text-body-sm--line-height: 20px;
-
-  --spacing-stack-lg: 32px;
-  --spacing-gutter-md: 16px;
 }
 
 body {

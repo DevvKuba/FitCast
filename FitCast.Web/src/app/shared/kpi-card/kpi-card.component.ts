@@ -11,6 +11,8 @@ export class KpiCardComponent {
   @Input({ required: true }) value: string | number = '';
   @Input() note: string | null = null;
   @Input() tone: KpiTone = 'neutral';
+  @Input() detail: string | null = null;
+  @Input() suffix: string | null = null;
 
   get noteColourClass(): string {
     switch (this.tone) {

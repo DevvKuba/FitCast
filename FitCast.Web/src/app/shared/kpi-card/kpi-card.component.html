@@ -1,7 +1,23 @@
 <div class="h-full px-5 py-[18px] bg-surface-card border border-border rounded-border">
   <p class="m-0 text-label font-medium text-ink-muted">{{ label }}</p>
-  <p class="m-0 mt-2 text-kpi-value text-ink">{{ value }}</p>
-  @if (note) {
-    <p class="m-0 mt-1 text-caption font-semibold" [class]="noteColourClass">{{ note }}</p>
+  <p class="m-0 mt-2 flex items-baseline gap-2">
+    <span class="text-kpi-value text-ink">{{ value }}</span>
+    @if (suffix) {
+      <span class="text-label text-ink-muted">{{ suffix }}</span>
+    }
+  </p>
+  @if (note || detail) {
+    <p class="m-0 mt-1 text-caption text-ink-muted">
+      @if (note) {
+        <span class="font-semibold" [class]="noteColourClass">{{ note }}</span>
+      }
+      @if (note && detail) {
+        <span> · </span>
+      }
+      @if (detail) {
+        <span>{{ detail }}</span>
+      }
+    </p>
   }
+  <ng-content />
 </div>
