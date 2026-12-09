@@ -1,116 +1,100 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HomeNavbarComponent } from "../home-navbar/home-navbar.component";
+import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
-import { CardModule } from 'primeng/card';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { AvatarModule } from 'primeng/avatar';
 import { Chart, ChartData, ChartOptions, registerables } from 'chart.js';
+import { AccountService } from '../services/account.service';
+import { LogoComponent } from '../shared/logo/logo.component';
+import { KpiCardComponent, KpiTone } from '../shared/kpi-card/kpi-card.component';
 
 Chart.register(...registerables);
 
-interface PlatformFeature {
+interface LandingFeature {
   icon: string;
   title: string;
   description: string;
 }
 
-interface SampleClient {
-  name: string;
-  initials: string;
-  avatarBg: string;
-  lastActive: string;
-  isActive: boolean;
+interface LandingStep {
+  title: string;
+  description: string;
 }
 
-interface SampleWorkout {
-  workoutTitle: string;
-  clientName: string;
-  clientInitials: string;
-  avatarBg: string;
-  durationMinutes: number;
-}
-
-interface SamplePayment {
-  clientName: string;
-  initials: string;
-  avatarBg: string;
-  amount: number;
-  numberOfSessions: number;
-  confirmed: boolean;
+interface PreviewKpi {
+  label: string;
+  value: string;
+  note: string;
+  tone: KpiTone;
 }
 
 @Component({
   selector: 'app-home',
-  imports: [HomeNavbarComponent, ChartModule, CardModule, TableModule, TagModule, AvatarModule, RouterLink],
+  imports: [RouterLink, ButtonModule, ChartModule, LogoComponent, KpiCardComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
 export class Home implements OnInit {
+  accountService = inject(AccountService);
 
-  // Illustrative platform overview - not wired to live data.
-  platformFeatures: PlatformFeature[] = [
-    { icon: 'pi-users', title: 'Client Management', description: 'Track & manage all clients' },
-    { icon: 'pi-chart-line', title: 'Workout Tracking', description: 'Log workout sessions for each client' },
-    { icon: 'pi-pound', title: 'Payment Processing', description: 'Monitor revenue & payments' },
-    { icon: 'pi-bell', title: 'In-App Notifications', description: 'Alerts for sessions, step tracking & more' },
-    { icon: 'pi-calendar', title: 'Session Scheduling', description: 'Book sessions & keep session counts in sync' }
+  currentYear = new Date().getFullYear();
+
+  features: LandingFeature[] = [
+    { icon: 'pi-calendar', title: 'Calendar and bookings', description: 'A week view built for coaching. Recurring series, quick add from a client, and sessions coloured by length.' },
+    { icon: 'pi-wallet', title: 'Clients and payments', description: 'Track block sessions, who has paid and who owes, with notes on injuries, goals and preferences.' },
+    { icon: 'pi-chart-bar', title: 'Revenue analytics', description: 'See earned, collected and outstanding at a glance, month by month, with the clients who still owe you.' }
   ];
 
-  sampleClients: SampleClient[] = [];
-  sampleWorkouts: SampleWorkout[] = [];
-  samplePayments: SamplePayment[] = [];
+  steps: LandingStep[] = [
+    { title: 'Add your clients', description: 'Enter each client and the size of their current block. Notes stay with them.' },
+    { title: 'Book your week', description: 'Create sessions and recurring series on the calendar. Finished sessions log themselves overnight.' },
+    { title: 'Watch the numbers', description: 'Analytics update as you train, so you always know where the month stands.' }
+  ];
 
-  activityPatternsChartData: ChartData<'bar'> | undefined;
-  activityPatternsChartOptions: ChartOptions<'bar'> = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { beginAtZero: true, ticks: { precision: 0 } }
-    }
-  };
+  // Illustrative figures for the hero preview, not live data.
+  previewKpis: PreviewKpi[] = [
+    { label: 'Earned this month', value: '£4,860', note: '£620 more than last month', tone: 'positive' },
+    { label: 'Collected', value: '£4,120', note: '85% of earned', tone: 'neutral' },
+    { label: 'Outstanding', value: '£740', note: '3 clients owe you', tone: 'warning' }
+  ];
+
+  earnedByMonthChartData: ChartData<'bar'> | undefined;
+  earnedByMonthChartOptions: ChartOptions<'bar'> | undefined;
 
   ngOnInit() {
-    this.loadSampleData();
-    this.buildActivityPatternsChart();
+    this.buildEarnedByMonthChart();
   }
 
-  loadSampleData() {
-    this.sampleClients = [
-      { name: 'Bob Smith', initials: 'BS', avatarBg: 'bg-primary', lastActive: 'Today', isActive: true },
-      { name: 'Michael D.', initials: 'MD', avatarBg: 'bg-secondary', lastActive: 'Yesterday', isActive: true },
-      { name: 'Bella C.', initials: 'BC', avatarBg: 'bg-tertiary-container', lastActive: '3 days ago', isActive: false }
-    ];
+  buildEarnedByMonthChart() {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const currentColour = rootStyle.getPropertyValue('--p-chart-current').trim();
+    const pastColour = rootStyle.getPropertyValue('--p-chart-past').trim();
+    const mutedTextColour = rootStyle.getPropertyValue('--p-text-muted-color').trim();
+    const gridColour = rootStyle.getPropertyValue('--p-surface-100').trim();
 
-    this.sampleWorkouts = [
-      { workoutTitle: 'Full Body Power', clientName: 'Bob Smith', clientInitials: 'BS', avatarBg: 'bg-primary', durationMinutes: 45 },
-      { workoutTitle: 'Upper Body Routine', clientName: 'Lewis Hamilton', clientInitials: 'LH', avatarBg: 'bg-secondary', durationMinutes: 30 },
-      { workoutTitle: 'Lower Body', clientName: 'Bella C.', clientInitials: 'BC', avatarBg: 'bg-tertiary-container', durationMinutes: 40 }
-    ];
-
-    this.samplePayments = [
-      { clientName: 'Bob Smith', initials: 'BS', avatarBg: 'bg-primary', amount: 120, numberOfSessions: 4, confirmed: true },
-      { clientName: 'Lewis Hamilton', initials: 'LH', avatarBg: 'bg-secondary', amount: 240, numberOfSessions: 8, confirmed: true },
-      { clientName: 'Janet W.', initials: 'JW', avatarBg: 'bg-tertiary-container', amount: 120, numberOfSessions: 4, confirmed: false }
-    ];
-  }
-
-  buildActivityPatternsChart() {
-    this.activityPatternsChartData = {
-      labels: ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'],
+    this.earnedByMonthChartData = {
+      labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
       datasets: [
         {
-          data: [4, 3, 16, 12, 10, 14, 8],
-          backgroundColor: ['#e0e3e5', '#e0e3e5', '#2563eb', '#2563eb', '#2563eb', '#2563eb', '#2563eb'],
-          borderRadius: 4,
-          borderSkipped: false
+          data: [3620, 3910, 4180, 3980, 4240, 4860],
+          backgroundColor: [pastColour, pastColour, pastColour, pastColour, pastColour, currentColour],
+          borderRadius: 6,
+          borderSkipped: false,
+          maxBarThickness: 48
         }
       ]
+    };
+
+    this.earnedByMonthChartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: mutedTextColour } },
+        y: { beginAtZero: true, grid: { color: gridColour }, ticks: { color: mutedTextColour, callback: (value) => '£' + value } }
+      }
     };
   }
 }

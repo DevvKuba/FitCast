@@ -1,198 +1,105 @@
-<app-home-navbar></app-home-navbar>
+<div class="bg-surface-card text-ink">
 
-<div class="p-4 sm:p-6 lg:p-8 space-y-8 max-w-[1440px] mx-auto">
-
-  <!-- Hero -->
-  <section class="text-center py-8">
-    <h2 class="text-3xl sm:text-4xl font-bold text-on-surface mb-2">Welcome to FitCast Platform</h2>
-    <p class="text-lg text-on-surface-variant">Integrated Client &amp; Trainer Management System</p>
-  </section>
-
-  <!-- Feature Grid -->
-  <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    @for (feature of platformFeatures; track feature) {
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl">
-        <div class="flex items-start gap-4">
-          <div class="p-3 rounded-full bg-surface-container-low text-primary">
-            <i class="pi {{feature.icon}} text-2xl"></i>
-          </div>
-          <div>
-            <h3 class="font-semibold text-on-surface text-lg">{{feature.title}}</h3>
-            <p class="text-sm text-on-surface-variant mt-1">{{feature.description}}</p>
-          </div>
-        </div>
-      </p-card>
-    }
-  </section>
-
-  <!-- Analytics Overview -->
-  <section class="space-y-6">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl">
-        <p class="text-xs font-bold tracking-widest text-on-surface-variant mb-2 uppercase">Base Clients</p>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold text-slate-navy">13</span>
-          <span class="text-sm text-success-emerald font-bold">+2</span>
-        </div>
-        <p class="text-xs text-on-surface-variant mt-2 opacity-70">Total active roster</p>
-      </p-card>
-
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl">
-        <p class="text-xs font-bold tracking-widest text-on-surface-variant mb-2 uppercase">Monthly Sessions</p>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold text-slate-navy">101</span>
-          <span class="text-sm text-success-emerald font-bold">+12%</span>
-        </div>
-        <p class="text-xs text-on-surface-variant mt-2 opacity-70">Completed this month</p>
-      </p-card>
-
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl border-l-4 border-l-action-royal">
-        <p class="text-xs font-bold tracking-widest text-on-surface-variant mb-2 uppercase">Total Revenue</p>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold text-slate-navy">£4,872</span>
-          <span class="text-sm text-success-emerald font-bold">+8.4%</span>
-        </div>
-        <p class="text-xs text-on-surface-variant mt-2 opacity-70">Gross earnings (MTD)</p>
-      </p-card>
+  <header class="border-b border-border">
+    <div class="max-w-[1120px] mx-auto px-6 py-4 flex flex-wrap items-center gap-6">
+      <app-logo [markSize]="32" />
+      <nav aria-label="Site" class="hidden sm:flex gap-6 text-sm font-medium">
+        <a href="#features" class="text-ink-muted no-underline hover:text-ink">Features</a>
+        <a href="#how" class="text-ink-muted no-underline hover:text-ink">How it works</a>
+      </nav>
+      <div class="ml-auto flex items-center gap-2">
+        @if (accountService.currentUser()) {
+          <a pButton routerLink="/client-info">Open FitCast</a>
+        } @else {
+          <a pButton routerLink="/login" [text]="true" severity="secondary" class="!text-ink">Sign in</a>
+          <a pButton routerLink="/register">Get started</a>
+        }
+      </div>
     </div>
+  </header>
 
-    <p-card styleClass="border border-border-subtle shadow-none rounded-xl">
-      <div class="flex justify-between items-start mb-8">
-        <div>
-          <h3 class="text-lg font-bold text-slate-navy">Activity Patterns</h3>
-          <p class="text-sm text-on-surface-variant">Illustrative weekly session distribution</p>
+  <section class="bg-surface-page overflow-hidden">
+    <div class="max-w-[1120px] mx-auto px-6 pt-16 sm:pt-[72px] flex flex-col items-center text-center gap-5">
+      <span class="rounded-full bg-primary-soft text-primary text-label px-3.5 py-1.5">Now in open beta</span>
+      <h1 class="m-0 max-w-[820px] text-[40px] sm:text-display">The business side of personal training, handled.</h1>
+      <p class="m-0 max-w-[640px] text-lg leading-[1.55] text-ink-muted">
+        FitCast keeps your sessions, clients and payments in one place, so you always know who's booked, who's paid and what you've earned.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <a pButton routerLink="/register" class="h-12 px-[22px]">Get started</a>
+        <a pButton href="#how" severity="secondary" [outlined]="true" class="h-12 px-[22px] bg-surface-card">See how it works</a>
+      </div>
+
+      <div class="w-full max-w-[1040px] mt-10 rounded-t-[14px] border border-b-0 border-border bg-surface-page p-4 sm:p-6 shadow-[0_-8px_48px_rgba(15,30,61,0.10)] text-left"
+        role="img" aria-label="Preview of the FitCast analytics page with illustrative figures">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          @for (kpi of previewKpis; track kpi.label) {
+            <app-kpi-card [label]="kpi.label" [value]="kpi.value" [note]="kpi.note" [tone]="kpi.tone" />
+          }
         </div>
-        <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-action-royal"></span>
-          <span class="text-[10px] font-bold text-on-surface-variant uppercase">Core Sessions</span>
+        <div class="mt-4 px-5 py-[18px] bg-surface-card border border-border rounded-border">
+          <p class="m-0 text-card-title">Earned by month</p>
+          <p class="m-0 mt-0.5 text-caption text-ink-muted">Illustrative figures</p>
+          <div class="mt-4 h-[220px]">
+            <p-chart type="bar" [data]="earnedByMonthChartData" [options]="earnedByMonthChartOptions" height="220px" />
+          </div>
         </div>
       </div>
-      <p-chart type="bar" [data]="activityPatternsChartData" [options]="activityPatternsChartOptions" height="220px"></p-chart>
-    </p-card>
-  </section>
-
-  <!-- Application Features -->
-  <section>
-    <h2 class="text-2xl font-bold text-on-surface mb-6">Application Features</h2>
-
-    <!-- Client Roster -->
-    <p-card styleClass="border border-border-subtle shadow-none rounded-xl mb-6 overflow-hidden">
-      <ng-template pTemplate="header">
-        <div class="p-5 border-b border-border-subtle flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="p-2 rounded-lg bg-surface-container-low text-primary">
-              <i class="pi pi-users text-xl"></i>
-            </div>
-            <h3 class="font-semibold text-lg text-on-surface">Client Roster</h3>
-          </div>
-          <a [routerLink]="['/client-info']" class="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-            View Full Roster <i class="pi pi-arrow-right"></i>
-          </a>
-        </div>
-      </ng-template>
-      <p-table [value]="sampleClients">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Client</th>
-            <th>Last Active</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-client>
-          <tr>
-            <td>
-              <div class="flex items-center gap-3">
-                <p-avatar [label]="client.initials" shape="circle" [styleClass]="client.avatarBg + ' text-white'"></p-avatar>
-                <span class="font-medium text-on-surface">{{client.name}}</span>
-              </div>
-            </td>
-            <td>
-              <p-tag [severity]="client.isActive ? 'success' : 'secondary'" [value]="client.lastActive"></p-tag>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </p-card>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Recent Workouts -->
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl overflow-hidden">
-        <ng-template pTemplate="header">
-          <div class="p-5 border-b border-border-subtle flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="p-2 rounded-lg bg-surface-container-low text-primary">
-                <i class="pi pi-chart-bar text-xl"></i>
-              </div>
-              <h3 class="font-semibold text-lg text-on-surface">Recent Workouts</h3>
-            </div>
-            <a [routerLink]="['/client-workouts']" class="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-              View Feed <i class="pi pi-arrow-right"></i>
-            </a>
-          </div>
-        </ng-template>
-        <p-table [value]="sampleWorkouts">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Workout Title</th>
-              <th>Client</th>
-              <th>Duration</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-workout>
-            <tr>
-              <td class="font-medium text-on-surface">{{workout.workoutTitle}}</td>
-              <td>
-                <div class="flex items-center gap-2">
-                  <p-avatar [label]="workout.clientInitials" shape="circle" size="normal" [styleClass]="workout.avatarBg + ' text-white'"></p-avatar>
-                  <span class="text-sm">{{workout.clientName}}</span>
-                </div>
-              </td>
-              <td>{{workout.durationMinutes}}m</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-card>
-
-      <!-- Payments Overview -->
-      <p-card styleClass="border border-border-subtle shadow-none rounded-xl overflow-hidden">
-        <ng-template pTemplate="header">
-          <div class="p-5 border-b border-border-subtle flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="p-2 rounded-lg bg-surface-container-low text-primary">
-                <i class="pi pi-credit-card text-xl"></i>
-              </div>
-              <h3 class="font-semibold text-lg text-on-surface">Payments Overview</h3>
-            </div>
-            <a [routerLink]="['/client-payments']" class="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-              Manage <i class="pi pi-arrow-right"></i>
-            </a>
-          </div>
-        </ng-template>
-        <p-table [value]="samplePayments">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Client</th>
-              <th>Amount</th>
-              <th>Sessions</th>
-              <th>Status</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-payment>
-            <tr>
-              <td>
-                <div class="flex items-center gap-3">
-                  <p-avatar [label]="payment.initials" shape="circle" [styleClass]="payment.avatarBg + ' text-white'"></p-avatar>
-                  <span class="font-medium text-on-surface">{{payment.clientName}}</span>
-                </div>
-              </td>
-              <td class="font-medium">{{ "£" + payment.amount.toFixed(2) }}</td>
-              <td>{{payment.numberOfSessions}}</td>
-              <td>
-                <p-tag [severity]="payment.confirmed ? 'success' : 'warn'" [value]="payment.confirmed ? 'Paid' : 'Pending'"></p-tag>
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-card>
     </div>
   </section>
+
+  <section id="features" class="max-w-[1120px] mx-auto px-6 py-[88px] flex flex-col gap-10">
+    <div class="flex flex-col gap-2.5 max-w-[640px]">
+      <p class="m-0 text-overline uppercase text-primary">Features</p>
+      <h2 class="m-0 text-[32px] sm:text-[36px] leading-[1.15] font-bold tracking-[-0.02em]">Less admin between sessions</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      @for (feature of features; track feature.title) {
+        <div class="border border-border rounded-xl p-7 flex flex-col gap-3">
+          <span class="flex items-center justify-center w-11 h-11 rounded-border bg-primary-soft text-primary" aria-hidden="true">
+            <i class="pi text-xl" [class]="feature.icon"></i>
+          </span>
+          <h3 class="m-0 text-[19px] font-bold">{{ feature.title }}</h3>
+          <p class="m-0 text-[15px] leading-[1.55] text-ink-muted">{{ feature.description }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section id="how" class="bg-surface-page">
+    <div class="max-w-[1120px] mx-auto px-6 py-[88px] flex flex-col gap-10">
+      <div class="flex flex-col gap-2.5 max-w-[640px]">
+        <p class="m-0 text-overline uppercase text-primary">How it works</p>
+        <h2 class="m-0 text-[32px] sm:text-[36px] leading-[1.15] font-bold tracking-[-0.02em]">Set up in an afternoon</h2>
+      </div>
+      <ol class="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-8">
+        @for (step of steps; track step.title; let stepIndex = $index) {
+          <li class="flex flex-col gap-2.5">
+            <span class="flex items-center justify-center w-9 h-9 rounded-full bg-nav-bg text-white text-[15px] font-bold">{{ stepIndex + 1 }}</span>
+            <h3 class="m-0 text-[19px] font-bold">{{ step.title }}</h3>
+            <p class="m-0 text-[15px] leading-[1.55] text-ink-muted">{{ step.description }}</p>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="max-w-[1120px] mx-auto px-6 py-[88px]">
+    <div class="bg-nav-bg rounded-2xl p-8 sm:p-14 flex flex-wrap items-center gap-8">
+      <div class="flex-[1_1_420px] flex flex-col gap-2.5">
+        <h2 class="m-0 text-[28px] sm:text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-white">Start running your week on FitCast</h2>
+        <p class="m-0 text-base leading-[1.55] text-nav-ink">FitCast is in open beta. Sign up with your email and set up your first week in minutes.</p>
+      </div>
+      <a pButton routerLink="/register" severity="secondary" class="h-12 px-[22px] !bg-white !border-white !text-ink">Create your account</a>
+    </div>
+  </section>
+
+  <footer class="border-t border-border">
+    <div class="max-w-[1120px] mx-auto px-6 py-7 flex flex-wrap items-center gap-5 text-sm text-ink-muted">
+      <app-logo [markSize]="24" />
+      <span>© {{ currentYear }} FitCast</span>
+      <a href="mailto:support@fitcast.uk" class="ml-auto text-ink-muted no-underline hover:text-ink">Contact</a>
+    </div>
+  </footer>
+
 </div>
