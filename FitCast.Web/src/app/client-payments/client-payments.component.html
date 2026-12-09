@@ -3,154 +3,116 @@
 }
 @else {
 
-    <!-- Add Dialog-->
-    <p-dialog header="Add new Payment" [modal]="true" [(visible)]="addDialogVisible" [style]="{ width: '20rem', height: 'auto'}" >
-        <div class="dialog-form-group">
-            <span class="dialog-intro-text">Enter new payment details:</span>
-            <div class="form-field">
-                <label for="client-name">Client Name</label>
-                <p-autocomplete [appendTo]="'body'" [(ngModel)]="selectedClient" [dropdown]="true" [suggestions]="clients" optionLabel="name" (onDropdownClick)="gatherClientNames()" />
+    <p-dialog header="Record payment" [modal]="true" [draggable]="false" [(visible)]="addDialogVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        <div class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label for="client-name" class="text-label text-ink">Client</label>
+                <p-autocomplete inputId="client-name" [appendTo]="'body'" [(ngModel)]="selectedClient" [dropdown]="true" [suggestions]="clients"
+                    optionLabel="name" (onDropdownClick)="gatherClientNames()" styleClass="w-full" inputStyleClass="w-full" />
             </div>
-            <div class="form-field">
-                <label for="amount">Amount</label>
-                <p-inputnumber inputId="amount" [(ngModel)]="amount" mode="currency" [currency]="currency || 'GBP'" />
+            <div class="flex gap-4">
+                <div class="flex flex-col gap-1.5 flex-1">
+                    <label for="amount" class="text-label text-ink">Amount</label>
+                    <p-inputnumber inputId="amount" [(ngModel)]="amount" mode="currency" [currency]="currency || 'GBP'" locale="en-GB" styleClass="w-full" inputStyleClass="w-full" />
+                </div>
+                <div class="flex flex-col gap-1.5 flex-1">
+                    <label for="session-count" class="text-label text-ink">Sessions</label>
+                    <p-inputnumber inputId="session-count" [(ngModel)]="numberOfSessions" [min]="1" styleClass="w-full" inputStyleClass="w-full" />
+                </div>
             </div>
-            <div class="form-field">
-                <label for="session-count">Sessions</label>
-                <p-inputnumber inputId="session-count" [(ngModel)]="numberOfSessions" />
+            <div class="flex flex-col gap-1.5">
+                <label for="payment-date" class="text-label text-ink">Payment date</label>
+                <p-datepicker inputId="payment-date" [appendTo]="'body'" [(ngModel)]="paymentDate" dateFormat="dd/mm/yy" styleClass="w-full" />
             </div>
-            <div class="form-field">
-                <label for="payment-date">Payment Date</label>
-                <p-datepicker [appendTo]="'body'" [(ngModel)]="paymentDate" dateFormat="dd/mm/yy" />
-            </div>
-            <div class="form-field">
-                <label for="payment-status">Payment Status</label>
-                <p-select
-                    [appendTo]="'body'"
-                    [(ngModel)]="selectedStatus"
-                    [options]="paymentStatuses"
-                    optionLabel="label"
-                    placeholder="Select Status" />
+            <div class="flex flex-col gap-1.5">
+                <label for="payment-status" class="text-label text-ink">Status</label>
+                <p-select inputId="payment-status" [appendTo]="'body'" [(ngModel)]="selectedStatus" [options]="paymentStatuses"
+                    optionLabel="label" placeholder="Choose a status" styleClass="w-full" />
             </div>
         </div>
-        <div class="dialog-actions">
-            <p-button label="Cancel" severity="secondary" (click)="addDialogVisible = false" />
-            <p-button label="Save" (click)="addNewPayment(selectedClient.id, amount, numberOfSessions, paymentDate!, selectedStatus)" />
-        </div>
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="addDialogVisible = false" />
+            <p-button label="Record payment" (click)="addNewPayment(selectedClient.id, amount, numberOfSessions, paymentDate!, selectedStatus)" />
+        </ng-template>
     </p-dialog>
 
-     <!-- Filter Payment  Dialog -->
-    <p-dialog header="Filter  client payments" [modal]="true" [(visible)]="filterDialogVisible" [style]="{ width: '25rem' }">
-        <div class="flex justify-end gap-2">
-            <div class="delete-message">
-          <span class="p-text-secondary block mb-8">Are you sure you want to filter all old client payments?</span>
-        </div>
-            <p-button label="Cancel" severity="secondary" (click)="filterDialogVisible = false" />
-            <p-button label="Filter" severity="info" (click)="filterClientPayments()" />
-        </div>
+    <p-dialog header="Edit payment" [modal]="true" [draggable]="false" [(visible)]="editDialogVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        @if (editedPayment) {
+            <div class="flex flex-col gap-4">
+                <p class="m-0 text-body text-ink-muted">Client: <span class="font-semibold text-ink capitalize">{{ editedPayment.clientName }}</span></p>
+                <div class="flex gap-4">
+                    <div class="flex flex-col gap-1.5 flex-1">
+                        <label for="edit-amount" class="text-label text-ink">Amount</label>
+                        <p-inputnumber inputId="edit-amount" [(ngModel)]="editedPayment.amount" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0"
+                            styleClass="w-full" inputStyleClass="w-full" />
+                    </div>
+                    <div class="flex flex-col gap-1.5 w-28">
+                        <label for="edit-currency" class="text-label text-ink">Currency</label>
+                        <input pInputText id="edit-currency" [(ngModel)]="editedPayment.currency" maxlength="3" autocomplete="off" class="w-full uppercase" />
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex flex-col gap-1.5 flex-1">
+                        <label for="edit-sessions" class="text-label text-ink">Sessions</label>
+                        <p-inputnumber inputId="edit-sessions" [(ngModel)]="editedPayment.numberOfSessions" [min]="1" styleClass="w-full" inputStyleClass="w-full" />
+                    </div>
+                    <div class="flex flex-col gap-1.5 flex-1">
+                        <label for="edit-payment-date" class="text-label text-ink">Payment date</label>
+                        <p-datepicker inputId="edit-payment-date" [appendTo]="'body'" [(ngModel)]="editedPayment.paymentDate" dateFormat="dd/mm/yy" styleClass="w-full" />
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="edit-status" class="text-label text-ink">Status</label>
+                    <p-select inputId="edit-status" [appendTo]="'body'" [(ngModel)]="editedPayment.confirmed" [options]="paymentStatuses"
+                        optionLabel="label" optionValue="value" styleClass="w-full" />
+                </div>
+            </div>
+        }
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="editDialogVisible = false" />
+            <p-button label="Save changes" (click)="savePaymentEdit()" />
+        </ng-template>
     </p-dialog>
 
-    <!-- Auto Payment Setting Dialog -->
-    <p-dialog header="Set up Automatic Client Payment creation" [modal]="true" [(visible)]="autoPaymentSettingVisible" [style]="{ width: '25rem' }">
-        <div class="info-button-container">
-                    <p-button
-                        type="button"
-                        icon="pi pi-exclamation-circle"
-                        severity="secondary"
-                        size="small"
-                        (onClick)="toggle($event)"
-                        styleClass="info-button" />
-                    <p-popover
-                        #op
-                        [appendTo]="'body'"
-                        [style]="{ 'max-width': '300px' }">
-                        <div class="popover-content">
-                            <p class="popover-text">{{autoPaymentInfoText}}</p>
-                        </div>
-                    </p-popover>
-                </div>
-        <div class="flex items-center gap-4 mb-8">
-                    <label for="email" class="font-semibold w-24">Toggle Automatic Client Payments</label>
-                    <p-togglebutton
-                        [(ngModel)]="automaticPaymentsChecked"
-                        styleClass="w-full sm:w-40"
-                        aria-label="Confirmation">
-                    </p-togglebutton>
-                </div>
-        <div class="flex justify-end gap-2">
-            <p-button label="Cancel" severity="secondary" (click)="autoPaymentSettingVisible = false" />
+    <p-dialog header="Automatic payments" [modal]="true" [draggable]="false" [(visible)]="autoPaymentSettingVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        <div class="flex items-start gap-4">
+            <div class="flex flex-col gap-1 flex-1">
+                <label for="auto-payments" class="text-label text-ink">Create payments automatically</label>
+                <span class="text-caption text-ink-muted">{{ autoPaymentInfoText }}</span>
+            </div>
+            <p-toggleswitch inputId="auto-payments" [(ngModel)]="automaticPaymentsChecked" />
+        </div>
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="autoPaymentSettingVisible = false" />
             <p-button label="Save" (click)="automaticPaymentsSettingSave()" />
-        </div>
+        </ng-template>
     </p-dialog>
 
-    <!-- Delete Dialog -->
-    <p-dialog header="Delete Payment" [modal]="true" [(visible)]="deleteDialogVisible" [style]="{ width: '25rem' }">
-        <div class="delete-message">
-          <span class="p-text-secondary block mb-8">Are you sure you want to delete this payment record from your table?</span>
-        </div>
-        <div class="flex justify-end gap-2">
-            <p-button label="Cancel" severity="secondary" (click)="deleteDialogVisible = false" />
-            <p-button label="Delete" (click)="onRowDelete(deletePaymentId)" />
-        </div>
-    </p-dialog>
+    <p-confirmdialog [style]="{ width: '400px' }" [breakpoints]="{ '575px': '92vw' }" />
 
-    <div class="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
+    <p-menu #rowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="w-[210px]" />
+    <p-menu #pageMenu [model]="pageMenuItems" [popup]="true" appendTo="body" styleClass="w-[260px]" />
 
-        <!-- Page header -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-                <span class="text-label-caps font-label-caps text-primary uppercase tracking-widest mb-2 block">Management</span>
-                <h2 class="text-display-lg font-display-lg text-slate-navy">Payments Management</h2>
-                <p class="text-body-sm text-on-surface-variant mt-1">Overview and history of client transactions.</p>
-            </div>
-        </div>
+    <div class="p-4 sm:p-6 lg:p-7 max-w-[1440px] mx-auto flex flex-col gap-5">
 
-        <div class="bg-white border border-border-subtle rounded-lg overflow-hidden">
-        <p-table
-            #dt1
-            [value]="displayedPayments"
-            responsiveLayout="stack"
-            [breakpoint]="'768px'"
-            [globalFilterFields] = "['clientName']"
-            [paginator]="true"
-            [rows]="10"
-            [showCurrentPageReport]="true"
-            [tableStyle]="{ 'min-width': '55rem' }"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
-            [rowsPerPageOptions]="[10, 20, 30]"
-            dataKey="id"
-            editMode="row"
-        >
-            <ng-template #caption>
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <p-iconfield iconPosition="left" styleClass="w-full md:w-72">
-                        <p-inputicon>
-                            <i class="pi pi-search"></i>
-                        </p-inputicon>
-                        <input class="w-full" pInputText type="text" (input)="dt1.filterGlobal(($any($event.target)).value, 'contains')" placeholder="Search client name" />
-                    </p-iconfield>
-                    <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-1 bg-surface-container p-1 rounded-lg">
-                            <button
-                                type="button"
-                                class="px-3 h-8 rounded-md text-body-sm font-semibold transition-all"
-                                [class.bg-white]="!selectedPaymentMonth"
-                                [class.shadow-sm]="!selectedPaymentMonth"
-                                [class.text-primary]="!selectedPaymentMonth"
-                                [class.text-on-surface-variant]="selectedPaymentMonth"
-                                (click)="showAllPayments()">All</button>
-                            <button
-                                type="button"
-                                class="px-3 h-8 rounded-md text-body-sm font-semibold transition-all"
-                                [class.bg-white]="selectedPaymentMonth"
-                                [class.shadow-sm]="selectedPaymentMonth"
-                                [class.text-primary]="selectedPaymentMonth"
-                                [class.text-on-surface-variant]="!selectedPaymentMonth"
-                                (click)="showCurrentPaymentMonth()">Month</button>
-                        </div>
+        <app-page-header title="Payments" [subtitle]="getPaymentSummary()">
+            <p-button label="Automatic payments" icon="pi pi-cog" severity="secondary" [outlined]="true" (click)="showDialogForAutoPaymentSetting()" />
+            <p-button icon="pi pi-ellipsis-h" severity="secondary" [outlined]="true" (click)="pageMenu.toggle($event)" ariaLabel="More page actions" />
+            <p-button label="Record payment" icon="pi pi-plus" (click)="showDialogForAdd()" />
+        </app-page-header>
+
+        <div class="bg-surface-card border border-border rounded-border overflow-hidden">
+            <p-table #dt1 [value]="filteredPayments" dataKey="id"
+                [paginator]="filteredPayments.length > 0" [rowsPerPageOptions]="[10, 25, 50]"
+                [(first)]="firstRowIndex" [(rows)]="rowsPerPage"
+                (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '56rem', 'table-layout': 'fixed' }">
+                <ng-template #caption>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <p-selectbutton [options]="periodOptions" [ngModel]="periodMode" (ngModelChange)="onPeriodModeChange($event)"
+                            [allowEmpty]="false" optionLabel="label" optionValue="value" ariaLabel="Period" />
                         @if (selectedPaymentMonth) {
-                            <div class="flex items-center gap-1">
-                                <p-button type="button" icon="pi pi-chevron-left" (click)="goToPreviousPaymentMonth()" text rounded severity="secondary" ariaLabel="Previous month" />
+                            <div class="flex items-center gap-0.5">
+                                <p-button icon="pi pi-chevron-left" [text]="true" severity="secondary" (click)="goToPreviousPaymentMonth()" ariaLabel="Previous month" />
                                 <p-datepicker
                                     [ngModel]="selectedPaymentMonth"
                                     (onSelect)="onPaymentMonthSelect($event)"
@@ -158,204 +120,82 @@
                                     dateFormat="MM yy"
                                     [readonlyInput]="true"
                                     [appendTo]="'body'"
-                                    styleClass="w-36" />
-                                <p-button type="button" icon="pi pi-chevron-right" (click)="goToNextPaymentMonth()" text rounded severity="secondary" ariaLabel="Next month" />
+                                    inputStyleClass="w-36 font-semibold" />
+                                <p-button icon="pi pi-chevron-right" [text]="true" severity="secondary" (click)="goToNextPaymentMonth()" ariaLabel="Next month" />
                             </div>
                         }
-                        <p-button
-                            type="button"
-                            icon="pi pi-cog"
-                            (click)="showDialogForAutoPaymentSetting()"
-                            text
-                            rounded
-                            severity="secondary"
-                            pTooltip="Automatic payment settings"
-                            tooltipPosition="top" />
-                        <p-button
-                            type="button"
-                            icon="pi pi-trash"
-                            (click)="showDialogForFilter()"
-                            text
-                            rounded
-                            severity="secondary"
-                            pTooltip="Filter old client payments"
-                            tooltipPosition="top" />
-                        <p-button icon="pi pi-plus" label="New" (onClick)="showDialogForAdd()" />
+                        <p-iconfield iconPosition="left" styleClass="w-full sm:w-[240px]">
+                            <p-inputicon styleClass="pi pi-search" />
+                            <input pInputText type="text" class="w-full" [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()"
+                                placeholder="Search by client" aria-label="Search by client" />
+                        </p-iconfield>
+                        <p-select [options]="statusFilterOptions" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()"
+                            ariaLabel="Filter by status" styleClass="w-40" />
+                        <p-button label="Clear filters" icon="pi pi-filter-slash" [text]="true" [disabled]="!canClearFilters" (click)="clear(dt1)" />
+                        <span class="ml-auto text-label font-normal text-ink-muted">{{ getResultCountLabel() }}</span>
                     </div>
-                </div>
-            </ng-template>
-            <ng-template #header>
-                <tr>
-                    <th pSortableColumn="clientName" class="font-table-header text-base">
-                        Client Name <p-sortIcon field="clientName" />
-                    </th>
-                    <th pSortableColumn="amount" class="font-table-header text-base text-center">
-                        Amount <p-sortIcon field="amount" />
-                    </th>
-                    <th pSortableColumn="currency" class="font-table-header text-base text-center">
-                        Currency <p-sortIcon field="currency" />
-                    </th>
-                    <th pSortableColumn="numberOfSessions" class="font-table-header text-base text-center">
-                        Sessions <p-sortIcon field="numberOfSessions" />
-                    </th>
-                    <th pSortableColumn="paymentDate" class="font-table-header text-base text-center">
-                        Payment Date <p-sortIcon field="paymentDate" />
-                    </th>
-                    <th pSortableColumn="confirmed" class="font-table-header text-base text-center">
-                        Status <p-sortIcon field="confirmed" />
-                    </th>
-                    <th class="action-column action-header-cell font-table-header text-base text-right">
-                        <p-button label="Clear" styleClass="clear-button" [outlined]="true" icon="pi pi-filter-slash" (click)="clear(dt1)" />
-                    </th>
-                </tr>
-            </ng-template>
-            <ng-template #body let-payment let-editing="editing" let-ri="rowIndex">
-                <tr [pEditableRow]="payment">
-                    <td class="payment-td">
-                        <span class="p-column-title">Client Name</span>
-                        <div class="flex items-center gap-2 justify-center md:justify-start">
-                            <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0" [class]="getAvatarColorClass(payment.clientName)">{{getInitials(payment.clientName)}}</div>
-                            <span>{{ payment.clientName }}</span>
-                        </div>
-                    </td>
-                    <td class="payment-td">
-                        <span class="p-column-title">Amount</span>
-                        <p-cellEditor>
-                            <ng-template #input>
-                                <p-inputnumber
-                                    [(ngModel)]="payment.amount"
-                                    [minFractionDigits]="2"
-                                    [maxFractionDigits]="2"
-                                    styleClass="w-24"
-                                    inputStyleClass="w-full" />
-                            </ng-template>
-                            <ng-template #output>
-                                {{payment.amount | currency:(payment.currency || 'GBP'):'symbol':'1.2-2'}}
-                            </ng-template>
-                        </p-cellEditor>
-                    </td>
-                    <td class="payment-td">
-                        <span class="p-column-title">Currency</span>
-                        <p-cellEditor>
-                            <ng-template #input>
-                                <input
-                                    pInputText type="text"
-                                    class="w-full max-w-16"
-                                    [(ngModel)]="payment.currency" />
-                            </ng-template>
-                            <ng-template #output>
-                                {{payment.currency}}
-                            </ng-template>
-                        </p-cellEditor>
-                    </td>
-                    <td class="payment-td">
-                        <span class="p-column-title">Sessions</span>
-                        <p-cellEditor>
-                            <ng-template #input>
-                                <p-inputnumber
-                                    [(ngModel)]="payment.numberOfSessions"
-                                    styleClass="w-16"
-                                    inputStyleClass="w-full" />
-                            </ng-template>
-                            <ng-template #output>
-                                {{payment.numberOfSessions}}
-                            </ng-template>
-                        </p-cellEditor>
-                    </td>
-                    <td class="payment-td">
-                        <span class="p-column-title">Payment Date</span>
-                        <p-cellEditor>
-                            <ng-template #input>
-                                <input
-                                    pInputText type="date"
-                                    class="w-full max-w-40"
-                                    [(ngModel)]="payment.paymentDate" />
-                            </ng-template>
-                            <ng-template #output>
-                                {{payment.paymentDate | date:'dd/MM/yyyy'}}
-                            </ng-template>
-                        </p-cellEditor>
-                    </td>
+                </ng-template>
 
-                    <td class="payment-td">
-                        <span class="p-column-title">Status</span>
-                        <p-cellEditor>
-                            <ng-template #input>
-                                <p-select
-                                    [options]="paymentStatuses"
-                                  appendTo="body"
-                                    [(ngModel)]= "payment.confirmed"
-                                    optionLabel="label"
-                                    optionValue="value"
-                                    styleClass="w-full max-w-36 mx-auto"
-                                    />
-                            </ng-template>
-                            <ng-template #output>
-                                 <p-tag
-                                    [value]="getActivityLabel(payment.confirmed)"
-                                    [severity]="getActivities(payment.confirmed)" />
-                            </ng-template>
-                        </p-cellEditor>
-                    </td>
+                <ng-template #header>
+                    <tr class="h-11">
+                        <th pSortableColumn="clientName" class="text-overline uppercase w-[18%]">Client <p-sortIcon field="clientName" /></th>
+                        <th pSortableColumn="amount" class="text-overline uppercase text-right w-[14%]">Amount <p-sortIcon field="amount" /></th>
+                        <th pSortableColumn="numberOfSessions" class="text-overline uppercase w-[19%] !pl-14">Sessions <p-sortIcon field="numberOfSessions" /></th>
+                        <th pSortableColumn="paymentDate" class="text-overline uppercase w-[19%]">Payment date <p-sortIcon field="paymentDate" /></th>
+                        <th pSortableColumn="confirmed" class="text-overline uppercase w-[20%]">Status <p-sortIcon field="confirmed" /></th>
+                        <th class="text-overline uppercase text-right w-[10%]">Actions</th>
+                    </tr>
+                </ng-template>
 
-                    <td class="payment-td action-column">
-                        <span class="p-column-title">Actions</span>
-                        <div class="flex items-center justify-center gap-2">
-                            <button
-                                *ngIf="!editing"
-                                pButton
-                                pRipple
-                                type="button"
-                                pInitEditableRow
-                                icon="pi pi-pencil"
-                                (click)="onRowEditInit(payment)"
-                                text
-                                rounded
-                                severity="secondary"
-                            ></button>
-                            <button
-                                *ngIf="editing"
-                                pButton
-                                pRipple
-                                type="button"
-                                pSaveEditableRow
-                                icon="pi pi-check"
-                                (click)="onRowEditSave(payment)"
-                                text
-                                rounded
-                                severity="secondary"
-                            ></button>
-                            <button
-                                *ngIf="editing"
-                                pButton
-                                pRipple
-                                type="button"
-                                pCancelEditableRow
-                                icon="pi pi-times"
-                                (click)="onRowEditCancel(payment, ri)"
-                                text
-                                rounded
-                                severity="secondary"
-                            ></button>
-                            <button
-                                *ngIf="editing"
-                                pButton
-                                pRipple
-                                type="button"
-                                icon="pi pi-trash"
-                                (click)="showDialogForDelete(payment.id)"
-                                text
-                                rounded
-                                severity="secondary"
-                            ></button>
+                <ng-template #body let-payment>
+                    <tr class="h-[58px]">
+                        <td>
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="flex items-center justify-center w-8 h-8 flex-shrink-0 rounded-full bg-primary-soft text-primary text-[11px] font-bold">{{ getInitials(payment.clientName) }}</span>
+                                <span class="text-body font-semibold text-ink capitalize truncate">{{ payment.clientName }}</span>
+                            </div>
+                        </td>
+                        <td class="text-body font-semibold text-ink text-right tabular-nums">
+                            {{ payment.amount | currency:(payment.currency || 'GBP'):'symbol':'1.2-2' }}
+                        </td>
+                        <td class="text-body text-ink !pl-14">{{ payment.numberOfSessions }} session{{ payment.numberOfSessions === 1 ? '' : 's' }}</td>
+                        <td class="text-body text-ink">{{ payment.paymentDate | date:'d MMM y' }}</td>
+                        <td>
+                            <p-tag [value]="getActivityLabel(payment.confirmed)" [severity]="getActivities(payment.confirmed)" [rounded]="true" />
+                        </td>
+                        <td>
+                            <div class="flex items-center justify-end">
+                                <p-button icon="pi pi-ellipsis-h" [text]="true" severity="secondary" (click)="openRowMenu($event, rowMenu, payment)"
+                                    ariaLabel="More actions" />
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
 
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="6">
+                            @if (payments.length === 0) {
+                                <app-empty-state icon="pi-wallet" title="No payments yet"
+                                    body="Record a client's payment, or turn on automatic payments to have them created when a block finishes.">
+                                    <p-button label="Record payment" icon="pi pi-plus" (click)="showDialogForAdd()" />
+                                </app-empty-state>
+                            } @else {
+                                <app-empty-state icon="pi-search" title="No payments match"
+                                    body="Try a different month, client or status, or clear the filters.">
+                                    <p-button label="Clear filters" severity="secondary" [outlined]="true" (click)="clear(dt1)" />
+                                </app-empty-state>
+                            }
+                        </td>
+                    </tr>
+                </ng-template>
 
-        </p-table>
+                <ng-template #summary>
+                    @if (getPaidAndPendingLabel(); as totals) {
+                        <div class="text-right text-label font-normal text-ink-muted">{{ totals }}</div>
+                    }
+                </ng-template>
+            </p-table>
         </div>
     </div>
-
 }
