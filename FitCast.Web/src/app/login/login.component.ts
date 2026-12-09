@@ -10,11 +10,12 @@ import { MessageService } from 'primeng/api';
 import { ApiResponse } from '../models/api-response';
 import { ToastService } from '../services/toast.service';
 import { UserDto } from '../models/dtos/user-dto';
+import { AuthLayoutComponent } from '../shared/auth-layout/auth-layout.component';
 
 @Component({
   selector: 'app-login',
   imports: [InputTextModule, PasswordModule, FormsModule,
-     ButtonModule, RouterLink],
+     ButtonModule, RouterLink, AuthLayoutComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
