@@ -5,7 +5,10 @@
     </p-drawer>
 
     <p-drawer [(visible)]="mobileNavVisible" position="left" styleClass="md:hidden !w-72">
-        <p-menu [model]="mobileMenuItems" styleClass="sidebar-menu w-full border-none"></p-menu>
+        <ng-template #header>
+            <app-logo [markSize]="26" />
+        </ng-template>
+        <p-menu [model]="mobileMenuItems" styleClass="sidebar-menu w-full" (click)="mobileNavVisible = false" />
     </p-drawer>
 
     <p-menu #accountMenu [model]="accountMenuItems" [popup]="true" appendTo="body" styleClass="w-[210px] text-sm">
@@ -17,26 +20,41 @@
         </ng-template>
     </p-menu>
 
-    <!-- Sidebar (desktop) -->
-    <aside class="hidden md:flex h-screen w-64 fixed left-0 top-0 flex-col bg-surface border-r border-border-subtle py-stack-md z-50">
-        <div class="px-6 mb-8">
-            <h1 class="font-headline-md text-headline-md font-bold text-primary">FitCast</h1>
+    <aside class="hidden md:flex h-screen fixed left-0 top-0 z-50 flex-col gap-6 py-5 bg-nav-bg border-r border-nav-border transition-[width] duration-200"
+        [class]="layoutService.sidebarCollapsed() ? 'w-[72px] px-3' : 'w-[232px] px-3.5'">
+        <div class="py-1" [class]="layoutService.sidebarCollapsed() ? 'flex justify-center' : 'px-2'">
+            <app-logo [markSize]="30" [onDark]="true" [showWordmark]="!layoutService.sidebarCollapsed()" />
         </div>
-        <nav class="flex-1 px-3">
-            <p-menu [model]="sidebarItems" styleClass="sidebar-menu w-full border-none bg-transparent"></p-menu>
+        <nav aria-label="Main" class="flex-1">
+            <p-menu [model]="sidebarItems" styleClass="sidebar-menu sidebar-menu-dark w-full"
+                [class.sidebar-menu-collapsed]="layoutService.sidebarCollapsed()" />
         </nav>
+        <p-button [icon]="layoutService.sidebarCollapsed() ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'"
+            [label]="layoutService.sidebarCollapsed() ? '' : 'Collapse sidebar'"
+            [ariaLabel]="layoutService.sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            [pTooltip]="layoutService.sidebarCollapsed() ? 'Expand sidebar' : ''" tooltipPosition="right"
+            class="block" [text]="true" styleClass="w-full !text-nav-ink hover:!bg-nav-active !font-medium"
+            [class]="layoutService.sidebarCollapsed() ? '' : 'sidebar-toggle-expanded'"
+            (onClick)="layoutService.toggleSidebar()" />
+        <div class="flex items-center gap-2.5 pt-2.5 border-t border-nav-border"
+            [class]="layoutService.sidebarCollapsed() ? 'justify-center' : 'px-2'">
+            <p-avatar [label]="accountService.currentUser()?.firstName?.charAt(0)" shape="circle"
+                styleClass="bg-primary-soft text-primary font-bold" />
+            @if (!layoutService.sidebarCollapsed()) {
+                <div class="text-[13px] leading-tight text-nav-ink">
+                    <p class="m-0 font-semibold text-white">{{ accountService.currentUser()?.firstName }}</p>
+                    <p class="m-0">Trainer</p>
+                </div>
+            }
+        </div>
     </aside>
 
-    <!-- Top app bar -->
-    <header class="fixed top-0 right-0 left-0 md:left-64 h-16 bg-surface-container-lowest border-b border-border-subtle flex justify-between items-center px-gutter-lg z-40">
-        <div class="flex items-center gap-3">
-            <button
-                class="md:hidden p-2 -ml-2 text-on-surface-variant rounded-lg hover:bg-surface-container-low transition-colors"
-                (click)="mobileNavVisible = true"
-                aria-label="Open navigation menu">
-                <i class="pi pi-bars text-xl"></i>
-            </button>
-            <h1 class="md:hidden font-headline-md text-headline-md font-bold text-primary">FitCast</h1>
+    <header class="fixed top-0 right-0 left-0 h-[60px] z-40 flex justify-between items-center px-4 md:px-7 bg-surface-card border-b border-border transition-[left] duration-200"
+        [class]="layoutService.sidebarCollapsed() ? 'md:left-[72px]' : 'md:left-[232px]'">
+        <div class="flex items-center gap-2">
+            <p-button icon="pi pi-bars" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Open navigation menu"
+                styleClass="md:!hidden" (onClick)="mobileNavVisible = true" />
+            <app-logo class="md:hidden" [markSize]="26" />
         </div>
         <div class="flex items-center gap-2">
             <p-overlay-badge [value]="getBellBadge()" severity="danger" [badgeDisabled]="notificationService.unreadNotificationCount() === 0">

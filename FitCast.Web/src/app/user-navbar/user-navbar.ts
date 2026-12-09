@@ -4,6 +4,7 @@ import { Menu } from 'primeng/menu';
 import { Avatar } from 'primeng/avatar';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
+import { LogoComponent } from '../shared/logo/logo.component';
 import { LoginComponent } from '../login/login.component';
 import { AccountService } from '../services/account.service';
 import { DrawerModule } from 'primeng/drawer';
@@ -11,12 +12,13 @@ import { NotificationToggleComponent } from '../notification-toggle/notification
 import { UserRole } from '../enums/user-role';
 import { OverlayBadgeModule } from 'primeng/overlaybadge';
 import { NotificationService } from '../services/notification.service';
+import { LayoutService } from '../services/layout.service';
 import { NotificationResponseDto } from '../models/dtos/notification-response-dto';
 import { NotificationReadStatusDto } from '../models/dtos/notification-read-status-dto';
 
 @Component({
   selector: 'app-navbar',
-  imports: [Menu, Avatar, ButtonModule, TooltipModule, DrawerModule, NotificationToggleComponent, OverlayBadgeModule],
+  imports: [Menu, Avatar, ButtonModule, TooltipModule, LogoComponent, DrawerModule, NotificationToggleComponent, OverlayBadgeModule],
   providers: [LoginComponent],
   templateUrl: './user-navbar.html',
   styleUrl: './user-navbar.css'
@@ -26,6 +28,7 @@ export class UserNavbar{
     loginComponent = inject(LoginComponent);
     accountService = inject(AccountService);
     notificationService = inject(NotificationService);
+    layoutService = inject(LayoutService);
 
     sidebarItems: MenuItem[] = [];
     accountMenuItems: MenuItem[] = [];
@@ -68,29 +71,29 @@ export class UserNavbar{
                 icon: 'pi pi-calendar'
             },
             {
-                label: 'Client Info',
+                label: 'Clients',
                 routerLink: '/client-info',
                 icon: 'pi pi-users'
             },
             {
-                label: 'Client Workouts',
+                label: 'Workouts',
                 routerLink: '/client-workouts',
-                icon: 'pi pi-table'
+                icon: 'pi pi-clipboard'
             },
             {
-                label: 'Client Payments',
+                label: 'Payments',
                 routerLink: '/client-payments',
                 icon: 'pi pi-credit-card'
             },
             {
-                label: 'Trainer Analytics',
+                label: 'Analytics',
                 routerLink: '/trainer-analytics',
                 icon: 'pi pi-chart-bar'
             },
             {
-                label: 'Alerts',
+                label: 'Notifications',
                 routerLink: '/notifications',
-                icon: 'pi pi-thumbtack'
+                icon: 'pi pi-bell'
             },
 
         ];
@@ -137,6 +140,10 @@ export class UserNavbar{
         }
 
         this.mobileMenuItems = [...this.sidebarItems, ...this.accountMenuItems];
+
+        if(this.layoutService.sidebarCollapsed()){
+            this.sidebarItems = this.withLabelTooltips(this.sidebarItems);
+        }
     }
 
     onNotificationBellClick(){
@@ -175,5 +182,12 @@ export class UserNavbar{
 
     onViewAllNotifications(){
         this.notificationVisibility = false;
+    }
+
+    private withLabelTooltips(items: MenuItem[]): MenuItem[] {
+        return items.map(item => ({
+            ...item,
+            tooltipOptions: { tooltipLabel: item.label, tooltipPosition: 'right' }
+        }));
     }
 }

@@ -1,6 +1,8 @@
 <span class="inline-flex items-center gap-2.5">
-  <img [src]="markSource" alt="" [width]="markSize" [height]="markSize" />
-  <span class="font-bold tracking-[-0.02em]" [class]="onDark ? 'text-white' : 'text-ink'" [style.font-size.px]="wordmarkSize">
-    Fit<span [class]="onDark ? 'text-primary-on-dark' : 'text-primary'">Cast</span>
-  </span>
+  <img [src]="markSource" [alt]="showWordmark ? '' : 'FitCast'" [width]="markSize" [height]="markSize" />
+  @if (showWordmark) {
+    <span class="font-bold tracking-[-0.02em]" [class]="onDark ? 'text-white' : 'text-ink'" [style.font-size.px]="wordmarkSize">
+      Fit<span [class]="onDark ? 'text-primary-on-dark' : 'text-primary'">Cast</span>
+    </span>
+  }
 </span>

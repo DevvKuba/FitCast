@@ -137,10 +137,8 @@
   --text-body-sm: 14px;
   --text-body-sm--line-height: 20px;
 
-  --spacing-stack-md: 16px;
   --spacing-stack-lg: 32px;
   --spacing-gutter-md: 16px;
-  --spacing-gutter-lg: 24px;
 }
 
 body {
