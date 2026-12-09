@@ -89,18 +89,12 @@
    Remove each one once the last page using it has been redesigned. */
 @theme inline {
   --color-primary-fixed: var(--color-primary-soft);
-  --color-surface-container: var(--color-surface-sunken);
-  --color-surface-container-low: var(--color-surface-sunken);
   --color-on-surface: var(--color-ink);
   --color-on-surface-variant: var(--color-ink-muted);
   --color-slate-navy: var(--color-ink);
   --color-border-subtle: var(--color-border);
-  --color-success-emerald: var(--color-success);
-  --color-action-royal: var(--color-primary);
-  --color-error-rose: var(--color-danger);
 
   --font-display-lg: var(--font-sans);
-  --font-headline-md: var(--font-sans);
   --font-label-caps: var(--font-sans);
   --font-body-base: var(--font-sans);
 
@@ -108,15 +102,6 @@
   --text-display-lg--line-height: 44px;
   --text-display-lg--letter-spacing: -0.02em;
   --text-display-lg--font-weight: 700;
-
-  --text-headline-md: 24px;
-  --text-headline-md--line-height: 32px;
-  --text-headline-md--font-weight: 600;
-
-  --text-table-header: 13px;
-  --text-table-header--line-height: 18px;
-  --text-table-header--letter-spacing: 0.01em;
-  --text-table-header--font-weight: 600;
 
   --text-label-caps: 12px;
   --text-label-caps--line-height: 16px;

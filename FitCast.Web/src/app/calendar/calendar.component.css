@@ -3,16 +3,16 @@
 
 /* the week currently on screen */
 :host ::ng-deep .week-picker td:has(.in-visible-week) > span {
-  background-color: var(--color-primary-fixed);
-  color: var(--color-primary);
+  background-color: var(--p-primary-50);
+  color: var(--p-primary-color);
   font-weight: 600;
 }
 
 /* hovering anywhere in a row highlights the whole week it would load */
 :host ::ng-deep .week-picker tbody tr:hover td > span {
-  background-color: var(--color-surface-container);
+  background-color: var(--p-surface-100);
 }
 
 :host ::ng-deep .week-picker tbody tr:hover td:has(.in-visible-week) > span {
-  background-color: var(--color-primary-fixed);
+  background-color: var(--p-primary-50);
 }

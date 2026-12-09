@@ -7,11 +7,13 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { TooltipModule } from 'primeng/tooltip';
 import { BookingService } from '../services/booking.service';
 import { ToastService } from '../services/toast.service';
 import { BookingSeriesDto } from '../models/dtos/booking-series-dto';
 import { BookingSeriesUpdateDto } from '../models/dtos/booking-series-update-dto';
 import { SessionRecurrence } from '../enums/session-recurrence';
+import { EmptyStateComponent } from '../shared/empty-state/empty-state.component';
 import { parseDateOnly, parseTimeOnly, toDateOnlyString, toTimeOnlyString } from '../helpers/date-only-helpers';
 
 interface ClientSeriesGroup {
@@ -23,7 +25,8 @@ interface ClientSeriesGroup {
 // with edit and delete dialogs on top. Series times are the trainer's local schedule times.
 @Component({
   selector: 'app-booking-series-panel',
-  imports: [FormsModule, ButtonModule, DatePicker, Dialog, InputTextModule, TextareaModule, IconFieldModule, InputIconModule],
+  imports: [FormsModule, ButtonModule, DatePicker, Dialog, InputTextModule, TextareaModule, IconFieldModule, InputIconModule,
+    TooltipModule, EmptyStateComponent],
   templateUrl: './booking-series-panel.component.html',
   styleUrl: './booking-series-panel.component.css'
 })

@@ -39,7 +39,6 @@ type SessionKind = 'one-off' | 'recurring';
 interface CalendarDay {
   date: Date;
   isToday: boolean;
-  isWeekend: boolean;
 }
 
 interface DurationColours {
@@ -397,19 +396,6 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ---- Template helpers ----
 
-  // e.g. "November 2026", or "Nov – Dec 2026" / "Dec 2026 – Jan 2027" for a week spanning two months
-  get monthLabel(): string {
-    const weekEnd = this.addDays(this.weekStart, 6);
-
-    if (this.weekStart.getMonth() === weekEnd.getMonth()) {
-      return this.weekStart.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    }
-    if (this.weekStart.getFullYear() === weekEnd.getFullYear()) {
-      return `${this.weekStart.toLocaleDateString('en-GB', { month: 'short' })} – ${weekEnd.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}`;
-    }
-    return `${this.weekStart.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })} – ${weekEnd.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}`;
-  }
-
   // e.g. "9 – 15 Nov 2026", "30 Nov – 6 Dec 2026", "29 Dec 2026 – 4 Jan 2027"
   get weekRangeLabel(): string {
     const weekEnd = this.addDays(this.weekStart, 6);
@@ -650,15 +636,15 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
   // Cancelled sessions are greyed out; otherwise the nearest standard length: under 45 min = 30 min colour, 45-74 = 60 min colour, 75+ = 90 min colour
   private getSessionColours(slot: BookedSessionSlotViewDto, durationMinutes: number): DurationColours {
     if (slot.status === SessionStatus.Cancelled) {
-      return { block: 'bg-slate-50 border-slate-200 border-l-slate-300 line-through', name: 'text-slate-500', time: 'text-slate-400' };
+      return { block: 'bg-surface-sunken line-through', name: 'text-ink-muted', time: 'text-ink-muted' };
     }
     if (durationMinutes < 45) {
-      return { block: 'bg-blue-50 border-blue-200 border-l-action-royal', name: 'text-blue-950', time: 'text-action-royal' };
+      return { block: 'bg-duration-short/10', name: 'text-duration-short', time: 'text-duration-short' };
     }
     if (durationMinutes < 75) {
-      return { block: 'bg-emerald-50 border-emerald-200 border-l-success-emerald', name: 'text-emerald-950', time: 'text-emerald-700' };
+      return { block: 'bg-duration-medium/10', name: 'text-duration-medium', time: 'text-duration-medium' };
     }
-    return { block: 'bg-slate-100 border-slate-300 border-l-slate-navy', name: 'text-slate-900', time: 'text-slate-600' };
+    return { block: 'bg-duration-long/10', name: 'text-duration-long', time: 'text-duration-long' };
   }
 
   // ---- Date helpers ----
@@ -671,8 +657,7 @@ export class CalendarComponent implements OnInit, AfterViewInit, OnDestroy {
       const date = this.addDays(this.weekStart, i);
       days.push({
         date: date,
-        isToday: this.isSameDay(date, today),
-        isWeekend: i >= 5
+        isToday: this.isSameDay(date, today)
       });
     }
     return days;
