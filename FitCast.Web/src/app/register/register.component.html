@@ -1,80 +1,72 @@
-<p-dialog header="Further Verification Required" [modal]="true" [(visible)]="verifyEmailDialogVisible" [style]="{ width: '25rem' }">
-    <div class="delete-message">
-      <span class="p-text-secondary block mb-8">Now that your account is created ensure you verify your email before logging in</span>
-      <img class="email-verification-image" src="/assets/images/plain-email-verification-image.png">
-    </div>
-      <div class="flex justify-end gap-2">
-          <p-button label="Cancel" severity="secondary" (click)="verifyEmailDialogVisible = false" />
-      </div>
+<p-dialog header="Verify your email" [modal]="true" [draggable]="false" [(visible)]="verifyEmailDialogVisible" [style]="{ width: '25rem' }">
+  <div class="flex flex-col items-center gap-4 text-center">
+    <p class="m-0 text-body text-ink-muted">Your account is created. Open the link we've emailed you to verify your address, then sign in.</p>
+    <img src="/assets/images/plain-email-verification-image.png" alt="" class="w-[200px] h-[200px]" />
+  </div>
+  <ng-template #footer>
+    <p-button label="Close" severity="secondary" [outlined]="true" (onClick)="verifyEmailDialogVisible = false" />
+    <p-button label="Go to sign in" routerLink="/login" />
+  </ng-template>
 </p-dialog>
 
-<div class="min-h-screen flex items-center justify-center bg-surface-container-low p-4">
-  <div class="w-full max-w-md bg-white border border-border-subtle rounded-xl p-8 shadow-sm">
+<app-auth-layout>
+  <form class="flex flex-col gap-5" (ngSubmit)="userRegister(email, firstName, surname, phoneNumber, password, confirmPassword)">
 
-    <div class="text-center mb-6">
-      <h1 class="text-display-lg font-display-lg text-on-surface mb-2">FitCast</h1>
-      <p class="text-body-base font-body-base text-on-surface-variant">Register Below</p>
+    <div class="flex flex-col gap-1.5">
+      <h1 class="m-0 text-[28px] leading-tight font-bold tracking-[-0.02em]">Create your trainer account</h1>
+      <p class="m-0 text-[15px] text-ink-muted">FitCast is in open beta. Set up your account in a couple of minutes.</p>
     </div>
 
-    <div class="flex flex-col gap-4">
-      <p-iftalabel>
-        <input pInputText id="firstName" class="w-full" [(ngModel)]="firstName" />
-        <label>First Name</label>
-      </p-iftalabel>
-
-      <p-iftalabel>
-        <input pInputText id="surname" class="w-full" [(ngModel)]="surname" />
-        <label>Surname</label>
-      </p-iftalabel>
-
-      <p-iftalabel>
-        <input pInputText id="email" class="w-full" [(ngModel)]="email" />
-        <label>Email</label>
-      </p-iftalabel>
-
-      <p-iftalabel>
-        <p-inputmask
-          mask="+44 9999 999999"
-          [(ngModel)]="phoneNumber"
-          placeholder="+44 7700 900000"
-          styleClass="w-full" />
-        <label>UK Phone Number</label>
-      </p-iftalabel>
-
-      <p-iftalabel>
-        <p-password [(ngModel)]="password" toggleMask="true" styleClass="w-full" inputStyleClass="w-full" />
-        <label>Password</label>
-      </p-iftalabel>
-
-      <p-iftalabel>
-        <p-password [(ngModel)]="confirmPassword" toggleMask="true" styleClass="w-full" inputStyleClass="w-full" />
-        <label>Confirm Password</label>
-      </p-iftalabel>
-
-      <div class="flex flex-col gap-1 border-t border-border-subtle pt-4">
-        <p-iftalabel>
-          <p-select
-            inputId="timeZone"
-            [options]="timeZoneOptions"
-            optionLabel="label"
-            optionValue="value"
-            [(ngModel)]="timeZoneId"
-            [filter]="true"
-            filterBy="label"
-            placeholder="Select time zone"
-            [appendTo]="'body'"
-            styleClass="w-full" />
-          <label for="timeZone">Time Zone</label>
-        </p-iftalabel>
-        <small class="text-body-sm text-on-surface-variant">Used to schedule your recurring sessions.</small>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="register-first-name" class="text-label">First name</label>
+        <input pInputText id="register-first-name" name="firstName" autocomplete="given-name"
+          class="w-full h-11" [(ngModel)]="firstName" />
       </div>
-
-      <div class="flex flex-col gap-2 pt-2">
-        <p-button label="Register" severity="success" styleClass="w-full"
-          (click)="userRegister(email, firstName, surname, phoneNumber, password, confirmPassword)"/>
-        <p-button label="To Login" severity="secondary" [outlined]="true" styleClass="w-full" routerLink="/login"/>
+      <div class="flex flex-col gap-1.5">
+        <label for="register-surname" class="text-label">Surname</label>
+        <input pInputText id="register-surname" name="surname" autocomplete="family-name"
+          class="w-full h-11" [(ngModel)]="surname" />
       </div>
     </div>
 
-  </div>
-</div>
+    <div class="flex flex-col gap-1.5">
+      <label for="register-email" class="text-label">Email</label>
+      <input pInputText id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com"
+        class="w-full h-11" [(ngModel)]="email" />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="register-phone" class="text-label">UK phone number</label>
+      <p-inputmask inputId="register-phone" name="phoneNumber" mask="+44 9999 999999" placeholder="+44 7700 900000"
+        [(ngModel)]="phoneNumber" styleClass="w-full h-11" />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="register-password" class="text-label">Password</label>
+      <p-password inputId="register-password" name="password" autocomplete="new-password"
+        [(ngModel)]="password" [toggleMask]="true" styleClass="w-full" inputStyleClass="w-full h-11" />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="register-confirm-password" class="text-label">Confirm password</label>
+      <p-password inputId="register-confirm-password" name="confirmPassword" autocomplete="new-password"
+        [(ngModel)]="confirmPassword" [feedback]="false" [toggleMask]="true" styleClass="w-full" inputStyleClass="w-full h-11" />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="register-time-zone" class="text-label">Time zone</label>
+      <p-select inputId="register-time-zone" name="timeZoneId" [options]="timeZoneOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="timeZoneId" [filter]="true" filterBy="label" placeholder="Select time zone" appendTo="body"
+        styleClass="w-full h-11 items-center" />
+      <small class="text-caption text-ink-muted">Used to schedule your recurring sessions.</small>
+    </div>
+
+    <p-button type="submit" label="Create account" styleClass="w-full h-11" />
+
+    <p class="m-0 pt-3 border-t border-border text-center text-sm text-ink-muted">
+      Already have an account? <a routerLink="/login" class="font-semibold text-primary no-underline hover:text-primary-hover">Sign in</a>
+    </p>
+
+  </form>
+</app-auth-layout>

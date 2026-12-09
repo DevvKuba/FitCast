@@ -1,7 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { AccountService } from '../services/account.service';
@@ -12,12 +11,13 @@ import { Router, RouterLink } from '@angular/router';
 import { InputMask } from 'primeng/inputmask';
 import { Dialog } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
+import { AuthLayoutComponent } from '../shared/auth-layout/auth-layout.component';
 import { getDefaultTimeZoneId, getTimeZoneOptions, TimeZoneOption } from '../helpers/supported-time-zones';
 
 @Component({
   selector: 'app-register',
-  imports: [InputTextModule, PasswordModule, IftaLabelModule, FormsModule, Dialog,
-     ButtonModule, RouterLink, InputMask, SelectModule],
+  imports: [InputTextModule, PasswordModule, FormsModule, Dialog,
+     ButtonModule, RouterLink, InputMask, SelectModule, AuthLayoutComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.css'
 })
