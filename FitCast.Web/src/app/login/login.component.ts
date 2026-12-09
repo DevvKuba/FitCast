@@ -1,7 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { IftaLabelModule } from 'primeng/iftalabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { LoginDto } from '../models/dtos/login-dto';
@@ -14,7 +13,7 @@ import { UserDto } from '../models/dtos/user-dto';
 
 @Component({
   selector: 'app-login',
-  imports: [InputTextModule, PasswordModule, IftaLabelModule, FormsModule,
+  imports: [InputTextModule, PasswordModule, FormsModule,
      ButtonModule, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'

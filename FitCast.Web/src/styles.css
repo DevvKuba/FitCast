@@ -92,7 +92,6 @@
   --color-secondary: var(--color-success);
   --color-secondary-container: var(--color-success-soft);
   --color-secondary-fixed: var(--color-success-soft);
-  --color-tertiary: var(--color-ink-muted);
   --color-tertiary-container: var(--p-surface-500);
   --color-surface: var(--color-surface-page);
   --color-surface-container: var(--color-surface-sunken);
