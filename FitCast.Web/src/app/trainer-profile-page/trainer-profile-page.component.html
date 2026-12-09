@@ -2,122 +2,120 @@
   <app-spinner></app-spinner>
 }
 @else {
-<div class="profile-container">
+<div class="p-4 sm:p-6 lg:p-7 max-w-[816px] mx-auto flex flex-col gap-5">
 
-  <div class="card">
-    <div class="card-header">
-      <h2 class="text-2xl font-bold mb-4">
-        Trainer Profile
-      </h2>
-    </div>
+  <app-page-header title="Profile" subtitle="Your details and the settings FitCast uses for your business." />
 
-    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
-      <div class="card-content">
-        <div class="grid">
-          <div class="field-group">
-            <label for="firstName">First Name</label>
-            <input pInputText id="firstName" formControlName="firstName" />
-            @if (profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched) {
-              <small
-                class="p-error">
-                First name is required
-              </small>
-            }
-          </div>
+  <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="flex flex-col gap-5">
 
-          <div class="field-group">
-            <label for="surname">Surname</label>
-            <input pInputText id="surname" formControlName="surname" />
-          </div>
-
-          <div class="field-group">
-            <label for="email">Email</label>
-            <input pInputText id="email" formControlName="email" />
-          </div>
-
-          <div class="field-group">
-            <label for="phoneNumber">Phone Number</label>
-            <input pInputText id="phoneNumber" formControlName="phoneNumber" />
-          </div>
-
-          <div class="field-group">
-            <label for="businessName">Business Name</label>
-            <input pInputText id="businessName" formControlName="businessName">
-          </div>
-
-          <div class="field-group">
-            <label for="defaultCurrency">Default Currency</label>
-            <p-select
-              id="defaultCurrency"
-              formControlName="defaultCurrency"
-              name="defaultCurrency"
-              [options]="currencies"
-              optionLabel="name"
-              optionValue="code"
-              placeholder="Select currency"
-              [showClear]="true">
-            </p-select>
-          </div>
-
-          <div class="field-group">
-            <label for="timeZoneId">Time Zone</label>
-            <p-select
-              id="timeZoneId"
-              formControlName="timeZoneId"
-              name="timeZoneId"
-              [options]="timeZoneOptions"
-              optionLabel="label"
-              optionValue="value"
-              [filter]="true"
-              filterBy="label"
-              placeholder="Select time zone">
-            </p-select>
-            <small>Changing this keeps upcoming sessions at the same clock time in your new time zone.</small>
-          </div>
-
-          <div class="field-group">
-            <label for="calendarSyncEnabled">Calendar Sync</label>
-            <p-toggleswitch inputId="calendarSyncEnabled" formControlName="calendarSyncEnabled" />
-            <small>Automatically log completed sessions as workouts.</small>
-          </div>
-
-          <div class="field-group">
-            <label for="averageSessionPrice">Average Session Price</label>
-            <p-inputNumber
-              id="averageSessionPrice"
-              formControlName= "averageSessionPrice"
-              name="averageSessionPrice"
-              mode="currency"
-              [currency]="profileForm.get('defaultCurrency')?.value || 'GBP'"
-              placeholder="Enter session price">
-            </p-inputNumber>
-          </div>
+    <section class="bg-surface-card border border-border rounded-border">
+      <header class="px-6 py-4 border-b border-border">
+        <h2 class="m-0 text-card-title text-ink">Your details</h2>
+      </header>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6">
+        <div class="flex flex-col gap-1.5">
+          <label for="firstName" class="text-label text-ink">First name</label>
+          <input pInputText id="firstName" formControlName="firstName" class="w-full"
+            [attr.aria-invalid]="profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched" />
+          @if (profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched) {
+            <small class="flex items-center gap-1.5 text-caption text-danger">
+              <i class="pi pi-exclamation-circle text-xs" aria-hidden="true"></i>
+              First name is required
+            </small>
+          }
         </div>
 
+        <div class="flex flex-col gap-1.5">
+          <label for="surname" class="text-label text-ink">Surname</label>
+          <input pInputText id="surname" formControlName="surname" class="w-full" />
+        </div>
 
-        <div class="button-group">
-          <p-button
-            label="Reset"
-            severity="secondary"
-            icon="pi pi-refresh"
-            styleClass="reset-btn"
-            (onClick)="resetProfile()">
-          </p-button>
+        <div class="flex flex-col gap-1.5">
+          <label for="email" class="text-label text-ink">Email</label>
+          <input pInputText id="email" formControlName="email" class="w-full" />
+        </div>
 
-          <p-button
-            label="Save"
-            severity="success"
-            icon="pi pi-check"
-            styleClass="save-btn"
-            type="submit">
-          </p-button>
+        <div class="flex flex-col gap-1.5">
+          <label for="phoneNumber" class="text-label text-ink">Phone number</label>
+          <input pInputText id="phoneNumber" formControlName="phoneNumber" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="businessName" class="text-label text-ink">Business name</label>
+          <input pInputText id="businessName" formControlName="businessName" class="w-full" />
         </div>
       </div>
-    </form>
+    </section>
 
-  </div>
+    <section class="bg-surface-card border border-border rounded-border">
+      <header class="px-6 py-4 border-b border-border">
+        <h2 class="m-0 text-card-title text-ink">Pricing</h2>
+      </header>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6">
+        <div class="flex flex-col gap-1.5">
+          <label for="defaultCurrency" class="text-label text-ink">Default currency</label>
+          <p-select
+            inputId="defaultCurrency"
+            formControlName="defaultCurrency"
+            [options]="currencies"
+            optionLabel="name"
+            optionValue="code"
+            placeholder="Select currency"
+            [showClear]="true"
+            appendTo="body"
+            styleClass="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="averageSessionPrice" class="text-label text-ink">Average session price</label>
+          <p-inputnumber
+            inputId="averageSessionPrice"
+            formControlName="averageSessionPrice"
+            mode="currency"
+            [currency]="profileForm.get('defaultCurrency')?.value || 'GBP'"
+            placeholder="Enter session price"
+            styleClass="w-full"
+            inputStyleClass="w-full" />
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-surface-card border border-border rounded-border">
+      <header class="px-6 py-4 border-b border-border">
+        <h2 class="m-0 text-card-title text-ink">Schedule</h2>
+      </header>
+      <div class="flex flex-col gap-5 p-6">
+        <div class="flex flex-col gap-1.5 sm:max-w-[calc(50%-0.5rem)]">
+          <label for="timeZoneId" class="text-label text-ink">Time zone</label>
+          <p-select
+            inputId="timeZoneId"
+            formControlName="timeZoneId"
+            [options]="timeZoneOptions"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            filterBy="label"
+            placeholder="Select time zone"
+            appendTo="body"
+            styleClass="w-full" />
+          <small class="text-caption text-ink-muted">Changing this keeps upcoming sessions at the same clock time in your new time zone.</small>
+        </div>
+
+        <div class="flex items-start justify-between gap-4 pt-5 border-t border-border">
+          <div class="flex flex-col gap-0.5">
+            <label for="calendarSyncEnabled" class="text-label text-ink">Calendar sync</label>
+            <small class="text-caption text-ink-muted">Automatically log completed sessions as workouts.</small>
+          </div>
+          <p-toggleswitch inputId="calendarSyncEnabled" formControlName="calendarSyncEnabled" />
+        </div>
+      </div>
+    </section>
+
+    <div class="flex justify-end gap-2">
+      <p-button label="Reset" severity="secondary" [outlined]="true" (onClick)="resetProfile()" />
+      <p-button label="Save changes" type="submit" />
+    </div>
+  </form>
 
 </div>
 }
-
-

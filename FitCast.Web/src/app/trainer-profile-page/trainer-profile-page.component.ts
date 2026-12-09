@@ -2,7 +2,6 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
-import { FieldsetModule } from 'primeng/fieldset';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
@@ -11,6 +10,7 @@ import { TrainerService } from '../services/trainer.service';
 import { defaultIfEmpty } from 'rxjs';
 import { ToastService } from '../services/toast.service';
 import { SpinnerComponent } from '../spinner/spinner.component';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { getDefaultTimeZoneId, getTimeZoneOptions, TimeZoneOption } from '../helpers/supported-time-zones';
 
 interface Currency {
@@ -25,12 +25,12 @@ interface Currency {
     FormsModule,
     InputTextModule,
     ButtonModule,
-    FieldsetModule,
     InputNumberModule,
     SelectModule,
     ToggleSwitch,
     ReactiveFormsModule,
-    SpinnerComponent
+    SpinnerComponent,
+    PageHeaderComponent
   ],
   templateUrl: './trainer-profile-page.component.html',
   styleUrl: './trainer-profile-page.component.css'
