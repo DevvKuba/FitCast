@@ -3,272 +3,196 @@
 }
 @else {
 
-    <p-dialog header="Add new Workout" [modal]="true" [(visible)]="addDialogVisible" [style]="{ width: '20rem', height: 'auto'}" >
-            <div class="dialog-form-group">
-                <span class="dialog-intro-text">Enter new workout details:</span>
-                <div class="form-field">
-                    <label for="workout-title">Workout Title</label>
-                    <input pInputText id="workout-title" [(ngModel)]="workoutTitle" autocomplete="off" />
+    <p-dialog header="Log workout" [modal]="true" [draggable]="false" [(visible)]="addDialogVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        <div class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label for="client-name" class="text-label text-ink">Client</label>
+                <p-autocomplete inputId="client-name" [appendTo]="'body'" [(ngModel)]="selectedClient" [dropdown]="true" [suggestions]="clients"
+                    optionLabel="name" (onDropdownClick)="gatherClientNames()" styleClass="w-full" inputStyleClass="w-full" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="workout-title" class="text-label text-ink">Workout title</label>
+                <input pInputText id="workout-title" [(ngModel)]="workoutTitle" autocomplete="off" placeholder="e.g. Upper body strength" class="w-full" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="workout-date" class="text-label text-ink">Session date</label>
+                <p-datepicker inputId="workout-date" [appendTo]="'body'" [(ngModel)]="sessionDate" dateFormat="dd/mm/yy"
+                    [minDate]="earliestEditableDate" [maxDate]="today" styleClass="w-full" />
+            </div>
+            <div class="flex gap-4">
+                <div class="flex flex-col gap-1.5 flex-1">
+                    <label for="session-start" class="text-label text-ink">Start time</label>
+                    <p-datepicker inputId="session-start" [appendTo]="'body'" [(ngModel)]="sessionStartTime" (ngModelChange)="onAddStartTimeChange($event)"
+                        [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
                 </div>
-                <div class="form-field">
-                    <label for="client-name">Client Name</label>
-                    <p-autocomplete [appendTo]="'body'" [(ngModel)]="selectedClient" [dropdown]="true" [suggestions]="clients" optionLabel="name" (onDropdownClick)="gatherClientNames()" />
-                </div>
-                <div class="form-field">
-                    <label for="workout-date">Session Date</label>
-                    <p-datepicker [appendTo]="'body'" [(ngModel)]="sessionDate" dateFormat="dd/mm/yy" [minDate]="earliestEditableDate" [maxDate]="today" />
-                </div>
-                <div class="flex gap-3">
-                    <div class="form-field flex-1">
-                        <label for="session-start">Start Time</label>
-                        <p-datepicker inputId="session-start" [appendTo]="'body'" [(ngModel)]="sessionStartTime" (ngModelChange)="onAddStartTimeChange($event)"
-                            [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
-                    </div>
-                    <div class="form-field flex-1">
-                        <label for="session-end">End Time</label>
-                        <p-datepicker inputId="session-end" [appendTo]="'body'" [(ngModel)]="sessionEndTime" (ngModelChange)="onAddEndTimeChange($event)"
-                            [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
-                    </div>
-                </div>
-                <div class="form-field">
-                    <label for="session-duration">Session Duration (mins)</label>
-                    <p-inputnumber inputId="duration" [(ngModel)]="workoutDuration" (ngModelChange)="onAddDurationChange($event)" id="session-duration" autocomplete="off" />
+                <div class="flex flex-col gap-1.5 flex-1">
+                    <label for="session-end" class="text-label text-ink">End time</label>
+                    <p-datepicker inputId="session-end" [appendTo]="'body'" [(ngModel)]="sessionEndTime" (ngModelChange)="onAddEndTimeChange($event)"
+                        [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
                 </div>
             </div>
-            <div class="dialog-actions">
-                <p-button label="Cancel" severity="secondary" (click)="addDialogVisible = false" />
-                <p-button label="Save" (click)="addNewWorkout(selectedClient, workoutTitle, sessionDate, sessionStartTime, sessionEndTime, workoutDuration)" />
-            </div>
-        </p-dialog>
-
-        <p-dialog header="Session Already Booked" [modal]="true" [(visible)]="bookedSessionConfirmVisible" [style]="{ width: '28rem' }">
-            <p class="text-body-sm text-on-surface-variant mb-3">
-                {{ pendingWorkout?.clientName }} already has a calendar session that day, which will be logged as a workout automatically:
-            </p>
-            <ul class="mb-4 flex flex-col gap-1">
-                @for (session of bookedSessionsOnDate; track session.id) {
-                    <li class="text-body-sm text-slate-navy">
-                        <span class="font-semibold">{{ session.title }}</span>, {{ formatSessionTime(session.startDateTime) }} – {{ formatSessionTime(session.endDateTime) }}
-                    </li>
-                }
-            </ul>
-            <p class="text-body-sm text-on-surface-variant mb-6">Add this workout as well?</p>
-            <div class="dialog-actions">
-                <p-button label="Cancel" severity="secondary" (click)="bookedSessionConfirmVisible = false" />
-                <p-button label="Add Anyway" (click)="confirmAddWorkoutDespiteBooking()" />
-            </div>
-        </p-dialog>
-
-        <p-dialog header="Delete Workout" [modal]="true" [(visible)]="deleteDialogVisible" [style]="{ width: '25rem' }">
-                <div class="delete-message">
-                  <span class="p-text-secondary block mb-8">Are you sure you want to delete workout titled {{deleteWorkoutTitle}} from your table?</span>
-                </div>
-                  <div class="flex justify-end gap-2">
-                      <p-button label="Cancel" severity="secondary" (click)="deleteDialogVisible = false" />
-                      <p-button label="Delete" (click)=" onRowDelete(deleteWorkoutId)" />
-                  </div>
-        </p-dialog>
-
-    <div class="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6">
-
-        <!-- Page header -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-                <span class="text-label-caps font-label-caps text-primary uppercase tracking-widest mb-2 block">Management</span>
-                <h2 class="text-display-lg font-display-lg text-slate-navy">Workouts Feed</h2>
+            <div class="flex flex-col gap-1.5">
+                <label for="session-duration" class="text-label text-ink">Duration (minutes)</label>
+                <p-inputnumber inputId="session-duration" [(ngModel)]="workoutDuration" (ngModelChange)="onAddDurationChange($event)" [min]="1" styleClass="w-full" inputStyleClass="w-full" />
             </div>
         </div>
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="addDialogVisible = false" />
+            <p-button label="Log workout" (click)="addNewWorkout(selectedClient, workoutTitle, sessionDate, sessionStartTime, sessionEndTime, workoutDuration)" />
+        </ng-template>
+    </p-dialog>
 
-        <div class="bg-white border border-border-subtle rounded-lg overflow-hidden">
-        <p-table
-            #dt2
-            [value]="workouts"
-            responsiveLayout="stack"
-            [breakpoint]="'768px'"
-            [globalFilterFields] = "['clientName']"
-            [paginator]="true"
-            [rows]="10"
-            [showCurrentPageReport]="true"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
-            [rowsPerPageOptions]="[10, 20, 30]"
-            dataKey="id"
-            editMode="row"
-        >
-        <ng-template #caption>
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <p-iconfield iconPosition="left" styleClass="w-full md:w-72">
-                    <p-inputicon>
-                        <i class="pi pi-search"></i>
-                    </p-inputicon>
-                    <input class="w-full" pInputText type="text" (input)="dt2.filterGlobal($any($event.target).value, 'contains')"
-                      placeholder="Search client name" />
-                </p-iconfield>
-                <div class="flex items-center gap-2">
-                    <p-button icon="pi pi-filter-slash" label="Clear" [outlined]="true" (click)="clear(dt2)" />
-                    <p-button icon="pi pi-plus" label="Add Workout" (onClick)="showDialogForAdd()" />
+    <p-dialog header="Edit workout" [modal]="true" [draggable]="false" [(visible)]="editDialogVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        @if (editedWorkout) {
+            <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label for="edit-workout-title" class="text-label text-ink">Workout title</label>
+                    <input pInputText id="edit-workout-title" [(ngModel)]="editedWorkout.workoutTitle" autocomplete="off" class="w-full" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="edit-workout-date" class="text-label text-ink">Session date</label>
+                    <p-datepicker inputId="edit-workout-date" [appendTo]="'body'" [(ngModel)]="editedWorkout.sessionDate" dateFormat="dd/mm/yy"
+                        [minDate]="earliestEditableDate" [maxDate]="today" styleClass="w-full" />
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex flex-col gap-1.5 flex-1">
+                        <label for="edit-session-start" class="text-label text-ink">Start time</label>
+                        <p-datepicker inputId="edit-session-start" [appendTo]="'body'" [(ngModel)]="editedWorkout.start" (ngModelChange)="onEditStartTimeChange($event)"
+                            [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
+                    </div>
+                    <div class="flex flex-col gap-1.5 flex-1">
+                        <label for="edit-session-end" class="text-label text-ink">End time</label>
+                        <p-datepicker inputId="edit-session-end" [appendTo]="'body'" [(ngModel)]="editedWorkout.end" (ngModelChange)="onEditEndTimeChange($event)"
+                            [timeOnly]="true" hourFormat="24" [stepMinute]="5" styleClass="w-full" />
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="edit-session-duration" class="text-label text-ink">Duration (minutes)</label>
+                    <p-inputnumber inputId="edit-session-duration" [(ngModel)]="editedWorkout.duration" (ngModelChange)="onEditDurationChange($event)" [min]="1" styleClass="w-full" inputStyleClass="w-full" />
                 </div>
             </div>
+        }
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="editDialogVisible = false" />
+            <p-button label="Save changes" (click)="saveWorkoutEdit()" />
         </ng-template>
+    </p-dialog>
 
-        <ng-template #header>
-            <tr>
-                <th pSortableColumn="workoutTitle" class="font-table-header text-base">
-                    Workout Title <p-sortIcon field="workoutTitle" />
-                </th>
-                <th pSortableColumn="clientName" class="font-table-header text-base">
-                    Client <p-sortIcon field="clientName" />
-                </th>
-                <th class="font-table-header text-base text-center">
-                    Progress
-                </th>
-                <th pSortableColumn="sessionDate" class="font-table-header text-base text-center">
-                    Date <p-sortIcon field="sessionDate" />
-                </th>
-                <th pSortableColumn="startDateTime" class="font-table-header text-base text-center">
-                    Session Time <p-sortIcon field="startDateTime" />
-                </th>
-                <th pSortableColumn="duration" class="font-table-header text-base text-center">
-                    Duration <p-sortIcon field="duration" />
-                </th>
-                <th class="action-column action-header-cell font-table-header text-base text-right">Actions</th>
-            </tr>
+    <p-dialog header="Session already booked" [modal]="true" [draggable]="false" [(visible)]="bookedSessionConfirmVisible" [style]="{ width: '440px' }" [breakpoints]="{ '575px': '92vw' }">
+        <p class="m-0 mb-3 text-body text-ink-muted">
+            {{ pendingWorkout?.clientName }} already has a calendar session that day, which will be logged as a workout automatically:
+        </p>
+        <ul class="m-0 mb-4 pl-5 flex flex-col gap-1">
+            @for (session of bookedSessionsOnDate; track session.id) {
+                <li class="text-body text-ink">
+                    <span class="font-semibold">{{ session.title }}</span>, {{ formatSessionTime(session.startDateTime) }} – {{ formatSessionTime(session.endDateTime) }}
+                </li>
+            }
+        </ul>
+        <p class="m-0 text-body text-ink-muted">Log this workout as well?</p>
+        <ng-template #footer>
+            <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="bookedSessionConfirmVisible = false" />
+            <p-button label="Log anyway" (click)="confirmAddWorkoutDespiteBooking()" />
         </ng-template>
-        <ng-template #body let-workout let-editing="editing" let-ri="rowIndex">
-            <tr [pEditableRow]="workout">
-                <td class="workout-td">
-                    <span class="p-column-title">Workout Title</span>
-                    <p-cellEditor>
-                        <ng-template #input>
-                            <input
-                                pInputText type="text"
-                                class="w-full max-w-48"
-                                [(ngModel)]= "workout.workoutTitle" />
-                        </ng-template>
-                        <ng-template #output>
-                            <div class="font-semibold text-slate-navy">{{workout.workoutTitle}}</div>
-                        </ng-template>
-                    </p-cellEditor>
-                </td>
-                <td class="workout-td">
-                    <span class="p-column-title">Client</span>
-                    <div class="flex items-center gap-2 justify-center md:justify-start">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0" [class]="getAvatarColorClass(workout.clientName)">{{getInitials(workout.clientName)}}</div>
-                        <span>{{ workout.clientName }}</span>
+    </p-dialog>
+
+    <p-confirmdialog [style]="{ width: '400px' }" [breakpoints]="{ '575px': '92vw' }" />
+
+    <p-menu #rowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="w-[210px]" />
+
+    <div class="p-4 sm:p-6 lg:p-7 max-w-[1440px] mx-auto flex flex-col gap-5">
+
+        <app-page-header title="Workouts" [subtitle]="getWorkoutSummary()">
+            <p-button label="Log workout" icon="pi pi-plus" (click)="showDialogForAdd()" />
+        </app-page-header>
+
+        <div class="bg-surface-card border border-border rounded-border overflow-hidden">
+            <p-table #dt2 [value]="filteredWorkouts" dataKey="id"
+                [paginator]="filteredWorkouts.length > 0" [rowsPerPageOptions]="[10, 25, 50]"
+                [(first)]="firstRowIndex" [(rows)]="rowsPerPage"
+                (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '60rem' }">
+                <ng-template #caption>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <p-iconfield iconPosition="left" styleClass="w-full sm:w-[280px]">
+                            <p-inputicon styleClass="pi pi-search" />
+                            <input pInputText type="text" class="w-full" [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()"
+                                placeholder="Search workouts or clients" aria-label="Search workouts or clients" />
+                        </p-iconfield>
+                        <p-select [options]="clientFilterOptions" [(ngModel)]="clientFilter" (ngModelChange)="applyFilters()"
+                            [filter]="true" ariaLabel="Filter by client" styleClass="w-44 capitalize" />
+                        <p-select [options]="periodFilterOptions" [(ngModel)]="periodFilter" (ngModelChange)="applyFilters()"
+                            ariaLabel="Filter by date" styleClass="w-40" />
+                        <p-button label="Clear filters" icon="pi pi-filter-slash" [text]="true" [disabled]="!canClearFilters" (click)="clear(dt2)" />
+                        <span class="ml-auto text-label font-normal text-ink-muted">{{ getResultCountLabel() }}</span>
                     </div>
-                </td>
-                <td class="workout-td">
-                    <span class="p-column-title">Progress</span>
-                    <div class="flex flex-col items-center gap-1">
-                        <div class="text-sm font-semibold">{{ workout.currentBlockSession ?? 0 }} / {{ workout.totalBlockSessions ?? 0 }}</div>
-                        <div class="w-24 h-1.5 bg-surface-container rounded-full overflow-hidden">
-                            <div class="h-full bg-primary" [style.width.%]="getProgressPercentage(workout)"></div>
-                        </div>
-                    </div>
-                </td>
-                <td class="workout-td">
-                    <span class="p-column-title">Date</span>
-                    <p-cellEditor>
-                        <ng-template #input>
-                            <input
-                                pInputText type="date"
-                                class="w-full max-w-40"
-                                [min]="earliestEditableDateString"
-                                [max]="todayString"
-                                [(ngModel)]= "workout.sessionDate" />
-                        </ng-template>
-                        <ng-template #output>
-                            {{workout.sessionDate | date:'dd/MM/yyyy'}}
-                        </ng-template>
-                    </p-cellEditor>
-                </td>
-                <td class="workout-td">
-                    <span class="p-column-title">Session Time</span>
-                    <p-cellEditor>
-                        <ng-template #input>
-                            <div class="flex items-center justify-center gap-1">
-                                <p-datepicker [appendTo]="'body'" [(ngModel)]="editedSessionTimes[workout.id].start" (ngModelChange)="onEditStartTimeChange(workout, $event)"
-                                    [timeOnly]="true" hourFormat="24" [stepMinute]="5" inputStyleClass="w-16" />
-                                <span>–</span>
-                                <p-datepicker [appendTo]="'body'" [(ngModel)]="editedSessionTimes[workout.id].end" (ngModelChange)="onEditEndTimeChange(workout, $event)"
-                                    [timeOnly]="true" hourFormat="24" [stepMinute]="5" inputStyleClass="w-16" />
+                </ng-template>
+
+                <ng-template #header>
+                    <tr class="h-11">
+                        <th pSortableColumn="workoutTitle" class="text-overline uppercase">Workout <p-sortIcon field="workoutTitle" /></th>
+                        <th pSortableColumn="clientName" class="text-overline uppercase">Client <p-sortIcon field="clientName" /></th>
+                        <th class="text-overline uppercase">Block</th>
+                        <th pSortableColumn="sessionDate" class="text-overline uppercase">Date <p-sortIcon field="sessionDate" /></th>
+                        <th pSortableColumn="startDateTime" class="text-overline uppercase">Time <p-sortIcon field="startDateTime" /></th>
+                        <th pSortableColumn="duration" class="text-overline uppercase">Length <p-sortIcon field="duration" /></th>
+                        <th class="text-overline uppercase text-right w-[80px]">Actions</th>
+                    </tr>
+                </ng-template>
+
+                <ng-template #body let-workout>
+                    <tr class="h-[58px]">
+                        <td class="text-body font-semibold text-ink">{{ workout.workoutTitle }}</td>
+                        <td>
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-primary-soft text-primary text-[10px] font-bold">{{ getInitials(workout.clientName) }}</span>
+                                <span class="text-body text-ink capitalize">{{ workout.clientName }}</span>
                             </div>
-                        </ng-template>
-                        <ng-template #output>
-                            {{ formatSessionTimeRange(workout) }}
-                        </ng-template>
-                    </p-cellEditor>
-                </td>
-                <td class="workout-td">
-                    <span class="p-column-title">Duration</span>
-                    <p-cellEditor>
-                        <ng-template #input>
-                            <p-inputnumber [(ngModel)]="workout.duration" (ngModelChange)="onEditDurationChange(workout, $event)" styleClass="w-20" inputStyleClass="w-full" />
-                        </ng-template>
-                        <ng-template #output>
-                            {{workout.duration + ' mins'}}
-                        </ng-template>
-                    </p-cellEditor>
-                </td>
-                <td class="workout-td action-column">
-                    <span class="p-column-title">Actions</span>
-                    <div class="flex items-center justify-center gap-2">
-                        @if (!editing && isLocked(workout)) {
-                            <i class="pi pi-lock text-on-surface-variant p-2" pTooltip="This workout's month is closed, so its analytics are final" tooltipPosition="left"></i>
-                        }
-                        <button
-                            *ngIf="!editing && !isLocked(workout)"
-                            pButton
-                            pRipple
-                            type="button"
-                            pInitEditableRow
-                            icon="pi pi-pencil"
-                            (click)="onRowEditInit(workout)"
-                            text
-                            rounded
-                            severity="secondary"
-                        ></button>
-                        <button
-                            *ngIf="editing"
-                            pButton
-                            pRipple
-                            type="button"
-                            pSaveEditableRow
-                            icon="pi pi-check"
-                            (click)="onRowEditSave(workout)"
-                            text
-                            rounded
-                            severity="secondary"
-                        ></button>
-                        <button
-                            *ngIf="editing"
-                            pButton
-                            pRipple
-                            type="button"
-                            pCancelEditableRow
-                            icon="pi pi-times"
-                            (click)="onRowEditCancel(workout, ri)"
-                            text
-                            rounded
-                            severity="secondary"
-                        ></button>
-                        <button
-                            *ngIf="editing"
-                            pButton
-                            pRipple
-                            type="button"
-                            icon="pi pi-trash"
-                            (click)="showDialogForDelete(workout.id, workout.workoutTitle)"
-                            text
-                            rounded
-                            severity="secondary"
-                        ></button>
-                    </div>
-                </td>
-            </tr>
-        </ng-template>
+                        </td>
+                        <td>
+                            <div class="flex flex-col gap-1.5 w-24">
+                                <span class="text-label text-ink">{{ workout.currentBlockSession ?? 0 }} / {{ workout.totalBlockSessions ?? 0 }}</span>
+                                <div class="h-1.5 w-full bg-surface-sunken rounded-full overflow-hidden">
+                                    <div class="h-full bg-primary" [style.width.%]="getProgressPercentage(workout)"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-body text-ink">{{ workout.sessionDate | date:'EEE d MMM y' }}</td>
+                        <td class="text-body text-ink tabular-nums">{{ formatSessionTimeRange(workout) }}</td>
+                        <td>
+                            <p-tag [value]="workout.duration + ' min'" [rounded]="true" [styleClass]="getDurationTagClass(workout.duration)" />
+                        </td>
+                        <td>
+                            <div class="flex items-center justify-end">
+                                @if (isLocked(workout)) {
+                                    <i class="pi pi-lock text-ink-muted p-2.5" pTooltip="This workout's month is closed, so its analytics are final"
+                                        tooltipPosition="left" aria-label="Locked"></i>
+                                } @else {
+                                    <p-button icon="pi pi-ellipsis-h" [text]="true" severity="secondary" (click)="openRowMenu($event, rowMenu, workout)"
+                                        ariaLabel="More actions" />
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
 
-    </p-table>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="7">
+                            @if (workouts.length === 0) {
+                                <app-empty-state icon="pi-calendar" title="No workouts yet"
+                                    body="Sessions from your calendar are logged here overnight, or log one yourself.">
+                                    <p-button label="Log workout" icon="pi pi-plus" (click)="showDialogForAdd()" />
+                                </app-empty-state>
+                            } @else {
+                                <app-empty-state icon="pi-search" title="No workouts match"
+                                    body="Try a different search, client or date range, or clear the filters.">
+                                    <p-button label="Clear filters" severity="secondary" [outlined]="true" (click)="clear(dt2)" />
+                                </app-empty-state>
+                            }
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
     </div>
-    </div>
-
 }
