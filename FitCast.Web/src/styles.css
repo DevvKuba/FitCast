@@ -95,7 +95,6 @@
   --color-surface: var(--color-surface-page);
   --color-surface-container: var(--color-surface-sunken);
   --color-surface-container-low: var(--color-surface-sunken);
-  --color-surface-container-lowest: var(--color-surface-card);
   --color-on-surface: var(--color-ink);
   --color-on-surface-variant: var(--color-ink-muted);
   --color-slate-navy: var(--color-ink);
@@ -110,7 +109,6 @@
   --font-table-header: var(--font-sans);
   --font-label-caps: var(--font-sans);
   --font-body-base: var(--font-sans);
-  --font-body-sm: var(--font-sans);
 
   --text-display-lg: 36px;
   --text-display-lg--line-height: 44px;
