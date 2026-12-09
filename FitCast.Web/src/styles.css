@@ -1,66 +1,118 @@
 @import "tailwindcss";
 
-/* Official PrimeNG<->Tailwind bridge: exposes PrimeNG's design tokens (from the
-   custom preset in app.config.ts) as Tailwind utilities, e.g. bg-primary, text-surface-500. */
+/* Official PrimeNG<->Tailwind bridge: exposes the preset's tokens as utilities, e.g. bg-primary, text-surface-500. */
 @plugin "tailwindcss-primeui";
 
-/* PrimeIcons for icons still in use on pages not yet refactored */
 @import 'primeicons/primeicons.css';
 
-/* Stitch "Precision Performance" design system - source of truth: the FitCast Management
-   Dashboard Stitch project. Keep this in sync if the Stitch theme changes. */
+/* Role tokens for Tailwind. Every colour is read from the PrimeNG preset in src/app/theme/fitcast-preset.ts. */
+@theme inline {
+  --color-surface-page: var(--p-surface-50);
+  --color-surface-card: var(--p-content-background);
+  --color-surface-sunken: var(--p-surface-100);
+  --color-surface-hover: var(--p-row-hover-background);
+
+  --color-ink: var(--p-text-color);
+  --color-ink-muted: var(--p-text-muted-color);
+
+  --color-border: var(--p-content-border-color);
+  --color-border-control: var(--p-form-field-border-color);
+
+  --color-primary: var(--p-primary-color);
+  --color-primary-hover: var(--p-primary-hover-color);
+  --color-primary-soft: var(--p-primary-50);
+  --color-primary-on-dark: var(--p-nav-accent-color);
+
+  --color-nav-bg: var(--p-nav-background);
+  --color-nav-active: var(--p-nav-active-background);
+  --color-nav-border: var(--p-nav-border-color);
+  --color-nav-ink: var(--p-nav-color);
+
+  --color-success: var(--p-status-success-color);
+  --color-success-soft: var(--p-status-success-background);
+  --color-warning: var(--p-status-warning-color);
+  --color-warning-soft: var(--p-status-warning-background);
+  --color-danger: var(--p-status-danger-color);
+  --color-danger-soft: var(--p-status-danger-background);
+
+  --color-chart-current: var(--p-chart-current);
+  --color-chart-past: var(--p-chart-past);
+
+  --color-duration-short: var(--p-session-length-short);
+  --color-duration-medium: var(--p-session-length-medium);
+  --color-duration-long: var(--p-session-length-long);
+}
+
 @theme {
-  /* Colors */
-  --color-primary: #0058be;
-  --color-primary-container: #2170e4;
-  --color-on-primary: #ffffff;
-  --color-primary-fixed: #d8e2ff;
+  --font-sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-secondary: #006c49;
-  --color-secondary-container: #6cf8bb;
-  --color-secondary-fixed: #6ffbbe;
-  --color-secondary-fixed-dim: #4edea3;
-  --color-on-secondary-fixed-variant: #005236;
+  --text-display: 56px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
 
-  --color-tertiary: #545c72;
-  --color-tertiary-container: #6c748b;
+  --text-page-title: 26px;
+  --text-page-title--line-height: 32px;
+  --text-page-title--letter-spacing: -0.02em;
+  --text-page-title--font-weight: 700;
 
-  --color-background: #f7f9fb;
-  --color-surface: #f7f9fb;
-  --color-surface-bright: #f7f9fb;
-  --color-surface-dim: #d8dadc;
-  --color-surface-variant: #e0e3e5;
-  --color-surface-container: #eceef0;
-  --color-surface-container-low: #f2f4f6;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-high: #e6e8ea;
-  --color-surface-container-highest: #e0e3e5;
+  --text-section-title: 18px;
+  --text-section-title--line-height: 24px;
+  --text-section-title--font-weight: 700;
 
-  --color-on-surface: #191c1e;
-  --color-on-surface-variant: #424754;
-  --color-outline: #727785;
-  --color-outline-variant: #c2c6d6;
+  --text-card-title: 15px;
+  --text-card-title--line-height: 20px;
+  --text-card-title--font-weight: 600;
 
-  --color-error: #ba1a1a;
-  --color-error-container: #ffdad6;
-  --color-on-error: #ffffff;
-  --color-on-error-container: #93000a;
+  --text-kpi-value: 28px;
+  --text-kpi-value--line-height: 32px;
+  --text-kpi-value--letter-spacing: -0.02em;
+  --text-kpi-value--font-weight: 700;
 
-  /* Named brand accents used directly in the Stitch markup */
-  --color-slate-navy: #1e293b;
-  --color-border-subtle: #e2e8f0;
-  --color-success-emerald: #10b981;
-  --color-action-royal: #2563eb;
-  --color-error-rose: #e11d48;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
 
-  /* Typography - Hanken Grotesk throughout */
-  --font-display-lg: "Hanken Grotesk", sans-serif;
-  --font-headline-md: "Hanken Grotesk", sans-serif;
-  --font-kpi-value: "Hanken Grotesk", sans-serif;
-  --font-table-header: "Hanken Grotesk", sans-serif;
-  --font-label-caps: "Hanken Grotesk", sans-serif;
-  --font-body-base: "Hanken Grotesk", sans-serif;
-  --font-body-sm: "Hanken Grotesk", sans-serif;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-overline--letter-spacing: 0.06em;
+  --text-overline--font-weight: 600;
+}
+
+/* Temporary aliases for the old Stitch class names still used by pages that are not restyled yet.
+   Remove each one once the last page using it has been redesigned. */
+@theme inline {
+  --color-primary-fixed: var(--color-primary-soft);
+  --color-secondary: var(--color-success);
+  --color-secondary-container: var(--color-success-soft);
+  --color-secondary-fixed: var(--color-success-soft);
+  --color-tertiary: var(--color-ink-muted);
+  --color-tertiary-container: var(--p-surface-500);
+  --color-surface: var(--color-surface-page);
+  --color-surface-container: var(--color-surface-sunken);
+  --color-surface-container-low: var(--color-surface-sunken);
+  --color-surface-container-lowest: var(--color-surface-card);
+  --color-on-surface: var(--color-ink);
+  --color-on-surface-variant: var(--color-ink-muted);
+  --color-slate-navy: var(--color-ink);
+  --color-border-subtle: var(--color-border);
+  --color-success-emerald: var(--color-success);
+  --color-action-royal: var(--color-primary);
+  --color-error-rose: var(--color-danger);
+
+  --font-display-lg: var(--font-sans);
+  --font-headline-md: var(--font-sans);
+  --font-kpi-value: var(--font-sans);
+  --font-table-header: var(--font-sans);
+  --font-label-caps: var(--font-sans);
+  --font-body-base: var(--font-sans);
+  --font-body-sm: var(--font-sans);
 
   --text-display-lg: 36px;
   --text-display-lg--line-height: 44px;
@@ -70,11 +122,6 @@
   --text-headline-md: 24px;
   --text-headline-md--line-height: 32px;
   --text-headline-md--font-weight: 600;
-
-  --text-kpi-value: 28px;
-  --text-kpi-value--line-height: 32px;
-  --text-kpi-value--letter-spacing: -0.01em;
-  --text-kpi-value--font-weight: 700;
 
   --text-table-header: 13px;
   --text-table-header--line-height: 18px;
@@ -88,39 +135,22 @@
 
   --text-body-base: 16px;
   --text-body-base--line-height: 24px;
-  --text-body-base--font-weight: 400;
 
   --text-body-sm: 14px;
   --text-body-sm--line-height: 20px;
-  --text-body-sm--font-weight: 400;
 
-  /* Roundness profile: soft, not pill-shaped by default */
-  --radius: 0.125rem;
-  --radius-lg: 0.25rem;
-  --radius-xl: 0.5rem;
-  --radius-full: 0.75rem;
-
-  /* Named spacing used throughout the Stitch markup (p-gutter-lg, mb-stack-lg, etc.) */
-  --spacing-unit: 4px;
-  --spacing-stack-sm: 8px;
   --spacing-stack-md: 16px;
   --spacing-stack-lg: 32px;
   --spacing-gutter-md: 16px;
   --spacing-gutter-lg: 24px;
-  --spacing-container-margin: 24px;
 }
 
-/* Basic global styles */
 body {
-    margin: 0;
-    padding: 0;
-    background-color: #f8fafc;
-    font-family: 'Hanken Grotesk', sans-serif;
-    color: var(--color-on-surface);
-}
-
-.material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  margin: 0;
+  padding: 0;
+  background-color: var(--p-surface-50);
+  font-family: var(--font-sans);
+  color: var(--p-text-color);
 }
 
 .header {
