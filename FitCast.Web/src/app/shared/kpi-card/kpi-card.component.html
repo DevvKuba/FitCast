@@ -1,0 +1,7 @@
+<div class="h-full px-5 py-[18px] bg-surface-card border border-border rounded-border">
+  <p class="m-0 text-label font-medium text-ink-muted">{{ label }}</p>
+  <p class="m-0 mt-2 text-kpi-value text-ink">{{ value }}</p>
+  @if (note) {
+    <p class="m-0 mt-1 text-caption font-semibold" [class]="noteColourClass">{{ note }}</p>
+  }
+</div>
