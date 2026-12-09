@@ -110,7 +110,7 @@
             <p-table #dt2 [value]="filteredWorkouts" dataKey="id"
                 [paginator]="filteredWorkouts.length > 0" [rowsPerPageOptions]="[10, 25, 50]"
                 [(first)]="firstRowIndex" [(rows)]="rowsPerPage"
-                (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '60rem' }">
+                (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '64rem', 'table-layout': 'fixed' }">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <p-iconfield iconPosition="left" styleClass="w-full sm:w-[280px]">
@@ -129,23 +129,23 @@
 
                 <ng-template #header>
                     <tr class="h-11">
-                        <th pSortableColumn="workoutTitle" class="text-overline uppercase">Workout <p-sortIcon field="workoutTitle" /></th>
-                        <th pSortableColumn="clientName" class="text-overline uppercase">Client <p-sortIcon field="clientName" /></th>
-                        <th class="text-overline uppercase">Block</th>
-                        <th pSortableColumn="sessionDate" class="text-overline uppercase">Date <p-sortIcon field="sessionDate" /></th>
-                        <th pSortableColumn="startDateTime" class="text-overline uppercase">Time <p-sortIcon field="startDateTime" /></th>
-                        <th pSortableColumn="duration" class="text-overline uppercase">Length <p-sortIcon field="duration" /></th>
-                        <th class="text-overline uppercase text-right w-[80px]">Actions</th>
+                        <th pSortableColumn="workoutTitle" class="text-overline uppercase w-[24%]">Workout <p-sortIcon field="workoutTitle" /></th>
+                        <th pSortableColumn="clientName" class="text-overline uppercase w-[17%]">Client <p-sortIcon field="clientName" /></th>
+                        <th class="text-overline uppercase w-[12%]">Block</th>
+                        <th pSortableColumn="sessionDate" class="text-overline uppercase w-[15%]">Date <p-sortIcon field="sessionDate" /></th>
+                        <th pSortableColumn="startDateTime" class="text-overline uppercase w-[13%]">Time <p-sortIcon field="startDateTime" /></th>
+                        <th pSortableColumn="duration" class="text-overline uppercase w-[11%]">Length <p-sortIcon field="duration" /></th>
+                        <th class="text-overline uppercase text-right w-[8%]">Actions</th>
                     </tr>
                 </ng-template>
 
                 <ng-template #body let-workout>
                     <tr class="h-[58px]">
-                        <td class="text-body font-semibold text-ink">{{ workout.workoutTitle }}</td>
+                        <td class="text-body font-semibold text-ink"><div class="truncate" [title]="workout.workoutTitle">{{ workout.workoutTitle }}</div></td>
                         <td>
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="flex items-center justify-center w-7 h-7 flex-shrink-0 rounded-full bg-primary-soft text-primary text-[10px] font-bold">{{ getInitials(workout.clientName) }}</span>
-                                <span class="text-body text-ink capitalize">{{ workout.clientName }}</span>
+                                <span class="text-body text-ink capitalize truncate">{{ workout.clientName }}</span>
                             </div>
                         </td>
                         <td>

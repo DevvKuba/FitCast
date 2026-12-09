@@ -150,7 +150,7 @@
       <p-table #dt1 [value]="filteredClients" dataKey="id"
         [paginator]="filteredClients.length > 0" [rowsPerPageOptions]="[10, 25, 50]"
         [(first)]="firstRowIndex" [(rows)]="rowsPerPage"
-        (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '48rem' }">
+        (onSort)="onSortChange()" [tableStyle]="{ 'min-width': '48rem', 'table-layout': 'fixed' }">
         <ng-template #caption>
           <div class="flex flex-wrap items-center gap-2.5">
             <p-iconfield iconPosition="left" styleClass="w-full sm:w-[300px]">
@@ -165,10 +165,10 @@
 
         <ng-template #header>
           <tr class="h-11">
-            <th pSortableColumn="firstName" class="text-overline uppercase">Client <p-sortIcon field="firstName" /></th>
-            <th pSortableColumn="currentBlockSession" class="text-overline uppercase">Block progress <p-sortIcon field="currentBlockSession" /></th>
-            <th pSortableColumn="isActive" class="text-overline uppercase">Status <p-sortIcon field="isActive" /></th>
-            <th class="text-overline uppercase text-right w-[120px]">Actions</th>
+            <th pSortableColumn="firstName" class="text-overline uppercase w-[40%]">Client <p-sortIcon field="firstName" /></th>
+            <th pSortableColumn="currentBlockSession" class="text-overline uppercase w-[30%]">Block progress <p-sortIcon field="currentBlockSession" /></th>
+            <th pSortableColumn="isActive" class="text-overline uppercase w-[18%]">Status <p-sortIcon field="isActive" /></th>
+            <th class="text-overline uppercase text-right w-[12%]">Actions</th>
           </tr>
         </ng-template>
 
