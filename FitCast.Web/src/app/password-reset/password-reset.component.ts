@@ -1,15 +1,15 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PasswordModule } from 'primeng/password';
-import { IftaLabelModule } from 'primeng/iftalabel';
 import { ButtonModule } from 'primeng/button';
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { AccountService } from '../services/account.service';
 import { ToastService } from '../services/toast.service';
+import { AuthLayoutComponent } from '../shared/auth-layout/auth-layout.component';
 
 @Component({
   selector: 'app-password-reset',
-  imports: [FormsModule, PasswordModule, IftaLabelModule, ButtonModule, RouterLink],
+  imports: [FormsModule, PasswordModule, ButtonModule, RouterLink, AuthLayoutComponent],
   templateUrl: './password-reset.component.html',
   styleUrl: './password-reset.component.css'
 })
