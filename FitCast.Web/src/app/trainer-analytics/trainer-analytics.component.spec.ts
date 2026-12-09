@@ -4,6 +4,7 @@ import { WeekDays } from '../enums/weekdays';
 import { CompleteTrainerAnalyticsDto } from '../models/dtos/complete-trainer-analytics-dto';
 import { CurrentMonthTrainerAnalyticsDto } from '../models/dtos/current-month-trainer-analytics-dto';
 import { AnalyticsMonthDto } from '../models/dtos/analytics-month-dto';
+import { MonthComparisonDto } from '../models/dtos/month-comparison-dto';
 import { AccountService } from '../services/account.service';
 import { ToastService } from '../services/toast.service';
 import { TrainerService } from '../services/trainer.service';
@@ -66,6 +67,16 @@ describe('TrainerAnalyticsComponent', () => {
     { year: 2026, month: 9, recordedDays: 12, isPartial: true },
     { year: 2026, month: 10, recordedDays: 31, isPartial: false }
   ];
+
+  const sampleComparison: MonthComparisonDto = {
+    baseClientsChange: 1,
+    sessionsChange: -4,
+    earnedRevenueChange: 200,
+    worktimeMinutesChange: 30,
+    acquiredClientsChange: 2,
+    churnedClientsChange: 0,
+    comparedMonthIsPartial: false
+  };
 
   beforeEach(async () => {
     trainerServiceSpy = jasmine.createSpyObj<TrainerService>('TrainerService', [
@@ -192,15 +203,15 @@ describe('TrainerAnalyticsComponent', () => {
   });
 
   describe('change indicators', () => {
-    it('colours rises green, drops red and no change neutral', () => {
-      expect(component.getChangeColourClass(3)).toBe('text-success-emerald');
-      expect(component.getChangeColourClass(-2)).toBe('text-error-rose');
-      expect(component.getChangeColourClass(0)).toBe('text-on-surface-variant');
+    it('gives rises a positive tone, drops a warning tone and no change a neutral one', () => {
+      expect(component.getChangeTone(3)).toBe('positive');
+      expect(component.getChangeTone(-2)).toBe('warning');
+      expect(component.getChangeTone(0)).toBe('neutral');
     });
 
-    it('reverses the colours for churn, where fewer is better', () => {
-      expect(component.getChangeColourClass(-1, false)).toBe('text-success-emerald');
-      expect(component.getChangeColourClass(2, false)).toBe('text-error-rose');
+    it('reverses the tones for churn, where fewer is better', () => {
+      expect(component.getChangeTone(-1, false)).toBe('positive');
+      expect(component.getChangeTone(2, false)).toBe('warning');
     });
 
     it('formats counts, revenue and worktime with a sign', () => {
@@ -216,70 +227,102 @@ describe('TrainerAnalyticsComponent', () => {
       expect(component.currencyCode).toBe('EUR');
       expect(component.formatRevenueChange(50)).toBe('+€50');
     });
-  });
 
-  describe('computed chart data', () => {
-    it('returns empty chart structures when the underlying data is undefined', () => {
-      component.currentMonthAnalyticsData = undefined;
-      component.completeMonthAnalyticsData = undefined;
+    it('names the compared month in past month notes, and says when nothing changed', () => {
+      trainerServiceSpy.getSpecificMonthAnalytics.and.returnValue(
+        of({ success: true, message: 'ok', data: { ...sampleCompleteMonth, comparison: sampleComparison } })
+      );
+      component.setViewMode('past');
 
-      expect(component.currentMonthActivityChartData).toEqual({ labels: [], datasets: [] });
-      expect(component.clientMetricsChartData).toEqual({ labels: [], datasets: [] });
+      const notes = component.pastClientKpis.map((kpi) => kpi.note);
+
+      expect(notes).toEqual(['+1 vs Sep', '+2 vs Sep', 'Same as Sep', '-4 vs Sep']);
     });
 
-    it('current month activity chart maps weekday enum values to readable labels', () => {
+    it('leaves the note empty and capitalises the detail when there is no comparison', () => {
+      component.currentMonthAnalyticsData = sampleCurrentMonth;
+
+      const earned = component.currentEarnedKpi!;
+
+      expect(earned.note).toBeNull();
+      expect(earned.detail).toBe('Value of sessions delivered');
+    });
+  });
+
+  describe('this month', () => {
+    it('fills in every weekday from Mon to Sun, with zero for days the API left out', () => {
       component.currentMonthAnalyticsData = sampleCurrentMonth;
 
       const chartData = component.currentMonthActivityChartData;
 
-      expect(chartData.labels).toEqual(['Mon', 'Wed']);
-      expect(chartData.datasets[0].data).toEqual([10, 14]);
+      expect(chartData.labels).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+      expect(chartData.datasets[0].data).toEqual([10, 0, 14, 0, 0, 0, 0]);
     });
 
-    it('client metrics chart maps active/churned/acquired/total sessions', () => {
-      component.completeMonthAnalyticsData = sampleCompleteMonth;
+    it('returns an empty chart when the data has not loaded', () => {
+      component.currentMonthAnalyticsData = undefined;
 
-      const chartData = component.clientMetricsChartData;
+      expect(component.currentMonthActivityChartData).toEqual({ labels: [], datasets: [] });
+    });
 
-      expect(chartData.labels).toEqual(['Active Clients', 'Churned', 'Acquisitions', 'Total Sessions']);
-      expect(chartData.datasets[0].data).toEqual([12, 2, 4, 72]);
+    it('names the busiest and quietest weekday', () => {
+      component.currentMonthAnalyticsData = sampleCurrentMonth;
+
+      expect(component.busiestWeekday).toEqual({ dayName: 'Wednesday', sessionsLabel: '14 sessions' });
+      expect(component.quietestWeekday).toEqual({ dayName: 'Tuesday', sessionsLabel: 'No sessions' });
+    });
+
+    it('shows collected as a whole percentage of earned', () => {
+      component.currentMonthAnalyticsData = sampleCurrentMonth;
+
+      expect(component.currentCollectedPercent).toBe(83);
     });
   });
 
-  describe('activity heatmap ring helper', () => {
-    it('gives the busiest day (max multiplier) a dash offset of 0', () => {
+  describe('past months', () => {
+    beforeEach(() => {
       component.completeMonthAnalyticsData = sampleCompleteMonth;
-
-      const busiest = sampleCompleteMonth.allWeekdays.find((weekday) => weekday.multiplier === 1.5)!;
-
-      expect(component.getWeekdayRingDashOffset(busiest)).toBeCloseTo(0, 5);
     });
 
-    it('scales lighter days proportionally to the max multiplier', () => {
-      component.completeMonthAnalyticsData = sampleCompleteMonth;
+    it('scales client movement bars to the largest count', () => {
+      const rows = component.clientMovementRows;
 
-      const lightest = sampleCompleteMonth.allWeekdays.find((weekday) => weekday.multiplier === 0.9)!;
-      const circumference = 2 * Math.PI * 28;
-      const expectedOffset = circumference * (1 - 0.9 / 1.5);
+      expect(rows.map((row) => row.label)).toEqual(['Active', 'Joined', 'Left']);
+      expect(rows.map((row) => row.count)).toEqual([12, 4, 2]);
+      expect(rows.map((row) => row.widthPercent)).toEqual([100, 33, 17]);
+    });
 
-      expect(component.getWeekdayRingDashOffset(lightest)).toBeCloseTo(expectedOffset, 5);
+    it('describes the net change in clients', () => {
+      expect(component.netChangeLabel).toBe('+2 clients (+17%)');
+    });
+
+    it('scales weekly rhythm bars to the largest multiplier and colours busiest and lightest days', () => {
+      const bars = component.weeklyRhythmBars;
+
+      expect(bars.map((bar) => bar.dayLabel)).toEqual(['Mon', 'Wed', 'Sun']);
+      expect(bars.map((bar) => bar.heightPx)).toEqual([120, 150, 90]);
+      expect(bars.map((bar) => bar.barClass)).toEqual(['bg-chart-past', 'bg-primary', 'bg-primary-100']);
+      expect(bars[1].multiplier).toBe('1.5');
+    });
+
+    it('places the average day line at 1.0x of the bar scale', () => {
+      expect(component.averageDayLinePx).toBe(100);
+    });
+
+    it('names the busiest and lightest days in full', () => {
+      expect(component.busiestDayNames).toBe('Wednesday');
+      expect(component.lightestDayNames).toBe('Sunday');
+    });
+
+    it('returns no bars or rows when the data has not loaded', () => {
+      component.completeMonthAnalyticsData = undefined;
+
+      expect(component.weeklyRhythmBars).toEqual([]);
+      expect(component.clientMovementRows).toEqual([]);
     });
   });
 
   describe('formatting helpers', () => {
-    it('formatWeekdayList joins weekday names without multiplier suffixes', () => {
-      const formatted = component.formatWeekdayList([
-        { day: WeekDays.Mon, totalSessions: 10, multiplier: 1.2 },
-        { day: WeekDays.Wed, totalSessions: 14, multiplier: 1.5 }
-      ]);
-
-      expect(formatted).toBe('Mon, Wed');
-    });
-
-    it('weekdayLabel resolves a single enum value to its short name', () => {
-      expect(component.weekdayLabel(WeekDays.Fri)).toBe('Fri');
-    });
-
     it('convertMinutesToDecimalHours rounds to one decimal place', () => {
       expect(component.convertMinutesToDecimalHours(95)).toBe(1.6);
     });
