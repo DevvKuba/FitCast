@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { Confirmation, ConfirmationService } from 'primeng/api';
 import { AccountService } from '../services/account.service';
 import { ClientService } from '../services/client.service';
 import { NotificationService } from '../services/notification.service';
@@ -15,6 +16,7 @@ describe('ClientInfoComponent', () => {
   let fixture: ComponentFixture<ClientInfoComponent>;
   let accountServiceMock: { currentUser: jasmine.Spy };
   let clientServiceSpy: jasmine.SpyObj<ClientService>;
+  let toastServiceSpy: jasmine.SpyObj<ToastService>;
 
   const createClient = (id: number, firstName: string): ClientResponseDto => ({
     id,
@@ -57,6 +59,8 @@ describe('ClientInfoComponent', () => {
     })
     .compileComponents();
 
+    toastServiceSpy = TestBed.inject(ToastService) as jasmine.SpyObj<ToastService>;
+
     fixture = TestBed.createComponent(ClientInfoComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -82,16 +86,129 @@ describe('ClientInfoComponent', () => {
       expect(clientServiceSpy.getAllTrainerClients).toHaveBeenCalledTimes(2);
     });
 
-    it('onRowEditCancel restores original row from cloned data', () => {
-      const original = createClient(2, 'Sam');
-      const edited = { ...original, firstName: 'Changed Name' };
-      component.clients = [edited];
-      component.clonedClients[2] = original;
+    it('clear() also resets the search and sorting', () => {
+      component.searchTerm = 'al';
+      component.isSorted = true;
+      component.firstRowIndex = 10;
 
-      component.onRowEditCancel(edited, 0);
+      component.clear({ clear: jasmine.createSpy('clear') } as any);
 
-      expect(component.clients[0].firstName).toBe('Sam');
-      expect(component.clonedClients[2]).toBeUndefined();
+      expect(component.searchTerm).toBe('');
+      expect(component.isSorted).toBeFalse();
+      expect(component.firstRowIndex).toBe(0);
+      expect(component.canClearFilters).toBeFalse();
+    });
+  });
+
+  describe('search and summaries', () => {
+    beforeEach(() => {
+      component.clients = [createClient(1, 'Alex'), { ...createClient(2, 'Sam'), isActive: false }, createClient(3, 'Alana')];
+    });
+
+    it('applySearch keeps clients whose first name contains the term, ignoring case', () => {
+      component.searchTerm = '  AL ';
+
+      component.applySearch();
+
+      expect(component.filteredClients.map(client => client.id)).toEqual([1, 3]);
+      expect(component.canClearFilters).toBeTrue();
+    });
+
+    it('applySearch returns to the first page', () => {
+      component.firstRowIndex = 10;
+
+      component.applySearch();
+
+      expect(component.firstRowIndex).toBe(0);
+    });
+
+    it('sorting makes the filters clearable', () => {
+      component.onSortChange();
+
+      expect(component.canClearFilters).toBeTrue();
+    });
+
+    it('getRosterSummary counts every client and the active ones', () => {
+      expect(component.getRosterSummary()).toBe('3 clients · 2 active');
+    });
+
+    it('getRosterSummary uses the singular for one client', () => {
+      component.clients = [createClient(1, 'Alex')];
+
+      expect(component.getRosterSummary()).toBe('1 client · 1 active');
+    });
+
+    it('getResultCountLabel shows the rows on the current page', () => {
+      component.filteredClients = Array.from({ length: 12 }, (_, index) => createClient(index + 1, 'Client'));
+      component.firstRowIndex = 10;
+
+      expect(component.getResultCountLabel()).toBe('Showing 11–12 of 12');
+    });
+
+    it('getResultCountLabel reports no results for an empty search', () => {
+      component.filteredClients = [];
+
+      expect(component.getResultCountLabel()).toBe('No results');
+    });
+  });
+
+  describe('edit client dialog', () => {
+    it("opens on a copy of the client's editable fields", () => {
+      const client = createClient(2, 'Sam');
+
+      component.openEditDialog(client);
+
+      expect(component.editDialogVisible).toBeTrue();
+      expect(component.editedClient).toEqual({
+        id: 2,
+        firstName: 'Sam',
+        isActive: true,
+        currentBlockSession: 1,
+        totalBlockSessions: 8
+      });
+    });
+
+    it('saving sends the edited client, closes the dialog and reloads the roster', () => {
+      component.openEditDialog(createClient(2, 'Sam'));
+      component.editedClient!.totalBlockSessions = 10;
+
+      component.saveClientEdit();
+
+      expect(clientServiceSpy.updateClient).toHaveBeenCalledWith(jasmine.objectContaining({ id: 2, totalBlockSessions: 10 }));
+      expect(component.editDialogVisible).toBeFalse();
+      expect(clientServiceSpy.getAllTrainerClients).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not save a block with no sessions', () => {
+      component.openEditDialog(createClient(2, 'Sam'));
+      component.editedClient!.totalBlockSessions = 0;
+
+      component.saveClientEdit();
+
+      expect(clientServiceSpy.updateClient).not.toHaveBeenCalled();
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't update client", 'Check the session counts are filled in correctly.');
+      expect(component.editDialogVisible).toBeTrue();
+    });
+  });
+
+  describe('delete confirm', () => {
+    it('asks before deleting and deletes the client once accepted', () => {
+      const confirmationService = fixture.debugElement.injector.get(ConfirmationService);
+      let confirmation: Confirmation | undefined;
+      spyOn(confirmationService, 'confirm').and.callFake((options: Confirmation) => {
+        confirmation = options;
+        return confirmationService;
+      });
+
+      component.confirmDelete(createClient(2, 'Sam'));
+
+      expect(confirmation?.header).toBe('Delete Sam?');
+      expect(clientServiceSpy.deleteClient).not.toHaveBeenCalled();
+
+      confirmation?.accept?.();
+
+      expect(clientServiceSpy.deleteClient).toHaveBeenCalledWith(2);
+      expect(clientServiceSpy.getAllTrainerClients).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -102,7 +219,7 @@ describe('ClientInfoComponent', () => {
     });
 
     it('returns inactive styling + label for inactive clients', () => {
-      expect(component.getActivities(false)).toBe('danger');
+      expect(component.getActivities(false)).toBe('secondary');
       expect(component.getActivityLabel(false)).toBe('Inactive');
     });
   });
@@ -140,18 +257,9 @@ describe('ClientInfoComponent', () => {
       expect(component.getAddedLabel(twoWeeksAgo)).toBe('Added 2 weeks ago');
     });
 
-    it('getAvatarColorClass assigns the same colour to the same starting letter', () => {
-      const first = component.getAvatarColorClass(createClient(8, 'Amanda'));
-      const second = component.getAvatarColorClass(createClient(9, 'Aaron'));
-
-      expect(first).toBe(second);
-    });
-
-    it('getAvatarColorClass spreads early vs late alphabet names across different colours', () => {
-      const early = component.getAvatarColorClass(createClient(10, 'Amanda'));
-      const late = component.getAvatarColorClass(createClient(11, 'Zoe'));
-
-      expect(early).not.toBe(late);
+    it('isBlockComplete is true once every session in the block is used', () => {
+      expect(component.isBlockComplete({ ...createClient(8, 'Amanda'), currentBlockSession: 8 })).toBeTrue();
+      expect(component.isBlockComplete(createClient(9, 'Aaron'))).toBeFalse();
     });
   });
 

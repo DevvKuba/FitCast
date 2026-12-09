@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { Confirmation, ConfirmationService } from 'primeng/api';
 import { AccountService } from '../services/account.service';
 import { ClientService } from '../services/client.service';
 import { NotificationService } from '../services/notification.service';
@@ -94,67 +95,178 @@ describe('ClientWorkouts', () => {
     });
   });
 
-  describe('row edit behavior', () => {
-    it('onRowEditInit clones the row before it becomes editable', () => {
-      component.onRowEditInit(workoutRow);
+  describe('search and filters', () => {
+    const otherRow: WorkoutResponseDto = { ...workoutRow, id: 2, clientName: 'Sam', workoutTitle: 'Leg Day' };
 
-      expect(component.clonedWorkouts[workoutRow.id]).toEqual(workoutRow);
+    beforeEach(() => {
+      component.workouts = [workoutRow, otherRow];
     });
 
-    it('onRowEditCancel restores the cloned row and discards the clone', () => {
-      const original = { ...workoutRow };
-      const edited = { ...workoutRow, workoutTitle: 'Changed Title' };
-      component.workouts = [edited];
-      component.clonedWorkouts[workoutRow.id] = original;
+    it('applyFilters matches the workout title or the client name, ignoring case', () => {
+      component.searchTerm = 'LEG';
+      component.applyFilters();
+      expect(component.filteredWorkouts.map(workout => workout.id)).toEqual([2]);
 
-      component.onRowEditCancel(edited, 0);
-
-      expect(component.workouts[0].workoutTitle).toBe('Push Day');
-      expect(component.clonedWorkouts[workoutRow.id]).toBeUndefined();
+      component.searchTerm = 'alex';
+      component.applyFilters();
+      expect(component.filteredWorkouts.map(workout => workout.id)).toEqual([1]);
     });
 
-    it('onRowEditSave sends the editable fields only, not the read-only session counts', () => {
-      const row = { ...workoutRow };
-      component.onRowEditInit(row);
-      component.onRowEditSave(row);
+    it('applyFilters keeps only the chosen client', () => {
+      component.clientFilter = 'Sam';
+
+      component.applyFilters();
+
+      expect(component.filteredWorkouts.map(workout => workout.id)).toEqual([2]);
+      expect(component.canClearFilters).toBeTrue();
+    });
+
+    it('applyFilters keeps only workouts inside the chosen period', () => {
+      const recent = { ...workoutRow, id: 3, sessionDate: toDateOnlyString(new Date()) };
+      component.workouts = [workoutRow, recent];
+      component.today = new Date(2026, 4, 1);
+      component.periodFilter = 30;
+
+      component.applyFilters();
+
+      expect(component.filteredWorkouts.map(workout => workout.id)).toEqual([1, 3]);
+
+      component.today = new Date(2026, 5, 1);
+      component.applyFilters();
+
+      expect(component.filteredWorkouts.map(workout => workout.id)).toEqual([3]);
+    });
+
+    it('builds the client filter from the loaded workouts, sorted by name', () => {
+      workoutServiceSpy.retrieveTrainerClientWorkouts.and.returnValue(
+        of({ success: true, message: 'ok', data: [otherRow, workoutRow, { ...workoutRow, id: 4 }] })
+      );
+
+      component.displayWorkouts();
+
+      expect(component.clientFilterOptions.map(option => option.value)).toEqual([null, 'Alex', 'Sam']);
+    });
+
+    it('clear() resets the search, filters and sorting', () => {
+      component.searchTerm = 'leg';
+      component.clientFilter = 'Sam';
+      component.periodFilter = 7;
+      component.isSorted = true;
+
+      component.clear({ clear: jasmine.createSpy('clear') } as any);
+
+      expect(component.searchTerm).toBe('');
+      expect(component.clientFilter).toBeNull();
+      expect(component.periodFilter).toBeNull();
+      expect(component.isSorted).toBeFalse();
+      expect(component.canClearFilters).toBeFalse();
+    });
+  });
+
+  describe('summaries', () => {
+    it('getWorkoutSummary counts the logged workouts', () => {
+      expect(component.getWorkoutSummary()).toBe('1 workout logged · calendar sessions sync overnight');
+    });
+
+    it('getResultCountLabel shows the rows on the current page', () => {
+      component.filteredWorkouts = Array.from({ length: 12 }, (_, index) => ({ ...workoutRow, id: index + 1 }));
+      component.firstRowIndex = 10;
+
+      expect(component.getResultCountLabel()).toBe('Showing 11–12 of 12');
+    });
+
+    it('getResultCountLabel reports no results for an empty search', () => {
+      component.filteredWorkouts = [];
+
+      expect(component.getResultCountLabel()).toBe('No results');
+    });
+  });
+
+  describe('edit workout dialog', () => {
+    it('opens on a copy of the workout with its session times', () => {
+      component.openEditDialog(workoutRow);
+
+      expect(component.editDialogVisible).toBeTrue();
+      expect(component.editedWorkout?.workoutTitle).toBe('Push Day');
+      expect(component.editedWorkout?.sessionDate).toEqual(new Date(2026, 3, 14));
+      expect(component.editedWorkout?.start).toEqual(new Date(workoutRow.startDateTime!));
+      expect(component.editedWorkout?.end).toEqual(new Date(workoutRow.endDateTime!));
+    });
+
+    it('starts workouts logged before session times with empty pickers', () => {
+      const row = { ...workoutRow, startDateTime: undefined, endDateTime: undefined };
+
+      component.openEditDialog(row);
+
+      expect(component.editedWorkout?.start).toBeNull();
+      expect(component.editedWorkout?.end).toBeNull();
+      expect(component.formatSessionTimeRange(row)).toBe('–');
+    });
+
+    it('moving the start keeps the duration by moving the end', () => {
+      component.openEditDialog(workoutRow);
+
+      component.onEditStartTimeChange(new Date(2026, 3, 14, 7, 30));
+
+      expect(component.editedWorkout?.end).toEqual(new Date(2026, 3, 14, 8, 30));
+    });
+
+    it('moving the end updates the duration', () => {
+      component.openEditDialog(workoutRow);
+      const start = component.editedWorkout!.start!;
+
+      component.onEditEndTimeChange(new Date(start.getTime() + 45 * 60000));
+
+      expect(component.editedWorkout?.duration).toBe(45);
+    });
+
+    it('saving sends the editable fields only, not the read-only session counts', () => {
+      component.openEditDialog(workoutRow);
+      component.editedWorkout!.start = new Date(2026, 3, 14, 9, 0);
+      component.editedWorkout!.end = new Date(2026, 3, 14, 10, 0);
+
+      component.saveWorkoutEdit();
 
       expect(workoutServiceSpy.updateWorkout).toHaveBeenCalledWith({
         id: workoutRow.id,
         workoutTitle: workoutRow.workoutTitle,
         sessionDate: workoutRow.sessionDate,
         duration: workoutRow.duration,
-        startDateTime: workoutRow.startDateTime!
+        startDateTime: new Date(2026, 3, 14, 9, 0).toISOString()
       });
+      expect(component.editDialogVisible).toBeFalse();
+      expect(workoutServiceSpy.retrieveTrainerClientWorkouts).toHaveBeenCalledTimes(2);
     });
 
-    it('moving the start keeps the duration by moving the end', () => {
-      const row = { ...workoutRow };
-      component.onRowEditInit(row);
-      const newStart = new Date(2026, 3, 14, 7, 30);
+    it('does not save without session times', () => {
+      component.openEditDialog({ ...workoutRow, startDateTime: undefined, endDateTime: undefined });
 
-      component.onEditStartTimeChange(row, newStart);
+      component.saveWorkoutEdit();
 
-      expect(component.editedSessionTimes[row.id].end).toEqual(new Date(2026, 3, 14, 8, 30));
+      expect(workoutServiceSpy.updateWorkout).not.toHaveBeenCalled();
+      expect(toastServiceSpy.showError).toHaveBeenCalledWith("Couldn't update workout", 'Check every field is filled in correctly.');
+      expect(component.editDialogVisible).toBeTrue();
     });
+  });
 
-    it('moving the end updates the duration', () => {
-      const row = { ...workoutRow };
-      component.onRowEditInit(row);
-      const start = component.editedSessionTimes[row.id].start!;
-      const end = new Date(start.getTime() + 45 * 60000);
+  describe('delete confirm', () => {
+    it('asks before deleting and deletes the workout once accepted', () => {
+      const confirmationService = fixture.debugElement.injector.get(ConfirmationService);
+      let confirmation: Confirmation | undefined;
+      spyOn(confirmationService, 'confirm').and.callFake((options: Confirmation) => {
+        confirmation = options;
+        return confirmationService;
+      });
 
-      component.onEditEndTimeChange(row, end);
+      component.confirmDelete(workoutRow);
 
-      expect(row.duration).toBe(45);
-    });
+      expect(confirmation?.header).toBe('Delete Push Day?');
+      expect(workoutServiceSpy.deleteWorkout).not.toHaveBeenCalled();
 
-    it('starts workouts logged before session times with empty pickers', () => {
-      const row = { ...workoutRow, startDateTime: undefined, endDateTime: undefined };
+      confirmation?.accept?.();
 
-      component.onRowEditInit(row);
-
-      expect(component.editedSessionTimes[row.id]).toEqual({ start: null, end: null });
-      expect(component.formatSessionTimeRange(row)).toBe('–');
+      expect(workoutServiceSpy.deleteWorkout).toHaveBeenCalledWith(1);
+      expect(workoutServiceSpy.retrieveTrainerClientWorkouts).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -183,7 +295,7 @@ describe('ClientWorkouts', () => {
     });
   });
 
-  describe('progress + avatar helpers', () => {
+  describe('progress, length and avatar helpers', () => {
     it('getProgressPercentage rounds the current/total session ratio', () => {
       expect(component.getProgressPercentage(workoutRow)).toBe(25);
     });
@@ -196,12 +308,10 @@ describe('ClientWorkouts', () => {
       expect(component.getInitials('Alex')).toBe('A');
     });
 
-    it('getAvatarColorClass assigns the same colour to the same starting letter', () => {
-      expect(component.getAvatarColorClass('Amanda')).toBe(component.getAvatarColorClass('Aaron'));
-    });
-
-    it('getAvatarColorClass spreads early vs late alphabet names across different colours', () => {
-      expect(component.getAvatarColorClass('Amanda')).not.toBe(component.getAvatarColorClass('Zoe'));
+    it('getDurationTagClass uses the calendar\'s short, medium and long bands', () => {
+      expect(component.getDurationTagClass(30)).toContain('duration-short');
+      expect(component.getDurationTagClass(60)).toContain('duration-medium');
+      expect(component.getDurationTagClass(90)).toContain('duration-long');
     });
   });
 });
