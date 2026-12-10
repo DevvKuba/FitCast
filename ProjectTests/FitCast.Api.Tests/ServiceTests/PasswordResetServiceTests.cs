@@ -122,7 +122,7 @@ namespace FitCast.Api.Tests.ServiceTests
 
             // Assert
             Assert.Single(_fluentEmail.SentSubjects);
-            Assert.Equal("Password Reset for FitCast", _fluentEmail.SentSubjects[0]);
+            Assert.Equal("Reset your FitCast password", _fluentEmail.SentSubjects[0]);
         }
 
         [Fact]
@@ -148,8 +148,8 @@ namespace FitCast.Api.Tests.ServiceTests
             var body = _fluentEmail.SentBodies[0];
 
             // Verify the body contains password reset link
-            Assert.Contains("To reset your existing password", body);
-            Assert.Contains("click here", body);
+            Assert.Contains("Reset your password", body);
+            Assert.Contains("can only be used once", body);
             Assert.Contains("https://example.com/reset-password/", body);
 
             // Verify the link contains the raw token, and that its hash matches what was persisted

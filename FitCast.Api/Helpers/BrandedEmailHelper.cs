@@ -31,7 +31,7 @@ namespace FitCast.Api.Helpers
                 "We received a request to reset the password for your FitCast account. Choose a new one with the button below.",
                 "Reset password",
                 resetLink,
-                "This link expires in 24 hours. If you didn't ask for a reset, ignore this email. Your password won't change.");
+                "This link expires in 24 hours and can only be used once. If you didn't ask for a reset, ignore this email. Your password won't change.");
         }
 
         private static string BuildEmail(string heading, string firstName, string message, string buttonLabel, string link, string footnote)

@@ -199,7 +199,7 @@ namespace FitCast.Api.Tests.ServiceTests
 
             // Assert
             Assert.Single(_fluentEmail.SentSubjects);
-            Assert.Equal("Email verification for FitCast", _fluentEmail.SentSubjects[0]);
+            Assert.Equal("Verify your email for FitCast", _fluentEmail.SentSubjects[0]);
         }
 
         [Fact]
@@ -225,8 +225,8 @@ namespace FitCast.Api.Tests.ServiceTests
             var body = _fluentEmail.SentBodies[0];
 
             // Verify the body contains verification link
-            Assert.Contains("To verify your email address", body);
-            Assert.Contains("click here", body);
+            Assert.Contains("Confirm your email", body);
+            Assert.Contains("Verify email", body);
             Assert.Contains("https://example.com/verify/", body);
 
             // Verify the link contains the raw token, and that its hash matches what was persisted
