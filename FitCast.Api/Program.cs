@@ -11,6 +11,8 @@ using Microsoft.IdentityModel.Tokens;
 using Quartz;
 using Quartz.Listener;
 using System.Globalization;
+using System.Net;
+using System.Net.Mail;
 using System.Text;
 
 namespace FitCast.Api
@@ -47,9 +49,26 @@ namespace FitCast.Api
                 });
             });
             
-            builder.Services
-                .AddFluentEmail(builder.Configuration["Email:SenderEmail"], builder.Configuration["Email:Sender"])
-                .AddSmtpSender(builder.Configuration["Email:Host"], builder.Configuration.GetValue<int>("Email:Port"));
+            var emailHost = builder.Configuration["Email:Host"];
+            var emailPort = builder.Configuration.GetValue<int>("Email:Port");
+            var emailUsername = builder.Configuration["Email:Username"];
+            var emailPassword = builder.Configuration["Email:Password"];
+
+            var emailBuilder = builder.Services
+                .AddFluentEmail(builder.Configuration["Email:SenderEmail"], builder.Configuration["Email:Sender"]);
+
+            if (string.IsNullOrWhiteSpace(emailUsername))
+            {
+                emailBuilder.AddSmtpSender(emailHost, emailPort);
+            }
+            else
+            {
+                emailBuilder.AddSmtpSender(() => new SmtpClient(emailHost, emailPort)
+                {
+                    EnableSsl = true,
+                    Credentials = new NetworkCredential(emailUsername, emailPassword)
+                });
+            }
 
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGenAuth();
