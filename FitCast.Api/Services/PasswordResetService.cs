@@ -30,8 +30,8 @@ namespace FitCast.Api.Services
 
             await fluentEmail
                .To(user.Email)
-               .Subject("Password Reset for FitCast")
-               .Body($"To reset your existing password <a href='{resetRedirectionLink}'>click here</a>", isHtml: true)
+               .Subject(BrandedEmailHelper.PasswordResetSubject)
+               .Body(BrandedEmailHelper.BuildPasswordResetEmail(user.FirstName, resetRedirectionLink), isHtml: true)
                .SendAsync();
         }
     }

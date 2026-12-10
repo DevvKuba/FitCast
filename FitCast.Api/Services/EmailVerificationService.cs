@@ -31,8 +31,8 @@ namespace FitCast.Api.Services
             //email verification
             await fluentEmail
                 .To(trainer.Email)
-                .Subject("Email verification for FitCast")
-                .Body($"To verify your email address <a href='{verificationLink}'>click here</a>", isHtml: true)
+                .Subject(BrandedEmailHelper.VerificationSubject)
+                .Body(BrandedEmailHelper.BuildVerificationEmail(trainer.FirstName, verificationLink), isHtml: true)
                 .SendAsync();
 
             // references https://www.youtube.com/watch?v=KtCjH-1iCIk as part of email verification flow
